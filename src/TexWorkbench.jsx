@@ -1,12 +1,14 @@
 import * as React from 'react'
 import { bridgePost } from './texBridge.js'
 import { SOURCE_THEMES, SOURCE_THEME_KEY, themeById, themeStyle } from './sourceThemes.js'
-import { VimSourceEditor } from './VimSourceEditor.jsx'
+import { SOURCE_CJK_FONT_KEY, SOURCE_CJK_FONTS, SOURCE_LATIN_FONT_KEY, SOURCE_LATIN_FONTS, sourceFontById } from './sourceFonts.js'
+import { SourceCodeEditor } from './SourceEditor.jsx'
 
-const { useCallback, useEffect, useMemo, useRef, useState } = React
-const PAD_TOP = 8
+const { useCallback, useEffect, useRef, useState } = React
 const SOURCE_FONT_SIZE_KEY = 'dsh-tex-edit:source-font-size'
 const VIM_ENABLED_KEY = 'dsh-tex-edit:vim-mode'
+const SOURCE_STYLE_KEY = 'dsh-tex-edit:source-style'
+const WRAP_LINES_KEY = 'dsh-tex-edit:wrap-lines'
 const LEGACY_PREFERENCE_PREFIX = 'dsh-pdf-edit:'
 const DEFAULT_SOURCE_FONT_SIZE = 12
 const MIN_SOURCE_FONT_SIZE = 9
@@ -47,12 +49,31 @@ function loadSourceTheme() {
   } catch { return SOURCE_THEMES[0] }
 }
 
+function loadSourceStyle() {
+  try { return readPreference(SOURCE_STYLE_KEY) === 'text' ? 'text' : 'code' } catch { return 'code' }
+}
+
+function loadWrapLines() {
+  try {
+    const saved = readPreference(WRAP_LINES_KEY)
+    if (saved === '0' || saved === 'false') return false
+  } catch {}
+  return true
+}
+
+function loadSourceLatinFont() {
+  try { return sourceFontById(SOURCE_LATIN_FONTS, readPreference(SOURCE_LATIN_FONT_KEY)).id } catch { return SOURCE_LATIN_FONTS[0].id }
+}
+
+function loadSourceCjkFont() {
+  try { return sourceFontById(SOURCE_CJK_FONTS, readPreference(SOURCE_CJK_FONT_KEY)).id } catch { return SOURCE_CJK_FONTS[0].id }
+}
+
 const pathKey = value => String(value).replace(/\\/g, '/').toLowerCase()
 
 /**
- * Editable LaTeX source pane. It is intentionally a plain, dependency-free
- * textarea with a line-number gutter: small projects stay fast and the
- * SyncTeX line decorations only need one absolutely positioned highlight.
+ * Editable LaTeX source pane. CodeMirror owns the source view, sync line
+ * decorations, optional syntax colors/wrapping and optional Vim keybindings.
  */
 export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, style }) {
   const files = project.files
@@ -62,34 +83,29 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
   const [status, setStatus] = useState({ kind: 'loading', text: t('texLoading') })
   const [compiling, setCompiling] = useState(false)
   const [highlight, setHighlight] = useState(null)
-  const [scrollTop, setScrollTop] = useState(0)
   const [fontSize, setFontSize] = useState(loadSourceFontSize)
   const [sourceTheme, setSourceTheme] = useState(loadSourceTheme)
+  const [sourceStyle, setSourceStyle] = useState(loadSourceStyle)
+  const [wrapLines, setWrapLines] = useState(loadWrapLines)
+  const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont)
+  const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont)
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
   const lineHeight = sourceLineHeight(fontSize)
-  const textareaRef = useRef(null)
-  const gutterRef = useRef(null)
+  const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId)
+  const cjkFont = sourceFontById(SOURCE_CJK_FONTS, cjkFontId)
   const docRef = useRef(doc)
   const activeRef = useRef(activeFile)
-  const lineHeightRef = useRef(lineHeight)
-  const pendingFontScrollRef = useRef(null)
   const cmApiRef = useRef(null)
+  const settingsButtonRef = useRef(null)
+  const settingsPanelRef = useRef(null)
   const loadSeq = useRef(0)
   docRef.current = doc
   activeRef.current = activeFile
-  lineHeightRef.current = lineHeight
 
   const scrollToLine = useCallback((line) => {
-    if (cmApiRef.current !== null) {
-      cmApiRef.current.scrollToLine(line)
-      return
-    }
-    const area = textareaRef.current
-    if (area === null) return
-    const top = Math.max(0, PAD_TOP + (line - 1) * lineHeightRef.current - area.clientHeight * 0.34)
-    area.scrollTop = top
-    setScrollTop(area.scrollTop)
+    cmApiRef.current?.scrollToLine(line)
   }, [])
 
   const loadFile = useCallback(async (file, target) => {
@@ -103,7 +119,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
       setDoc(next)
       setActiveFile(file)
       activeRef.current = file
-      setScrollTop(0)
       setStatus({ kind: 'idle', text: '' })
       if (target) {
         setHighlight({ line: target.line, endLine: target.endLine, nonce: Date.now() })
@@ -112,7 +127,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
       } else {
         setHighlight(null)
         setCursor({ line: 1, column: 1 })
-        if (textareaRef.current !== null) textareaRef.current.scrollTop = 0
+        cmApiRef.current?.scrollToTop()
       }
       return true
     } catch (error) {
@@ -198,47 +213,11 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
     }
   }
 
-  const updateCursor = () => {
-    const area = textareaRef.current
-    if (area === null) return undefined
-    const before = docRef.current.content.slice(0, area.selectionStart)
-    const pieces = before.split('\n')
-    const line = pieces.length
-    const column = pieces[pieces.length - 1].length + 1
-    setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })
-    return line
-  }
-
-  // Source → PDF is an explicit Alt+click gesture. Moving the caret, typing,
-  // or an ordinary click only updates the line/column indicator.
-  const handleEditorClick = (event) => {
-    const line = updateCursor()
-    if (!event.altKey || line === undefined || activeRef.current === null || activeRef.current.ext !== 'tex') return
-    void onForward?.(activeRef.current.path, line)
-  }
-
   const changeFontSize = (delta) => {
     const next = Math.min(MAX_SOURCE_FONT_SIZE, Math.max(MIN_SOURCE_FONT_SIZE, fontSize + delta))
     if (next === fontSize) return
-    const area = textareaRef.current
-    if (area !== null && !vimEnabled) {
-      const top = area.scrollTop
-      pendingFontScrollRef.current = {
-        topLine: Math.max(1, Math.floor(Math.max(0, top - PAD_TOP) / lineHeight) + 1),
-        atTop: top <= 0,
-      }
-    }
     setFontSize(next)
   }
-
-  useEffect(() => {
-    const pending = pendingFontScrollRef.current
-    pendingFontScrollRef.current = null
-    const area = textareaRef.current
-    if (pending === null || area === null) return
-    area.scrollTop = pending.atTop ? 0 : PAD_TOP + (pending.topLine - 1) * lineHeight
-    setScrollTop(area.scrollTop)
-  }, [lineHeight])
 
   useEffect(() => {
     try { window.localStorage.setItem(SOURCE_FONT_SIZE_KEY, String(fontSize)) } catch {}
@@ -253,37 +232,44 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
   }, [vimEnabled])
 
   useEffect(() => {
-    if (vimEnabled) cmApiRef.current?.requestMeasure()
-  }, [fontSize, vimEnabled])
+    try { window.localStorage.setItem(SOURCE_STYLE_KEY, sourceStyle) } catch {}
+  }, [sourceStyle])
 
   useEffect(() => {
-    if (vimEnabled || textareaRef.current === null) return
-    const lines = docRef.current.content.split('\n')
-    const index = Math.max(0, Math.min(lines.length - 1, cursor.line - 1))
-    let offset = 0
-    for (let i = 0; i < index; i++) offset += lines[i].length + 1
-    offset += Math.min(Math.max(0, cursor.column - 1), lines[index].length)
-    textareaRef.current.setSelectionRange(offset, offset)
-    // Only restore the caret when returning from CodeMirror, not on every cursor update.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vimEnabled])
+    try { window.localStorage.setItem(WRAP_LINES_KEY, wrapLines ? '1' : '0') } catch {}
+  }, [wrapLines])
 
-  const onKeyDown = (event) => {
-    if (event.key === 'Tab' && !event.shiftKey) {
-      event.preventDefault()
-      const area = event.currentTarget
-      const start = area.selectionStart
-      const end = area.selectionEnd
-      const next = `${doc.content.slice(0, start)}  ${doc.content.slice(end)}`
-      setDoc(current => ({ ...current, content: next }))
-      requestAnimationFrame(() => {
-        area.selectionStart = area.selectionEnd = start + 2
-      })
-      return
+  useEffect(() => {
+    try { window.localStorage.setItem(SOURCE_LATIN_FONT_KEY, latinFontId) } catch {}
+  }, [latinFontId])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(SOURCE_CJK_FONT_KEY, cjkFontId) } catch {}
+  }, [cjkFontId])
+
+  useEffect(() => {
+    cmApiRef.current?.requestMeasure()
+  }, [fontSize, sourceStyle, wrapLines, latinFontId, cjkFontId])
+
+  useEffect(() => {
+    if (!settingsOpen) return undefined
+    const onPointerDown = (event) => {
+      if (settingsButtonRef.current?.contains(event.target) || settingsPanelRef.current?.contains(event.target)) return
+      setSettingsOpen(false)
     }
-  }
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      setSettingsOpen(false)
+      settingsButtonRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [settingsOpen])
 
-  const lineCount = useMemo(() => doc.content.split('\n').length, [doc.content])
   useEffect(() => {
     const onKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
@@ -296,54 +282,103 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
   }, [saveCurrent])
 
   const dirty = doc.content !== doc.saved
-  const highlightTop = highlight === null ? 0 : PAD_TOP + (Math.max(1, highlight.line) - 1) * lineHeight - scrollTop
-  const highlightHeight = highlight === null ? 0 : (Math.max(1, highlight.endLine - highlight.line + 1)) * lineHeight
-  const activeLines = highlight === null
-    ? null
-    : { start: Math.max(1, highlight.line), end: Math.max(highlight.line, highlight.endLine) }
   const editorStyle = {
     ...style,
     ...themeStyle(sourceTheme),
     '--dsh-src-font-size': `${fontSize}px`,
     '--dsh-src-line-height': `${lineHeight}px`,
+    '--dsh-src-font-latin': latinFont.family,
+    '--dsh-src-font-cjk': cjkFont.family,
     colorScheme: sourceTheme.id === 'default' ? undefined : (sourceTheme.dark ? 'dark' : 'light'),
   }
 
   return (
     <section className="dsh-texedit-code" style={editorStyle} data-source-theme={sourceTheme.id}
-      aria-label={t('texSourcePanel')}>
+      data-source-style={sourceStyle} data-wrap-lines={wrapLines ? 'true' : 'false'}
+      data-latin-font={latinFontId} data-cjk-font={cjkFontId} aria-label={t('texSourcePanel')}>
       <div className="dsh-texedit-code-toolbar">
-        <span className="dsh-texedit-code-heading">{t('texSourceTitle')}</span>
+        <button type="button" ref={settingsButtonRef} className="dsh-texedit-settings-toggle"
+          aria-expanded={settingsOpen} aria-controls="dsh-texedit-source-settings"
+          aria-label={t('texSettingsButton')} title={t('texSettingsHint')}
+          onClick={() => setSettingsOpen(open => !open)}>
+          <svg className="dsh-texedit-settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
         {dirty && <span className="dsh-texedit-code-dirty" title={t('texDirtyHint')}>● {t('texUnsaved')}</span>}
         <span className="dsh-texview-tools-spacer" />
-        <label className="dsh-texedit-theme-control" title={t('texThemeHint')}>
-          <span className="dsh-texedit-theme-label">{t('texThemeLabel')}</span>
-          <select className="dsh-texedit-theme-select" aria-label={t('texThemeAria')}
-            value={sourceTheme.id} onChange={event => setSourceTheme(themeById(event.target.value))}>
-            {SOURCE_THEMES.map(theme => <option key={theme.id} value={theme.id}>{t(theme.labelKey)}</option>)}
-          </select>
-        </label>
-        <div className="dsh-texedit-fontsize" role="group" aria-label={t('texFontGroup')}>
-          <button type="button" className="dsh-texedit-font-btn" aria-label={t('texFontDecrease')}
-            title={t('texFontHint', { size: fontSize })} disabled={fontSize <= MIN_SOURCE_FONT_SIZE}
-            onClick={() => changeFontSize(-1)}>A−</button>
-          <output className="dsh-texedit-fontsize-value" title={t('texFontHint', { size: fontSize })}>
-            {t('texFontValue', { size: fontSize })}
-          </output>
-          <button type="button" className="dsh-texedit-font-btn" aria-label={t('texFontIncrease')}
-            title={t('texFontHint', { size: fontSize })} disabled={fontSize >= MAX_SOURCE_FONT_SIZE}
-            onClick={() => changeFontSize(1)}>A+</button>
-        </div>
-        <button type="button" className="dsh-texedit-vim-toggle" aria-pressed={vimEnabled}
-          aria-label={t('texVimAria')} title={vimEnabled ? t('texVimOnHint') : t('texVimOffHint')}
-          onClick={() => setVimEnabled(value => !value)}>{t('texVimLabel')}</button>
         <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small" disabled={!dirty || compiling}
           title={t('texSaveHint')} onClick={() => void saveCurrent()}>{t('texSave')}</button>
-        <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary"
+        <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary dsh-texedit-compile-btn"
           disabled={compiling} title={t('texCompileHint')} onClick={() => void compile()}>
           {compiling ? t('texCompilingShort') : t('texCompile')}
         </button>
       </div>
+      {settingsOpen && (
+        <div ref={settingsPanelRef} id="dsh-texedit-source-settings"
+          className="dsh-texedit-settings-panel" role="dialog" aria-label={t('texSettingsTitle')}>
+          <div className="dsh-texedit-settings-row">
+            <span className="dsh-texedit-settings-label">{t('texThemeLabel')}</span>
+            <select className="dsh-texedit-theme-select" aria-label={t('texThemeAria')}
+              title={t('texThemeHint')} value={sourceTheme.id}
+              onChange={event => setSourceTheme(themeById(event.target.value))}>
+              {SOURCE_THEMES.map(theme => <option key={theme.id} value={theme.id}>{t(theme.labelKey)}</option>)}
+            </select>
+          </div>
+          <div className="dsh-texedit-settings-row">
+            <span className="dsh-texedit-settings-label">{t('texFontLabel')}</span>
+            <div className="dsh-texedit-fontsize" role="group" aria-label={t('texFontGroup')}>
+              <button type="button" className="dsh-texedit-font-btn" aria-label={t('texFontDecrease')}
+                title={t('texFontHint', { size: fontSize })} disabled={fontSize <= MIN_SOURCE_FONT_SIZE}
+                onClick={() => changeFontSize(-1)}>A−</button>
+              <output className="dsh-texedit-fontsize-value" title={t('texFontHint', { size: fontSize })}>
+                {t('texFontValue', { size: fontSize })}
+              </output>
+              <button type="button" className="dsh-texedit-font-btn" aria-label={t('texFontIncrease')}
+                title={t('texFontHint', { size: fontSize })} disabled={fontSize >= MAX_SOURCE_FONT_SIZE}
+                onClick={() => changeFontSize(1)}>A+</button>
+            </div>
+          </div>
+          <div className="dsh-texedit-settings-row">
+            <span className="dsh-texedit-settings-label">{t('texLatinFontLabel')}</span>
+            <select className="dsh-texedit-theme-select" aria-label={t('texLatinFontAria')}
+              value={latinFontId} onChange={event => setLatinFontId(event.target.value)}>
+              {SOURCE_LATIN_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
+            </select>
+          </div>
+          <div className="dsh-texedit-settings-row">
+            <span className="dsh-texedit-settings-label">{t('texCjkFontLabel')}</span>
+            <select className="dsh-texedit-theme-select" aria-label={t('texCjkFontAria')}
+              value={cjkFontId} onChange={event => setCjkFontId(event.target.value)}>
+              {SOURCE_CJK_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
+            </select>
+          </div>
+          <div className="dsh-texedit-settings-row">
+            <span className="dsh-texedit-settings-label">{t('texStyleLabel')}</span>
+            <select className="dsh-texedit-theme-select" aria-label={t('texStyleAria')}
+              title={t('texStyleHint')} value={sourceStyle}
+              onChange={event => setSourceStyle(event.target.value)}>
+              <option value="code">{t('texStyleCode')}</option>
+              <option value="text">{t('texStyleText')}</option>
+            </select>
+          </div>
+          <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texWrapHint')}>
+            <span className="dsh-texedit-settings-label">{t('texWrapLabel')}</span>
+            <input type="checkbox" role="switch" className="dsh-texedit-switch"
+              aria-label={t('texWrapAria')} checked={wrapLines}
+              onChange={event => setWrapLines(event.target.checked)} />
+          </label>
+          <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row"
+            title={vimEnabled ? t('texVimOnHint') : t('texVimOffHint')}>
+            <span className="dsh-texedit-settings-label">{t('texVimLabel')}</span>
+            <input type="checkbox" role="switch" className="dsh-texedit-switch"
+              aria-label={t('texVimAria')} checked={vimEnabled}
+              onChange={event => setVimEnabled(event.target.checked)} />
+          </label>
+        </div>
+      )}
       <div className="dsh-texedit-code-tabs" role="tablist" aria-label={t('texSourceFiles')}>
         {files.map(file => (
           <button type="button" role="tab" key={file.path} className="dsh-texedit-code-tab"
@@ -354,46 +389,18 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, t, st
         ))}
       </div>
       <div className="dsh-texedit-code-main">
-        {vimEnabled ? (
-          <VimSourceEditor key={doc.path} initialValue={doc.content} initialLine={cursor.line}
-            highlight={highlight} ariaLabel={t('texEditorLabel', { file: doc.relative })}
-            onView={api => { cmApiRef.current = api }}
-            onChange={value => setDoc(current => current.content === value ? current : { ...current, content: value })}
-            onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
-            onSave={() => { void saveCurrent() }}
-            onAltClick={(line) => {
-              if (activeRef.current !== null && activeRef.current.ext === 'tex') {
-                void onForward?.(activeRef.current.path, line)
-              }
-            }} />
-        ) : (
-          <>
-            <div className="dsh-texedit-code-gutter" aria-hidden="true" ref={gutterRef}
-              style={{ fontSize: Math.max(10, fontSize - 1), lineHeight: `${lineHeight}px` }}>
-              <div className="dsh-texedit-code-gutter-inner" style={{ transform: `translateY(${-scrollTop}px)` }}>
-                {Array.from({ length: lineCount }, (_, index) => (
-                  <div className="dsh-texedit-code-lineno" key={index}
-                    data-active={activeLines !== null && index + 1 >= activeLines.start && index + 1 <= activeLines.end ? 'true' : undefined}
-                    style={{ height: lineHeight }}>{index + 1}</div>
-                ))}
-              </div>
-            </div>
-            <div className="dsh-texedit-code-edit">
-              {highlight !== null && (
-                <div className="dsh-texedit-code-highlight" aria-hidden="true"
-                  style={{ top: highlightTop, height: highlightHeight }} />
-              )}
-              <textarea ref={textareaRef} className="dsh-texedit-code-input" wrap="off"
-                aria-label={t('texEditorLabel', { file: doc.relative })}
-                title={t('texAltClickHint')}
-                spellCheck={false} autoCapitalize="off" autoCorrect="off" value={doc.content}
-                onChange={event => setDoc(current => ({ ...current, content: event.target.value }))}
-                onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
-                onKeyDown={onKeyDown} onKeyUp={updateCursor} onClick={handleEditorClick} onSelect={updateCursor}
-                style={{ paddingTop: PAD_TOP, lineHeight: `${lineHeight}px`, fontSize: `${fontSize}px` }} />
-            </div>
-          </>
-        )}
+        <SourceCodeEditor key={doc.path} initialValue={doc.content} initialLine={cursor.line}
+          vimEnabled={vimEnabled} wrapLines={wrapLines} sourceStyle={sourceStyle}
+          highlight={highlight} ariaLabel={t('texEditorLabel', { file: doc.relative })}
+          onView={api => { cmApiRef.current = api }}
+          onChange={value => setDoc(current => current.content === value ? current : { ...current, content: value })}
+          onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
+          onSave={() => { void saveCurrent() }}
+          onAltClick={(line) => {
+            if (activeRef.current !== null && activeRef.current.ext === 'tex') {
+              void onForward?.(activeRef.current.path, line)
+            }
+          }} />
       </div>
       <div className="dsh-texedit-code-status" data-kind={status.kind} role={status.kind === 'error' ? 'alert' : undefined}>
         <div className="dsh-texedit-code-statusline" title={status.text ? undefined : t('texAltClickHint')}>

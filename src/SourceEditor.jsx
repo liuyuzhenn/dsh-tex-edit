@@ -1,10 +1,13 @@
 import * as React from 'react'
-import { EditorState, StateEffect, StateField, Transaction } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, StateEffect, StateField, Transaction } from '@codemirror/state'
 import {
   Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter,
   keymap, lineNumbers,
 } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
+import { stex } from '@codemirror/legacy-modes/mode/stex'
+import { tags as highlightTags } from '@lezer/highlight'
 import { Vim, vim } from '@replit/codemirror-vim'
 
 const setSyncHighlight = StateEffect.define()
@@ -34,18 +37,49 @@ const syncHighlightField = StateField.define({
   provide: field => EditorView.decorations.from(field),
 })
 
+const latexHighlight = HighlightStyle.define([
+  { tag: highlightTags.tagName, color: 'var(--dsh-src-syntax-command)' },
+  { tag: highlightTags.keyword, color: 'var(--dsh-src-syntax-keyword)' },
+  { tag: highlightTags.atom, color: 'var(--dsh-src-syntax-atom)' },
+  { tag: highlightTags.number, color: 'var(--dsh-src-syntax-number)' },
+  { tag: highlightTags.variableName, color: 'var(--dsh-src-syntax-variable)' },
+  { tag: highlightTags.comment, color: 'var(--dsh-src-syntax-comment)', fontStyle: 'italic' },
+  { tag: [highlightTags.bracket, highlightTags.paren, highlightTags.brace, highlightTags.squareBracket], color: 'var(--dsh-src-syntax-bracket)' },
+  { tag: highlightTags.invalid, color: 'var(--dsw-alias-state-error-primary)' },
+])
+
+const latexLanguage = StreamLanguage.define(stex)
+const codeStyleExtensions = [lineNumbers(), syntaxHighlighting(latexHighlight), latexLanguage]
+
+function insertSourceIndent(view) {
+  const changes = view.state.changeByRange(range => ({
+    changes: { from: range.from, to: range.to, insert: '  ' },
+    range: EditorSelection.cursor(range.from + 2),
+  }))
+  view.dispatch(changes, { userEvent: 'input' })
+  return true
+}
+
 /**
- * Optional Vim editing surface, loaded only while the user has Vim mode on.
- * CodeMirror owns modal key handling and history; the parent still owns the
- * document text, save/compile and SyncTeX callbacks.
+ * The single editing surface for LaTeX source. CodeMirror owns history,
+ * selection, line measurement and wrapping; its optional extensions provide
+ * LaTeX syntax colors, line numbers and Vim keybindings without remounting.
  */
-export function VimSourceEditor({
-  initialValue, initialLine, highlight, ariaLabel, onView, onChange, onCursor, onAltClick, onSave,
+export function SourceCodeEditor({
+  initialValue, initialLine, highlight, ariaLabel,
+  vimEnabled, wrapLines, sourceStyle,
+  onView, onChange, onCursor, onAltClick, onSave,
 }) {
   const hostRef = React.useRef(null)
   const viewRef = React.useRef(null)
   const callbacksRef = React.useRef({ onView, onChange, onCursor, onAltClick, onSave })
   callbacksRef.current = { onView, onChange, onCursor, onAltClick, onSave }
+  const vimCompartment = React.useMemo(() => new Compartment(), [])
+  const wrapCompartment = React.useMemo(() => new Compartment(), [])
+  const styleCompartment = React.useMemo(() => new Compartment(), [])
+  const vimModeRef = React.useRef(vimEnabled)
+  const wrapModeRef = React.useRef(wrapLines)
+  const styleModeRef = React.useRef(sourceStyle)
 
   React.useEffect(() => {
     if (hostRef.current === null) return undefined
@@ -53,10 +87,11 @@ export function VimSourceEditor({
       doc: initialValue,
       parent: hostRef.current,
       extensions: [
-        vim({ status: true }),
+        vimCompartment.of(vimEnabled ? vim({ status: true }) : []),
+        wrapCompartment.of(wrapLines ? EditorView.lineWrapping : []),
+        styleCompartment.of(sourceStyle === 'code' ? codeStyleExtensions : []),
         drawSelection(),
         history(),
-        lineNumbers(),
         highlightActiveLine(),
         highlightActiveLineGutter(),
         EditorState.tabSize.of(2),
@@ -84,7 +119,7 @@ export function VimSourceEditor({
             return true
           },
         }),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        keymap.of([...defaultKeymap, ...historyKeymap, { key: 'Tab', run: insertSourceIndent }]),
       ],
     })
     Vim.defineEx('write', 'w', () => { callbacksRef.current.onSave?.() })
@@ -95,6 +130,10 @@ export function VimSourceEditor({
       scrollToLine(line) {
         const number = Math.max(1, Math.min(view.state.doc.lines, line))
         view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(number).from, { y: 'center' }) })
+      },
+      scrollToTop() {
+        view.scrollDOM.scrollTop = 0
+        view.scrollDOM.scrollLeft = 0
       },
       focus() { view.focus() },
       requestMeasure() { view.requestMeasure() },
@@ -126,6 +165,30 @@ export function VimSourceEditor({
       annotations: Transaction.addToHistory.of(false),
     })
   }, [initialValue])
+
+  React.useEffect(() => {
+    if (vimModeRef.current === vimEnabled) return
+    vimModeRef.current = vimEnabled
+    const view = viewRef.current
+    if (view === null) return
+    view.dispatch({ effects: vimCompartment.reconfigure(vimEnabled ? vim({ status: true }) : []) })
+  }, [vimEnabled, vimCompartment])
+
+  React.useEffect(() => {
+    if (wrapModeRef.current === wrapLines) return
+    wrapModeRef.current = wrapLines
+    const view = viewRef.current
+    if (view === null) return
+    view.dispatch({ effects: wrapCompartment.reconfigure(wrapLines ? EditorView.lineWrapping : []) })
+  }, [wrapLines, wrapCompartment])
+
+  React.useEffect(() => {
+    if (styleModeRef.current === sourceStyle) return
+    styleModeRef.current = sourceStyle
+    const view = viewRef.current
+    if (view === null) return
+    view.dispatch({ effects: styleCompartment.reconfigure(sourceStyle === 'code' ? codeStyleExtensions : []) })
+  }, [sourceStyle, styleCompartment])
 
   return <div ref={hostRef} className="dsh-texedit-code-cm" />
 }
