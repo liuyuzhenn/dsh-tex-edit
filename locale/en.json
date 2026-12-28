@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "dsh-tex-edit",
+    "description": "Latex: a TeX-aware PDF review workbench. Edit LaTeX source beside the PDF, jump both ways with SyncTeX, resize or swap the panes, and toggle annotated highlights. Enable Select and drag over PDF text to record each comment's source file and line range; turn comments into compact AI instructions without long quotes. Includes a small Chinese debug project. Choose “Latex” in Open with."
+  }
+}

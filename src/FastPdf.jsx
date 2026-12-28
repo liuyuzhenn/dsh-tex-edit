@@ -1,0 +1,1508 @@
+import * as React from 'react'
+import {
+  BASE_SCALE,
+  MAX_CANVAS_PIXELS,
+  MAX_DEVICE_PIXEL_RATIO,
+  destinationToPage,
+  enqueueRender,
+  loadPageSizes,
+  openPdf,
+  TextLayer,
+} from './engine.js'
+import {
+  buildAgentPrompt,
+  buildReviewReport,
+  copyPlainText,
+  createAnnotationId,
+  loadAnnotations,
+  saveAnnotations,
+  sortAnnotationList,
+  storageKeyFor,
+} from './annotations.js'
+import { bridgePost, fetchCompiledPdf } from './texBridge.js'
+import { TexWorkbench } from './TexWorkbench.jsx'
+
+const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
+const PAGE_GAP = 12
+const PAGE_INSET = 12
+const HORIZONTAL_INSET = 24
+
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+const pathKey = value => String(value).replace(/\\/g, '/').toLowerCase()
+
+function withWorkerFailure(promise, failure) {
+  return Promise.race([promise, failure.then((error) => { throw error })])
+}
+
+function openExternal(raw) {
+  if (typeof raw !== 'string') return
+  try {
+    const url = new URL(raw, window.location.href)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:' && url.protocol !== 'mailto:') return
+    window.open(url.href, '_blank', 'noopener,noreferrer')
+  } catch {}
+}
+
+/**
+ * Remember the document point at the middle of the viewport. When fit-width
+ * zoom, a pane resize, or an outline toggle changes page geometry, the same
+ * point is put back under that viewport position instead of jumping to the
+ * middle of the page.
+ */
+function captureReadingAnchor(
+  scroller,
+  layout,
+  viewportOffset = scroller === null ? 0 : scroller.clientHeight / 2,
+  viewportOffsetX = scroller === null ? 0 : scroller.clientWidth / 2,
+) {
+  if (scroller === null || layout === null || layout.offsets.length === 0) return null
+  const focus = scroller.scrollTop + viewportOffset
+  let low = 0
+  let high = layout.offsets.length - 1
+  let index = 0
+  while (low <= high) {
+    const middle = (low + high) >> 1
+    if (layout.offsets[middle] <= focus) {
+      index = middle
+      low = middle + 1
+    } else {
+      high = middle - 1
+    }
+  }
+  const height = Math.max(1, layout.heights[index])
+  const anchor = {
+    index,
+    ratio: Math.min(1, Math.max(0, (focus - layout.offsets[index]) / height)),
+    viewportOffset,
+  }
+  if (layout.widths !== undefined) {
+    const width = Math.max(1, layout.widths[index])
+    const pageLeft = (layout.contentWidth - width) / 2
+    anchor.ratioX = Math.min(1, Math.max(0, (scroller.scrollLeft + viewportOffsetX - pageLeft) / width))
+    anchor.viewportOffsetX = viewportOffsetX
+  }
+  return anchor
+}
+
+function restoreReadingAnchor(scroller, layout, anchor) {
+  const index = Math.min(layout.offsets.length - 1, Math.max(0, anchor.index))
+  const focus = layout.offsets[index] + layout.heights[index] * anchor.ratio
+  const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+  scroller.scrollTop = Math.max(0, Math.min(maximum, focus - anchor.viewportOffset))
+  if (anchor.ratioX !== undefined && layout.widths !== undefined) {
+    const width = layout.widths[index]
+    const pageLeft = (layout.contentWidth - width) / 2
+    const maximumX = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+    scroller.scrollLeft = Math.max(0, Math.min(maximumX, pageLeft + anchor.ratioX * width - anchor.viewportOffsetX))
+  }
+}
+
+/** Convert a pointer position to percentage coordinates inside a page's content box. */
+function pointerInPage(element, event) {
+  const bounds = element.getBoundingClientRect()
+  const left = bounds.left + element.clientLeft
+  const top = bounds.top + element.clientTop
+  const width = Math.max(1, element.clientWidth)
+  const height = Math.max(1, element.clientHeight)
+  return {
+    x: Math.min(100, Math.max(0, (event.clientX - left) / width * 100)),
+    y: Math.min(100, Math.max(0, (event.clientY - top) / height * 100)),
+  }
+}
+
+function roundedRect(rect) {
+  const round = value => Math.round(value * 1000) / 1000
+  return { x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) }
+}
+
+/**
+ * Geometry for virtual placement. Page boxes are exact from their PDF
+ * viewports, so only the rendered pages occupy the DOM at any time.
+ */
+function makeLayout(sizes, viewportWidth, zoomPreference) {
+  if (viewportWidth <= 0 || sizes.length === 0) return null
+  const total = sizes.length
+  let maxWidth = 0
+  for (const size of sizes) maxWidth = Math.max(maxWidth, size.width)
+  const fit = Math.min(1, Math.max(0.1, (viewportWidth - HORIZONTAL_INSET) / maxWidth))
+  const zoom = zoomPreference ?? fit
+  const offsets = new Array(total)
+  const heights = new Array(total)
+  const widths = new Array(total)
+  let y = PAGE_INSET
+  for (let index = 0; index < total; index++) {
+    offsets[index] = y
+    heights[index] = sizes[index].height * zoom
+    widths[index] = sizes[index].width * zoom
+    y += heights[index] + PAGE_GAP
+  }
+  return {
+    zoom,
+    fit,
+    offsets,
+    heights,
+    widths,
+    totalHeight: y - PAGE_GAP + PAGE_INSET,
+    contentWidth: Math.max(viewportWidth, maxWidth * zoom + HORIZONTAL_INSET),
+  }
+}
+
+function LoadingState({ label, error, onRetry, retryLabel }) {
+  return (
+    <div className="dsh-texview-status" data-error={error ? '' : undefined} role={error ? 'alert' : 'status'}>
+      <span>{label}</span>
+      {error && onRetry && (
+        <button type="button" className="dsh-texview-retry" onClick={onRetry}>{retryLabel}</button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Own the PDF.js worker, document, and page geometry for one preview body.
+ * @param {object} props document body props supplied by the preview slot.
+ */
+export function FastPdfBody(props) {
+  const { content } = props
+  const data = content.kind === 'bytes' ? content.data : undefined
+  const t = props.t
+  const inputState = typeof props.useInput === 'function' ? props.useInput(state => state) : undefined
+  const composerDraft = inputState?.draft ?? ''
+  const composerPhase = inputState?.phase ?? 'plain'
+  const fileMeta = typeof props.useResource === 'function' ? props.useResource(props.resourceAddress) : undefined
+  const documentLabel = fileMeta?.value?.absolutePath ?? String(props.resourceAddress ?? 'PDF')
+  const [attempt, setAttempt] = useState(0)
+  const [compiledData, setCompiledData] = useState(null)
+  const [session, setSession] = useState({ status: 'loading' })
+  const activeData = compiledData ?? data
+
+  useEffect(() => { setCompiledData(null) }, [data])
+
+  useEffect(() => {
+    if (activeData === undefined) {
+      setSession({ status: 'unsupported' })
+      return
+    }
+    let cancelled = false
+    const opened = openPdf(activeData)
+    setSession({ status: 'loading' })
+    opened.failure.then((error) => {
+      if (cancelled) return
+      void opened.dispose()
+      setSession({ status: 'failed', error })
+    })
+    opened.document.then((document) => {
+      if (cancelled) return
+      setSession({ status: 'ready', document, failure: opened.failure })
+    }, (error) => {
+      void opened.dispose()
+      if (!cancelled) setSession({ status: 'failed', error })
+    })
+    return () => {
+      cancelled = true
+      void opened.dispose()
+    }
+  }, [activeData, attempt])
+
+  if (session.status === 'unsupported') {
+    return <div className="dsh-texview-root"><LoadingState label={t('unsupported')} /></div>
+  }
+  if (session.status === 'failed') {
+    const label = session.error?.name === 'PasswordException'
+      ? t('password')
+      : t('failed', { message: messageOf(session.error) })
+    return (
+      <div className="dsh-texview-root">
+        <LoadingState label={label} error onRetry={() => setAttempt(value => value + 1)} retryLabel={t('retry')} />
+      </div>
+    )
+  }
+  if (session.status === 'loading') {
+    return <div className="dsh-texview-root"><LoadingState label={t('loading')} /></div>
+  }
+  return (
+    <FastPdfDocumentView
+      document={session.document}
+      workerFailure={session.failure}
+      storageKey={storageKeyFor(String(props.resourceAddress))}
+      inputActions={props.inputActions}
+      composerDraft={composerDraft}
+      composerPhase={composerPhase}
+      documentLabel={documentLabel}
+      onPdfCompiled={bytes => setCompiledData(bytes)}
+      scrollportRef={props.scrollportRef}
+      t={t}
+    />
+  )
+}
+
+function FastPdfDocumentView({
+  document: pdfDocument, workerFailure, storageKey, inputActions, composerDraft, composerPhase, documentLabel, onPdfCompiled,
+  scrollportRef, t,
+}) {
+  const [model, setModel] = useState(undefined)
+  const [failure, setFailure] = useState(undefined)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    setModel(undefined)
+    setFailure(undefined)
+    withWorkerFailure(Promise.all([
+      loadPageSizes(pdfDocument),
+      pdfDocument.getOutline().catch(() => null),
+      pdfDocument.getPageLabels().catch(() => null),
+    ]), workerFailure).then(([sizes, outline, labels]) => {
+      if (alive) {
+        setModel({
+          sizes,
+          outline: Array.isArray(outline) ? outline : [],
+          labels: Array.isArray(labels) && labels.length === sizes.length ? labels : null,
+        })
+      }
+    }, (error) => {
+      if (alive) setFailure(error)
+    })
+    return () => { alive = false }
+  }, [pdfDocument, attempt])
+
+  if (failure !== undefined) {
+    return (
+      <div className="dsh-texview-root">
+        <LoadingState label={t('failed', { message: messageOf(failure) })} error
+          onRetry={() => setAttempt(value => value + 1)} retryLabel={t('retry')} />
+      </div>
+    )
+  }
+  if (model === undefined) {
+    return (
+      <div className="dsh-texview-root">
+        <LoadingState label={t('preparing', { count: pdfDocument.numPages })} />
+      </div>
+    )
+  }
+  return (
+    <FastPdfLayout
+      key={storageKey}
+      document={pdfDocument}
+      sizes={model.sizes}
+      outline={model.outline}
+      labels={model.labels}
+      workerFailure={workerFailure}
+      storageKey={storageKey}
+      inputActions={inputActions}
+      composerDraft={composerDraft}
+      composerPhase={composerPhase}
+      documentLabel={documentLabel}
+      onPdfCompiled={onPdfCompiled}
+      scrollportRef={scrollportRef}
+      t={t}
+    />
+  )
+}
+
+function FastPdfLayout({
+  document: pdfDocument, sizes, outline, labels, workerFailure, storageKey, inputActions, composerDraft,
+  composerPhase, documentLabel, onPdfCompiled, scrollportRef, t,
+}) {
+  const total = sizes.length
+  const [viewportWidth, setViewportWidth] = useState(0)
+  const [range, setRange] = useState({ first: 0, last: -1 })
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageInput, setPageInput] = useState('1')
+  const [outlineOpen, setOutlineOpen] = useState(false)
+  const [zoomPreference, setZoomPreference] = useState(null)
+  const [scrollerNode, setScrollerNode] = useState(null)
+  const scrollerRef = useRef(null)
+  const currentPageRef = useRef(1)
+  const anchorRef = useRef(null)
+  const jumpRef = useRef(null)
+  const pendingScrollRef = useRef(null)
+  const viewportWidthRef = useRef(0)
+  const zoomTargetRef = useRef(null)
+  const [annotations, setAnnotations] = useState(() => loadAnnotations(storageKey, total))
+  const [selectEnabled, setSelectEnabled] = useState(false)
+  const [highlightsVisible, setHighlightsVisible] = useState(true)
+  const [annotationsOpen, setAnnotationsOpen] = useState(false)
+  const [pending, setPending] = useState(null)
+  const [draftComment, setDraftComment] = useState('')
+  const [activeAnnotation, setActiveAnnotation] = useState(null)
+  const [annotationReveal, setAnnotationReveal] = useState(null)
+  const [toast, setToast] = useState('')
+  const [storageFailed, setStorageFailed] = useState(false)
+  const [lastDeleted, setLastDeleted] = useState(null)
+  const toastTimerRef = useRef(null)
+  const mainRef = useRef(null)
+  const [texProject, setTexProject] = useState(null)
+  const [texProjectError, setTexProjectError] = useState('')
+  const [texProjectNonce, setTexProjectNonce] = useState(0)
+  const [texOpen, setTexOpen] = useState(true)
+  const [texOnRight, setTexOnRight] = useState(false)
+  const [texShare, setTexShare] = useState(0.42)
+  const [texSyncTarget, setTexSyncTarget] = useState(null)
+  const [texPulse, setTexPulse] = useState(null)
+  const splitDragRef = useRef(null)
+  const pulseTimerRef = useRef(null)
+
+  const layout = useMemo(() => makeLayout(sizes, viewportWidth, zoomPreference), [sizes, viewportWidth, zoomPreference])
+  const layoutRef = useRef(layout)
+  layoutRef.current = layout
+  viewportWidthRef.current = viewportWidth
+
+  const showToast = useCallback((message) => {
+    setToast(message)
+    clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => setToast(''), 2600)
+  }, [])
+  useEffect(() => () => {
+    clearTimeout(toastTimerRef.current)
+    clearTimeout(pulseTimerRef.current)
+  }, [])
+  useEffect(() => {
+    setStorageFailed(!saveAnnotations(storageKey, annotations))
+  }, [annotations, storageKey])
+
+  const revealAnnotation = useCallback((id) => {
+    setActiveAnnotation(id)
+    setAnnotationsOpen(true)
+    setOutlineOpen(false)
+    setAnnotationReveal({ id, nonce: Date.now() + Math.random() })
+  }, [])
+  useEffect(() => {
+    let alive = true
+    setTexProject(null)
+    setTexProjectError('')
+    if (!/\.pdf$/i.test(documentLabel)) return
+    bridgePost('/project', { pdfPath: documentLabel }).then((project) => {
+      if (!alive) return
+      if (project.tex !== null && project.rootTex) {
+        setTexProject(project)
+        setTexOpen(true)
+      } else {
+        setTexProjectError(t('texProjectNotFound'))
+      }
+    }).catch((error) => {
+      if (alive) setTexProjectError(String(error?.message ?? error))
+    })
+    return () => { alive = false }
+  }, [documentLabel, texProjectNonce, t])
+
+  const bindScroller = useCallback((node) => {
+    scrollerRef.current = node
+    setScrollerNode(node)
+  }, [])
+
+  const updateView = useCallback(() => {
+    const scroller = scrollerRef.current
+    const currentLayout = layoutRef.current
+    if (scroller === null || currentLayout === null) return
+    const top = Math.max(0, scroller.scrollTop)
+    const bottom = top + scroller.clientHeight
+    const count = currentLayout.offsets.length
+    let low = 0
+    let high = count - 1
+    let firstVisible = count
+    while (low <= high) {
+      const middle = (low + high) >> 1
+      if (currentLayout.offsets[middle] + currentLayout.heights[middle] <= top) low = middle + 1
+      else {
+        firstVisible = middle
+        high = middle - 1
+      }
+    }
+    if (firstVisible >= count) return
+    let lastVisible = firstVisible - 1
+    for (let index = firstVisible; index < count; index++) {
+      if (currentLayout.offsets[index] >= bottom) break
+      lastVisible = index
+    }
+    if (lastVisible < firstVisible) return
+    const first = Math.max(0, firstVisible - 1)
+    const last = Math.min(count - 1, lastVisible + 1)
+    setRange(previous => previous.first === first && previous.last === last ? previous : { first, last })
+    let strongest = firstVisible
+    let strongestOverlap = -1
+    for (let index = firstVisible; index <= lastVisible; index++) {
+      const overlap = Math.min(bottom, currentLayout.offsets[index] + currentLayout.heights[index])
+        - Math.max(top, currentLayout.offsets[index])
+      if (overlap > strongestOverlap) {
+        strongestOverlap = overlap
+        strongest = index
+      }
+    }
+    let page = strongest + 1
+    const jumped = jumpRef.current
+    if (jumped !== null) {
+      // Keep an explicit navigation target until a real scroll happens:
+      // bottom-clamped last pages and short pages can otherwise lose the
+      // largest-overlap tie immediately after the jump.
+      if (Math.abs(scroller.scrollTop - jumped.scrollTop) <= 1.5) page = jumped.page
+      else jumpRef.current = null
+    }
+    currentPageRef.current = page
+    setCurrentPage(previous => previous === page ? previous : page)
+  }, [])
+
+  const restoreScroll = useCallback((top) => {
+    const scroller = scrollerRef.current
+    const currentLayout = layoutRef.current
+    if (scroller === null) return
+    if (currentLayout === null) {
+      pendingScrollRef.current = top
+      return
+    }
+    pendingScrollRef.current = null
+    jumpRef.current = null
+    const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+    scroller.scrollTop = Math.max(0, Math.min(maximum, top))
+    updateView()
+  }, [updateView])
+  const navigation = useMemo(() => ({ revealLine: () => {}, restoreScroll }), [restoreScroll])
+
+  useEffect(() => {
+    if (scrollerNode === null) return
+    scrollportRef(scrollerNode, navigation)
+    return () => { scrollportRef(null) }
+  }, [scrollerNode, navigation, scrollportRef])
+
+  useEffect(() => {
+    if (scrollerNode === null) return
+    const measure = () => {
+      const width = scrollerNode.clientWidth
+      if (width === viewportWidthRef.current) return
+      anchorRef.current = captureReadingAnchor(scrollerNode, layoutRef.current)
+      viewportWidthRef.current = width
+      setViewportWidth(width)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(scrollerNode)
+    const onScroll = () => updateView()
+    scrollerNode.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      scrollerNode.removeEventListener('scroll', onScroll)
+    }
+  }, [scrollerNode, updateView])
+
+  // Ctrl+wheel (and trackpad pinch, which Chromium reports as Ctrl+wheel)
+  // zooms around the document point under the pointer. The listener is
+  // non-passive so this does not trigger Chromium's own page zoom.
+  useEffect(() => {
+    if (scrollerNode === null) return
+    const onWheel = (event) => {
+      if (!event.ctrlKey) return
+      event.preventDefault()
+      const currentLayout = layoutRef.current
+      if (currentLayout === null) return
+      const unit = event.deltaMode === 1
+        ? 16
+        : event.deltaMode === 2 ? scrollerNode.clientHeight : 1
+      const delta = Math.max(-40, Math.min(40, event.deltaY * unit))
+      if (delta === 0) return
+      const base = zoomTargetRef.current ?? currentLayout.zoom
+      const next = Math.min(3, Math.max(0.25, Math.round(base * Math.exp(-delta * 0.01) * 1000) / 1000))
+      if (Math.abs(next - base) < 0.0005) return
+      zoomTargetRef.current = next
+      const bounds = scrollerNode.getBoundingClientRect()
+      anchorRef.current = captureReadingAnchor(
+        scrollerNode,
+        currentLayout,
+        event.clientY - bounds.top,
+        event.clientX - bounds.left,
+      )
+      setZoomPreference(next)
+    }
+    scrollerNode.addEventListener('wheel', onWheel, { passive: false })
+    return () => { scrollerNode.removeEventListener('wheel', onWheel) }
+  }, [scrollerNode])
+
+  // Reflow keeps the document point at the viewport middle fixed. A pending
+  // restore from TextPreview is applied only once the virtual layout exists.
+  useLayoutEffect(() => {
+    if (layout === null) return
+    const scroller = scrollerRef.current
+    if (anchorRef.current !== null && scroller !== null) {
+      restoreReadingAnchor(scroller, layout, anchorRef.current)
+      anchorRef.current = null
+      jumpRef.current = null
+    }
+    if (pendingScrollRef.current !== null && scroller !== null) {
+      const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+      scroller.scrollTop = Math.max(0, Math.min(maximum, pendingScrollRef.current))
+      pendingScrollRef.current = null
+      jumpRef.current = null
+    }
+    zoomTargetRef.current = null
+    updateView()
+  }, [layout, total, updateView])
+
+  const displayedLabel = labels?.[currentPage - 1] ?? String(currentPage)
+  useEffect(() => {
+    setPageInput(displayedLabel)
+  }, [displayedLabel])
+
+  const goToPage = useCallback((page) => {
+    const scroller = scrollerRef.current
+    const currentLayout = layoutRef.current
+    if (scroller === null || currentLayout === null) return
+    const index = Math.min(total - 1, Math.max(0, Math.round(page) - 1))
+    const centered = currentLayout.offsets[index] + currentLayout.heights[index] / 2 - scroller.clientHeight / 2
+    const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+    scroller.scrollTop = Math.max(0, Math.min(maximum, centered))
+    jumpRef.current = { page: index + 1, scrollTop: scroller.scrollTop }
+    currentPageRef.current = index + 1
+    setCurrentPage(index + 1)
+    updateView()
+  }, [total, updateView])
+
+  const submitPage = (event) => {
+    event.preventDefault()
+    const raw = pageInput.trim()
+    let target = null
+    if (labels !== null) {
+      const labelIndex = labels.indexOf(raw)
+      if (labelIndex !== -1) target = labelIndex + 1
+    }
+    if (target === null) {
+      const physical = raw.startsWith('#') ? raw.slice(1) : raw
+      if (/^\d+$/.test(physical)) {
+        const parsed = Number.parseInt(physical, 10)
+        if (parsed >= 1 && parsed <= total) target = parsed
+      }
+    }
+    if (target !== null) goToPage(target)
+    else setPageInput(displayedLabel)
+  }
+
+  const toggleOutline = () => {
+    anchorRef.current = captureReadingAnchor(scrollerRef.current, layoutRef.current)
+    setOutlineOpen(open => !open)
+    setAnnotationsOpen(false)
+  }
+
+  const stepZoom = (direction) => {
+    const currentLayout = layoutRef.current
+    if (currentLayout === null) return
+    const base = zoomTargetRef.current ?? currentLayout.zoom
+    const next = Math.min(3, Math.max(0.25, Math.round((base + direction * 0.1) * 10) / 10))
+    if (Math.abs(next - base) < 0.001) return
+    zoomTargetRef.current = next
+    anchorRef.current = captureReadingAnchor(scrollerRef.current, currentLayout)
+    setZoomPreference(next)
+  }
+
+  const fitWidth = () => {
+    if (zoomPreference === null) return
+    zoomTargetRef.current = null
+    anchorRef.current = captureReadingAnchor(scrollerRef.current, layoutRef.current)
+    setZoomPreference(null)
+  }
+
+  const toggleAnnotations = () => {
+    setAnnotationsOpen(open => !open)
+    setOutlineOpen(false)
+  }
+
+  const proposeAnnotation = (draft) => {
+    if (pending !== null && draftComment.trim().length > 0) {
+      showToast(t('draftPendingWarning'))
+      return false
+    }
+    setPending(draft)
+    setDraftComment('')
+    setActiveAnnotation(null)
+    setAnnotationsOpen(true)
+    setOutlineOpen(false)
+    return true
+  }
+
+  const findProjectFile = (hit) => texProject === null ? undefined
+    : texProject.files.find(file => pathKey(file.path) === pathKey(hit.input))
+
+  const inversePoint = async (pageNumber, xPercent, yPercent) => {
+    if (texProject === null) return null
+    const size = sizes[pageNumber - 1]
+    if (size === undefined) return null
+    try {
+      const response = await bridgePost('/inverse', {
+        pdfPath: texProject.expectedPdf ?? documentLabel,
+        page: pageNumber,
+        x: xPercent / 100 * size.width * 0.75,
+        y: yPercent / 100 * size.height * 0.75,
+      })
+      for (const hit of response.hits ?? []) {
+        const file = findProjectFile(hit)
+        if (file !== undefined) return { file, line: hit.line, column: hit.column }
+      }
+    } catch {}
+    return null
+  }
+
+  const inverseRange = async (pageNumber, rects) => {
+    if (texProject === null || rects.length === 0) return null
+    const first = rects[0]
+    const last = rects[rects.length - 1]
+    const start = await inversePoint(pageNumber, first.x + first.w / 2, first.y + first.h / 2)
+    if (start === null) return null
+    let end = start
+    if (rects.length > 1) {
+      const maybeEnd = await inversePoint(pageNumber, last.x + last.w / 2, last.y + last.h / 2)
+      if (maybeEnd !== null && pathKey(maybeEnd.file.path) === pathKey(start.file.path)) end = maybeEnd
+    }
+    const line = Math.min(start.line, end.line)
+    const endLine = Math.max(start.line, end.line)
+    return { file: start.file, source: { file: start.file.relative, line, endLine } }
+  }
+
+  const handleTextMouseUp = (event) => {
+    if (event.button !== 0) return
+    const origin = event.target instanceof Element ? event.target : null
+    const originPage = origin?.closest('[data-texview-page]') ?? null
+    if (origin === null || originPage === null) return
+    const selection = window.getSelection()
+    const range = selection !== null && !selection.isCollapsed && selection.rangeCount > 0
+      ? selection.getRangeAt(0)
+      : null
+    if (range === null) {
+      // Plain clicks never navigate; Alt+click is the explicit PDF → source gesture.
+      if (texProject === null || !event.altKey) return
+      const pageNumber = Number(originPage.getAttribute('data-texview-page'))
+      const point = pointerInPage(originPage, event)
+      void inversePoint(pageNumber, point.x, point.y).then((hit) => {
+        if (hit !== null) {
+          setTexSyncTarget({ file: hit.file.path, line: hit.line, endLine: hit.line, nonce: Date.now() })
+        }
+      })
+      return
+    }
+    const pageOf = (node) => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)
+      ?.closest?.('[data-texview-page]')
+    const startPage = pageOf(range.startContainer) ?? null
+    const endPage = pageOf(range.endContainer) ?? null
+    if (startPage === null || startPage !== endPage) {
+      if (selectEnabled) showToast(t('samePageOnly'))
+      return
+    }
+    const pageNumber = Number(startPage.getAttribute('data-texview-page'))
+    if (!Number.isInteger(pageNumber)) return
+    const bounds = startPage.getBoundingClientRect()
+    const contentLeft = bounds.left + startPage.clientLeft
+    const contentTop = bounds.top + startPage.clientTop
+    const width = Math.max(1, startPage.clientWidth)
+    const height = Math.max(1, startPage.clientHeight)
+    const rawRects = []
+    for (const clientRect of range.getClientRects()) {
+      if (clientRect.width < 0.5 || clientRect.height < 0.5) continue
+      const x = Math.max(0, Math.min(100, (clientRect.left - contentLeft) / width * 100))
+      const y = Math.max(0, Math.min(100, (clientRect.top - contentTop) / height * 100))
+      const right = Math.max(0, Math.min(100, (clientRect.right - contentLeft) / width * 100))
+      const bottom = Math.max(0, Math.min(100, (clientRect.bottom - contentTop) / height * 100))
+      if (right - x <= 0 || bottom - y <= 0) continue
+      rawRects.push(roundedRect({ x, y, w: right - x, h: bottom - y }))
+    }
+    rawRects.sort((left, right) => left.y - right.y || left.x - right.x)
+    const rects = []
+    for (const rect of rawRects) {
+      const previous = rects[rects.length - 1]
+      if (previous !== undefined && Math.abs(previous.y - rect.y) < 0.2
+        && Math.abs(previous.h - rect.h) < 0.2 && rect.x <= previous.x + previous.w + 0.4) {
+        const right = Math.max(previous.x + previous.w, rect.x + rect.w)
+        previous.w = Math.round((right - previous.x) * 1000) / 1000
+      } else {
+        rects.push({ ...rect })
+      }
+    }
+    const fullQuote = selection.toString().replace(/\s+/g, ' ').trim()
+    if (rects.length === 0 || fullQuote.length === 0) return
+    const quote = fullQuote.length > 4000
+      ? `${fullQuote.slice(0, 4000)} …（原文较长，已截断；本次共选中 ${fullQuote.length} 个字符）`
+      : fullQuote
+    let pendingToken = null
+    let accepted = false
+    if (selectEnabled) {
+      pendingToken = createAnnotationId()
+      accepted = proposeAnnotation({
+        token: pendingToken, kind: 'text', page: pageNumber, rects, quote, source: null, sourceState: 'locating',
+      })
+      if (!accepted) window.getSelection()?.removeAllRanges()
+    }
+    // While Select is off, only Alt+drag navigates; an ordinary drag is just
+    // native text selection/copying. With Select on, locating is part of the
+    // annotation flow and therefore stays automatic.
+    if (!selectEnabled && !event.altKey) return
+    void inverseRange(pageNumber, rects).then((mapped) => {
+      if (mapped !== null) {
+        setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() })
+        if (accepted) {
+          setPending(previous => previous !== null && previous.token === pendingToken
+            ? { ...previous, source: mapped.source, sourceState: 'mapped' }
+            : previous)
+        }
+      } else if (accepted) {
+        setPending(previous => previous !== null && previous.token === pendingToken
+          ? { ...previous, source: null, sourceState: 'unmapped' }
+          : previous)
+      }
+    })
+  }
+
+  const savePending = () => {
+    const comment = draftComment.trim()
+    if (pending === null || pending.sourceState === 'locating' || comment.length === 0) return
+    const now = new Date().toISOString()
+    const annotation = {
+      id: createAnnotationId(),
+      page: pending.page,
+      kind: pending.kind,
+      rects: pending.rects,
+      quote: pending.quote ?? '',
+      source: pending.source ?? null,
+      comment,
+      createdAt: now,
+      updatedAt: now,
+    }
+    setAnnotations(previous => sortAnnotationList([...previous, annotation]))
+    setPending(null)
+    setDraftComment('')
+    setActiveAnnotation(annotation.id)
+    window.getSelection()?.removeAllRanges()
+    showToast(t('savedToast'))
+  }
+
+  const cancelPending = () => {
+    setPending(null)
+    setDraftComment('')
+    window.getSelection()?.removeAllRanges()
+  }
+
+  const updateAnnotationComment = (id, comment) => {
+    setAnnotations(previous => previous.map(annotation => annotation.id === id
+      ? { ...annotation, comment, updatedAt: new Date().toISOString() }
+      : annotation))
+  }
+
+  const deleteAnnotation = (id) => {
+    const target = annotations.find(annotation => annotation.id === id)
+    if (target === undefined) return
+    setLastDeleted(target)
+    setAnnotations(previous => previous.filter(annotation => annotation.id !== id))
+    if (activeAnnotation === id) setActiveAnnotation(null)
+    showToast(t('deletedToast'))
+  }
+
+  const undoDelete = () => {
+    if (lastDeleted === null) return
+    setAnnotations(previous => sortAnnotationList([...previous, lastDeleted]))
+    setActiveAnnotation(lastDeleted.id)
+    setLastDeleted(null)
+    showToast(t('deleteUndone'))
+  }
+
+  const copyReviewReport = async () => {
+    if (annotations.length === 0) return
+    const copied = await copyPlainText(buildReviewReport(annotations, labels, documentLabel))
+    showToast(copied ? t('reportCopied') : t('copyFailed'))
+  }
+
+  const sendReviewToAi = async () => {
+    if (annotations.length === 0) return
+    const prompt = buildAgentPrompt(annotations, labels, documentLabel)
+    // Only replace an EMPTY, unlocked composer. insertText() replaces the live
+    // selection, so using it on an existing draft could delete selected text.
+    if (inputActions !== undefined && typeof inputActions.setDraft === 'function'
+      && composerDraft.trim().length === 0 && composerPhase === 'plain') {
+      try {
+        inputActions.setDraft(prompt)
+        showToast(t('aiPromptAdded'))
+        return
+      } catch {}
+    }
+    const copied = await copyPlainText(prompt)
+    showToast(copied
+      ? t(composerDraft.trim().length > 0 ? 'aiPromptCopiedExisting' : 'aiPromptCopied')
+      : t('copyFailed'))
+  }
+
+  const jumpToSourceLine = async (file, line) => {
+    if (texProject === null) return
+    try {
+      const response = await bridgePost('/forward', {
+        rootTex: texProject.rootTex, file, line: Math.max(1, line), column: 1,
+      })
+      const box = response.boxes?.[0]
+      if (box === undefined) return
+      const index = box.page - 1
+      const size = sizes[index]
+      const currentLayout = layoutRef.current
+      const scroller = scrollerRef.current
+      if (size === undefined || currentLayout === undefined || currentLayout === null || scroller === null) return
+      const widthPt = size.width * 0.75
+      const heightPt = size.height * 0.75
+      const x = Math.min(100, Math.max(0, box.x / widthPt * 100))
+      const y = Math.min(100, Math.max(0, box.y / heightPt * 100))
+      const w = Math.min(100 - x, Math.max(0.5, box.width / widthPt * 100))
+      const h = Math.min(100 - y, Math.max(0.5, box.height / heightPt * 100))
+      const target = currentLayout.offsets[index] + currentLayout.heights[index] * y / 100 - scroller.clientHeight * 0.32
+      const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+      scroller.scrollTop = Math.max(0, Math.min(maximum, target))
+      jumpRef.current = { page: box.page, scrollTop: scroller.scrollTop }
+      currentPageRef.current = box.page
+      setCurrentPage(box.page)
+      setTexPulse({ page: box.page, x, y, w, h, nonce: Date.now() })
+      clearTimeout(pulseTimerRef.current)
+      pulseTimerRef.current = setTimeout(() => setTexPulse(null), 2400)
+      updateView()
+    } catch (error) {
+      showToast(t('sourceJumpFailed', { message: String(error?.message ?? error) }))
+    }
+  }
+
+  const handleCompiledPdf = async (result) => {
+    try {
+      const bytes = await fetchCompiledPdf(result.pdfPath)
+      onPdfCompiled?.(bytes)
+      setTexProjectNonce(value => value + 1)
+    } catch (error) {
+      showToast(t('texPdfRefreshFailed', { message: String(error?.message ?? error) }))
+    }
+  }
+
+  const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO)
+  const pages = []
+  if (layout !== null) {
+    for (let index = range.first; index <= range.last; index++) pages.push(index)
+  }
+  const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }))
+  const workbenchActive = texProject !== null && texOpen
+  const texPane = workbenchActive ? (
+    <TexWorkbench
+      key={texProject.rootTex}
+      project={texProject}
+      syncTarget={texSyncTarget}
+      onForward={jumpToSourceLine}
+      onCompiled={handleCompiledPdf}
+      t={t}
+      style={{
+        flex: `0 0 ${(texShare * 100).toFixed(2)}%`,
+        width: `${(texShare * 100).toFixed(2)}%`,
+        order: texOnRight ? 3 : 1,
+      }}
+    />
+  ) : null
+  const texSplitter = workbenchActive ? (
+    <div className="dsh-texedit-splitter" role="separator" aria-orientation="vertical"
+      style={{ order: 2 }}
+      aria-label={t('texResizeHint')} aria-valuemin={22} aria-valuemax={70}
+      aria-valuenow={Math.round(texShare * 100)} tabIndex={0}
+      title={t('texResizeHint')}
+      onPointerDown={(event) => {
+        if (event.button !== 0 || mainRef.current === null) return
+        event.preventDefault()
+        const pane = mainRef.current.querySelector('.dsh-texedit-code')
+        if (pane === null) return
+        splitDragRef.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startShare: texShare,
+          mainWidth: Math.max(1, mainRef.current.clientWidth),
+        }
+        try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
+      }}
+      onPointerMove={(event) => {
+        const drag = splitDragRef.current
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        const raw = (event.clientX - drag.startX) / drag.mainWidth
+        setTexShare(Math.max(0.22, Math.min(0.70, drag.startShare + (texOnRight ? -raw : raw))))
+      }}
+      onPointerUp={(event) => {
+        const drag = splitDragRef.current
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        splitDragRef.current = null
+        try { event.currentTarget.releasePointerCapture(event.pointerId) } catch {}
+      }}
+      onPointerCancel={() => { splitDragRef.current = null }}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        const direction = event.key === 'ArrowLeft' ? -1 : 1
+        setTexShare(value => Math.max(0.22, Math.min(0.70, value + (texOnRight ? -direction : direction) * 0.03)))
+      }}
+    ><span aria-hidden="true" /></div>
+  ) : null
+
+  return (
+    <div className="dsh-texview-root" data-tex-preview data-tex-edit-reader
+      data-dsh-texedit-select={selectEnabled ? 'on' : 'off'} role="region" aria-label={t('readerLabel')} onMouseUp={handleTextMouseUp}>
+      <div className="dsh-texview-toolbar" role="toolbar" aria-label={t('toolbar')}>
+        <button type="button" className="dsh-texview-outline-toggle" aria-pressed={outlineOpen}
+          aria-label={outlineOpen ? t('closeOutline') : t('openOutline')} onClick={toggleOutline}>
+          <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.6 3.5h.02M2.6 8h.02M2.6 12.5h.02M5.4 3.5h7.1M5.4 8h7.1M5.4 12.5h5.1"
+              stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <span>{t('outline')}</span>
+        </button>
+        {texProject !== null && (
+          <button type="button" className="dsh-texedit-tool" aria-pressed={texOpen}
+            title={t('texToggleHint')} onClick={() => setTexOpen(value => !value)}>
+            <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M5.6 4.4 2.3 8l3.3 3.6M10.4 4.4 13.7 8l-3.3 3.6M9.2 2.7 6.8 13.3"
+                stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{t('texSourceShort')}</span>
+          </button>
+        )}
+        {workbenchActive && (
+          <button type="button" className="dsh-texedit-tool" title={t('texSwapHint')}
+            onClick={() => setTexOnRight(value => !value)}>
+            <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.3 5h10.2M10.3 2.8 12.5 5l-2.2 2.2M13.7 11H3.5M5.7 8.8 3.5 11l2.2 2.2"
+                stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{t('texSwap')}</span>
+          </button>
+        )}
+        <span className="dsh-texview-tool-group-separator" role="separator" aria-orientation="vertical"
+          aria-label={t('toolbarGroupSeparator')} />
+        <button type="button" className="dsh-texedit-tool" aria-pressed={annotationsOpen}
+          title={t('annotationsHint')} aria-label={t('annotationsWithCount', { count: annotations.length })}
+          onClick={toggleAnnotations}>
+          <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 3.2h11v7.2H7.1L4.3 12.9v-2.5H2.5z" stroke="currentColor" strokeWidth="1.35"
+              strokeLinejoin="round" />
+            <path d="M4.8 5.7h6.4M4.8 7.9h4.2" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+          </svg>
+          <span>{t('annotations')}</span>
+          <span className="dsh-texedit-count" aria-hidden="true">{annotations.length}</span>
+        </button>
+        <button type="button" className="dsh-texedit-tool" aria-pressed={selectEnabled}
+          title={selectEnabled ? t('selectOnHint') : t('selectOffHint')}
+          onClick={() => setSelectEnabled(value => !value)}>
+          <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.1 2.8h5.8M5.1 13.2h5.8M8 2.8v10.4M5.9 2.8v1.6M10.1 2.8v1.6M5.9 13.2v-1.6M10.1 13.2v-1.6"
+              stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>{t('selectText')}</span>
+        </button>
+        <button type="button" className="dsh-texedit-tool" aria-pressed={highlightsVisible}
+          title={t('highlightsHint')} onClick={() => setHighlightsVisible(value => !value)}>
+          <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 11.1 8.1 6l2 2L4.9 13.2 3 13.5zM8.9 3.5 10.8 1.6a1.1 1.1 0 0 1 1.5 0l2.1 2.1a1.1 1.1 0 0 1 0 1.5l-1.9 1.9M2.5 13.8h8.5"
+              stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>{t('highlightToggle')}</span>
+        </button>
+        <span className="dsh-texview-tools-spacer" />
+        <div className="dsh-texview-page-tools">
+          <button type="button" aria-label={t('previousPage')} title={t('previousPage')}
+            disabled={currentPage <= 1} onClick={() => goToPage(currentPage - 1)}>‹</button>
+          <form className="dsh-texview-page-form" onSubmit={submitPage}>
+            <input className="dsh-texview-page-input" aria-label={t('pageNumber')} title={t('goToPageHint')}
+              inputMode="text" autoComplete="off" spellCheck={false} value={pageInput}
+              onChange={event => setPageInput(event.target.value.slice(0, 32))}
+              onFocus={event => event.currentTarget.select()}
+              onBlur={() => setPageInput(displayedLabel)} />
+            <span title={t('pageTotal', { count: total })}>/ {total}</span>
+          </form>
+          <button type="button" aria-label={t('nextPage')} title={t('nextPage')}
+            disabled={currentPage >= total} onClick={() => goToPage(currentPage + 1)}>›</button>
+        </div>
+        <span className="dsh-texview-tools-spacer" />
+        <div className="dsh-texview-zoom-tools">
+          <button type="button" aria-label={t('zoomOut')} title={t('zoomOut')} onClick={() => stepZoom(-1)}>−</button>
+          <button type="button" className="dsh-texview-zoom-value"
+            aria-label={t('zoomCurrent', { percent: Math.round((layout?.zoom ?? 1) * 100) })}
+            title={t('fitWidth')} onClick={fitWidth}>
+            {zoomPreference === null ? t('fitWidth') : `${Math.round((layout?.zoom ?? 1) * 100)}%`}
+          </button>
+          <button type="button" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => stepZoom(1)}>+</button>
+        </div>
+      </div>
+      <div className="dsh-texview-main" ref={mainRef}>
+        {outlineOpen && (
+          <div className="dsh-texview-outline" role="navigation" aria-label={t('outline')}>
+            <div className="dsh-texview-outline-heading">{t('outline')}</div>
+            {outline.length === 0
+              ? <div className="dsh-texview-outline-empty">{t('noOutline')}</div>
+              : <OutlineBranch items={outline} depth={0} document={pdfDocument} onNavigate={goToPage} />}
+          </div>
+        )}
+        {annotationsOpen && !outlineOpen && !workbenchActive && (
+          <AnnotationPanel
+            annotations={annotations}
+            pending={pending}
+            draftComment={draftComment}
+            onDraftComment={setDraftComment}
+            onSavePending={savePending}
+            onCancelPending={cancelPending}
+            activeAnnotation={activeAnnotation}
+            onActive={setActiveAnnotation}
+            revealTarget={annotationReveal}
+            onGoToPage={goToPage}
+            onUpdate={updateAnnotationComment}
+            onDelete={deleteAnnotation}
+            onUndoDelete={undoDelete}
+            canUndoDelete={lastDeleted !== null}
+            onCopyReport={copyReviewReport}
+            onSendToAi={sendReviewToAi}
+            labels={labels}
+            toast={toast}
+            storageFailed={storageFailed}
+            t={t}
+          />
+        )}
+        {workbenchActive && texPane}
+        {texSplitter}
+        <div ref={bindScroller} className="dsh-texview-scroller" data-document-zoom-scrollport tabIndex={-1}
+          style={{ order: texOnRight ? 1 : 3 }}>
+          {layout !== null && (
+            <div className="dsh-texview-content" style={{ width: layout.contentWidth, height: layout.totalHeight }}>
+              {pages.map(index => (
+                <FastPdfPage
+                  key={index}
+                  document={pdfDocument}
+                  pageNumber={index + 1}
+                  width={sizes[index].width * layout.zoom}
+                  height={layout.heights[index]}
+                  top={layout.offsets[index]}
+                  renderScale={devicePixelRatio * layout.zoom}
+                  zoom={layout.zoom}
+                  workerFailure={workerFailure}
+                  goToPage={goToPage}
+                  marks={numberedAnnotations.filter(annotation => annotation.page === index + 1)}
+                  showMarks={highlightsVisible}
+                  pending={pending !== null && pending.page === index + 1 ? pending : null}
+                  sourcePulse={texPulse !== null && texPulse.page === index + 1 ? texPulse : null}
+                  activeAnnotation={activeAnnotation}
+                  onOpenAnnotation={revealAnnotation}
+                  t={t}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        {annotationsOpen && !outlineOpen && workbenchActive && (
+          <AnnotationPanel
+            overlay
+            annotations={annotations}
+            pending={pending}
+            draftComment={draftComment}
+            onDraftComment={setDraftComment}
+            onSavePending={savePending}
+            onCancelPending={cancelPending}
+            activeAnnotation={activeAnnotation}
+            onActive={setActiveAnnotation}
+            revealTarget={annotationReveal}
+            onGoToPage={goToPage}
+            onUpdate={updateAnnotationComment}
+            onDelete={deleteAnnotation}
+            onUndoDelete={undoDelete}
+            canUndoDelete={lastDeleted !== null}
+            onCopyReport={copyReviewReport}
+            onSendToAi={sendReviewToAi}
+            labels={labels}
+            toast={toast}
+            storageFailed={storageFailed}
+            t={t}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function pagePositionLabel(page, labels, t) {
+  const label = labels?.[page - 1] ?? String(page)
+  return label === String(page)
+    ? t('physicalPage', { page })
+    : t('printedPage', { label, page })
+}
+
+function AnnotationPanel({
+  overlay,
+  annotations,
+  pending,
+  draftComment,
+  onDraftComment,
+  onSavePending,
+  onCancelPending,
+  activeAnnotation,
+  onActive,
+  revealTarget,
+  onGoToPage,
+  onUpdate,
+  onDelete,
+  onUndoDelete,
+  canUndoDelete,
+  onCopyReport,
+  onSendToAi,
+  labels,
+  toast,
+  storageFailed,
+  t,
+}) {
+  const cardRefs = useRef(new Map())
+  const draftKeyDown = (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      onSavePending()
+    }
+  }
+  useEffect(() => {
+    if (revealTarget === null) return undefined
+    const card = cardRefs.current.get(revealTarget.id)
+    if (card === undefined) return undefined
+    const frame = requestAnimationFrame(() => {
+      card.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      const input = card.querySelector('textarea')
+      if (input instanceof HTMLTextAreaElement) input.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [revealTarget])
+  return (
+    <aside className={`dsh-texedit-panel${overlay ? ' dsh-texedit-panel-overlay' : ''}`} aria-label={t('annotations')}>
+      <div className="dsh-texedit-panel-head">
+        <span className="dsh-texedit-panel-title">{t('annotationsTitle', { count: annotations.length })}</span>
+      </div>
+      <div className="dsh-texedit-panel-actions">
+        <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary" disabled={annotations.length === 0}
+          title={t('sendToAiHint')} onClick={onSendToAi}>{t('sendToAi')}</button>
+        <button type="button" className="dsh-texedit-btn" disabled={annotations.length === 0}
+          title={t('copyReportHint')} onClick={onCopyReport}>{t('copyReport')}</button>
+        {canUndoDelete && (
+          <button type="button" className="dsh-texedit-btn" onClick={onUndoDelete}>{t('undoDelete')}</button>
+        )}
+      </div>
+      {storageFailed && <div className="dsh-texedit-warning" role="alert">{t('storageFailed')}</div>}
+      {pending !== null && (
+        <div className="dsh-texedit-card" data-draft="true">
+          <div className="dsh-texedit-card-head">
+            <span className="dsh-texedit-badge" aria-hidden="true">＋</span>
+            <span className="dsh-texedit-kind">{pending.kind === 'text' ? t('textAnnotation') : t('regionAnnotation')}</span>
+            <span className="dsh-texedit-where">{pagePositionLabel(pending.page, labels, t)}</span>
+          </div>
+          {pending.sourceState === 'locating' && <div className="dsh-texedit-source-ref" data-state="locating">{t('texLocating')}</div>}
+          {pending.source !== null && pending.source !== undefined && (
+            <div className="dsh-texedit-source-ref">
+              {t('texSourceRef', { file: pending.source.file, line: pending.source.line,
+                range: pending.source.endLine > pending.source.line ? `–${pending.source.endLine}` : '' })}
+            </div>
+          )}
+          {pending.sourceState === 'unmapped' && <div className="dsh-texedit-source-ref" data-state="unmapped">{t('texLocatingFailed')}</div>}
+          {pending.quote.length > 0 && <blockquote className="dsh-texedit-quote">{pending.quote}</blockquote>}
+          <textarea autoFocus className="dsh-texedit-comment" rows={3}
+            aria-label={t('newCommentLabel')} placeholder={t('commentPlaceholder')}
+            value={draftComment} onChange={event => onDraftComment(event.target.value)}
+            onKeyDown={draftKeyDown} />
+          <div className="dsh-texedit-card-actions">
+            <span className="dsh-texedit-hint">{t('saveHint')}</span>
+            <div>
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small" onClick={onCancelPending}>{t('cancel')}</button>
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary"
+                disabled={draftComment.trim().length === 0 || pending.sourceState === 'locating'}
+                onClick={onSavePending}>{t('saveAnnotation')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {toast.length > 0 && <div className="dsh-texedit-toast" role="status">{toast}</div>}
+      {annotations.length === 0 && pending === null && (
+        <p className="dsh-texedit-empty">{t('emptyAnnotations')}</p>
+      )}
+      {annotations.map((annotation, index) => (
+        <div className="dsh-texedit-card" key={annotation.id}
+          ref={(node) => {
+            if (node === null) cardRefs.current.delete(annotation.id)
+            else cardRefs.current.set(annotation.id, node)
+          }}
+          data-active={activeAnnotation === annotation.id ? 'true' : undefined}
+          aria-current={activeAnnotation === annotation.id ? 'true' : undefined}>
+          <div className="dsh-texedit-card-head">
+            <button type="button" className="dsh-texedit-card-title" title={t('goToAnnotationHint')}
+              onClick={() => { onActive(annotation.id); onGoToPage(annotation.page) }}>
+              <span className="dsh-texedit-badge">{index + 1}</span>
+              <span className="dsh-texedit-kind">{annotation.kind === 'text' ? t('textAnnotation') : t('regionAnnotation')}</span>
+              <span className="dsh-texedit-where">{pagePositionLabel(annotation.page, labels, t)}</span>
+            </button>
+            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger"
+              aria-label={t('deleteAnnotationNumbered', { number: index + 1 })} title={t('deleteAnnotation')}
+              onClick={() => onDelete(annotation.id)}>{t('delete')}</button>
+          </div>
+          {annotation.source && (
+            <div className="dsh-texedit-source-ref">
+              {t('texSourceRef', { file: annotation.source.file, line: annotation.source.line,
+                range: annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : '' })}
+            </div>
+          )}
+          {annotation.quote.length > 0 && (
+            <blockquote className="dsh-texedit-quote">{annotation.quote}</blockquote>
+          )}
+          <textarea className="dsh-texedit-comment" rows={3} value={annotation.comment}
+            aria-label={t('commentNumbered', { number: index + 1 })} placeholder={t('commentPlaceholder')}
+            onChange={event => onUpdate(annotation.id, event.target.value)} />
+        </div>
+      ))}
+      {annotations.length > 0 && <span className="dsh-texedit-hint">{t('autosaveHint')}</span>}
+    </aside>
+  )
+}
+
+function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
+  return items.map((item, index) => {
+    const url = item.url ?? item.unsafeUrl
+    const hasTarget = Boolean(item.dest || url)
+    const navigate = () => {
+      void (async () => {
+        if (item.dest) {
+          const page = await destinationToPage(pdfDocument, item.dest)
+          if (page !== null) onNavigate(page)
+        } else if (url) {
+          openExternal(url)
+        }
+      })()
+    }
+    return (
+      <React.Fragment key={`${depth}-${index}-${item.title}`}>
+        <button type="button" disabled={!hasTarget} onClick={navigate}
+          style={{
+            paddingLeft: `${8 + depth * 14}px`,
+            fontWeight: item.bold ? 600 : undefined,
+            fontStyle: item.italic ? 'italic' : undefined,
+          }}>{item.title}</button>
+        {Array.isArray(item.items) && item.items.length > 0 && (
+          <OutlineBranch items={item.items} depth={depth + 1} document={pdfDocument} onNavigate={onNavigate} />
+        )}
+      </React.Fragment>
+    )
+  })
+}
+
+function FastPdfPage({
+  document: pdfDocument,
+  pageNumber,
+  width,
+  height,
+  top,
+  renderScale,
+  zoom,
+  workerFailure,
+  goToPage,
+  marks,
+  showMarks,
+  pending,
+  sourcePulse,
+  activeAnnotation,
+  onOpenAnnotation,
+  t,
+}) {
+  const canvasRef = useRef(null)
+  const textLayerRef = useRef(null)
+  const [status, setStatus] = useState('loading')
+  const [failure, setFailure] = useState(undefined)
+  const [links, setLinks] = useState([])
+
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+    const canvas = canvasRef.current
+    let page
+    let task
+    let textLayer
+    setStatus('loading')
+    setFailure(undefined)
+    setLinks([])
+
+    const work = async () => {
+      if (!active || canvas === null) return
+      page = await withWorkerFailure(pdfDocument.getPage(pageNumber), workerFailure)
+      if (!active) return
+      const viewport = page.getViewport({ scale: BASE_SCALE })
+      const pixelRatio = Math.min(renderScale, Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height)))
+      canvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio))
+      canvas.height = Math.max(1, Math.floor(viewport.height * pixelRatio))
+      task = page.render({
+        canvas,
+        viewport,
+        transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0],
+      })
+      await withWorkerFailure(task.promise, workerFailure)
+      task = undefined
+      if (!active || controller.signal.aborted) return
+      setStatus('ready')
+
+      // A selectable text layer shares the canvas geometry. It is built only
+      // for pages inside the virtual window and cancelled with the page.
+      const textLayerNode = textLayerRef.current
+      if (textLayerNode !== null) {
+        try {
+          textLayerNode.replaceChildren()
+          const textViewport = page.getViewport({ scale: BASE_SCALE * zoom })
+          textLayerNode.style.setProperty('--total-scale-factor', String(textViewport.scale * textViewport.userUnit))
+          textLayerNode.style.setProperty('--scale-round-x', '1px')
+          textLayerNode.style.setProperty('--scale-round-y', '1px')
+          const textContent = await withWorkerFailure(
+            page.getTextContent({ includeMarkedContent: true }),
+            workerFailure,
+          )
+          if (!active || controller.signal.aborted) return
+          textLayer = new TextLayer({ textContentSource: textContent, container: textLayerNode, viewport: textViewport })
+          await textLayer.render()
+          if (!active || controller.signal.aborted) return
+        } catch (error) {
+          if (!active || controller.signal.aborted) return
+          console.warn('[dsh-tex-edit] selectable text layer unavailable for this page', error)
+          try { textLayer?.cancel() } catch {}
+          textLayer = undefined
+          textLayerNode.replaceChildren()
+        }
+      }
+
+      // Link annotations make a typeset table of contents clickable. Fetch
+      // them only after the page is painted, so links never delay its bitmap.
+      let annotations = []
+      try { annotations = await withWorkerFailure(page.getAnnotations({ intent: 'display' }), workerFailure) } catch {}
+      if (!active || controller.signal.aborted) return
+      const nextLinks = []
+      if (Array.isArray(annotations)) for (let index = 0; index < annotations.length; index++) {
+        try {
+          const annotation = annotations[index]
+          if (annotation.subtype !== 'Link' || !Array.isArray(annotation.rect)) continue
+          const destination = annotation.dest
+          const url = annotation.url ?? annotation.unsafeUrl
+          if (!destination && !url) continue
+          // PDF.js 6 exposes point conversion only; two opposite corners are
+          // enough for a bounding box under the quarter-turn rotations.
+          const first = viewport.convertToViewportPoint(annotation.rect[0], annotation.rect[1])
+          const second = viewport.convertToViewportPoint(annotation.rect[2], annotation.rect[3])
+          const x1 = Math.min(first[0], second[0])
+          const x2 = Math.max(first[0], second[0])
+          const y1 = Math.min(first[1], second[1])
+          const y2 = Math.max(first[1], second[1])
+          nextLinks.push({
+            id: annotation.id ?? `${pageNumber}-${index}`,
+            left: `${x1 / viewport.width * 100}%`,
+            top: `${y1 / viewport.height * 100}%`,
+            width: `${Math.max(0, x2 - x1) / viewport.width * 100}%`,
+            height: `${Math.max(0, y2 - y1) / viewport.height * 100}%`,
+            destination,
+            url,
+          })
+        } catch {
+          // One malformed annotation must not hide a correctly painted page.
+        }
+      }
+      setLinks(nextLinks)
+    }
+
+    void (async () => {
+      try {
+        await enqueueRender(work)
+      } catch (error) {
+        if (task !== undefined) {
+          try { task.cancel() } catch {}
+          task = undefined
+        }
+        if (!active || error?.name === 'RenderingCancelledException' || error?.name === 'AbortError') return
+        setFailure(error)
+        setStatus('error')
+      } finally {
+        if (page !== undefined) {
+          try { page.cleanup() } catch {}
+        }
+      }
+    })()
+
+    return () => {
+      active = false
+      controller.abort()
+      if (task !== undefined) {
+        try { task.cancel() } catch {}
+      }
+      if (textLayer !== undefined) {
+        try { textLayer.cancel() } catch {}
+      }
+      const textNode = textLayerRef.current
+      if (textNode !== null) {
+        textNode.replaceChildren()
+        textNode.removeAttribute('style')
+      }
+      if (canvas !== null) {
+        canvas.width = 0
+        canvas.height = 0
+      }
+    }
+  }, [pdfDocument, pageNumber, renderScale, zoom, workerFailure])
+
+  const followLink = (link) => {
+    void (async () => {
+      if (link.destination) {
+        const page = await destinationToPage(pdfDocument, link.destination)
+        if (page !== null) goToPage(page)
+      } else {
+        openExternal(link.url)
+      }
+    })()
+  }
+
+  return (
+    <div className="dsh-texview-page" data-texview-page={pageNumber}
+      style={{ top, width, height }} role="group" aria-label={t('pageImage', { page: pageNumber })}>
+      <canvas ref={canvasRef} className="dsh-texview-canvas" role="img"
+        aria-label={t('pageImage', { page: pageNumber })} />
+      <div className="dsh-texview-text">
+        <div ref={textLayerRef} className="textLayer" />
+      </div>
+      {status !== 'ready' && (
+        <div className="dsh-texview-placeholder" role={status === 'error' ? 'alert' : 'status'}
+          aria-label={status === 'error' ? undefined : t('renderingPage', { page: pageNumber })}>
+          {status === 'error' ? t('failed', { message: messageOf(failure) }) : null}
+        </div>
+      )}
+      {showMarks && marks.map(mark => mark.rects.map((rect, index) => (
+        <React.Fragment key={`${mark.id}-${index}`}>
+          <div
+            className={`dsh-texedit-mark ${mark.kind === 'text' ? 'dsh-texedit-mark-text' : 'dsh-texedit-mark-region'}`}
+            data-texview-mark={mark.id}
+            data-active={activeAnnotation === mark.id ? 'true' : undefined}
+            style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }}
+          />
+          {index === 0 && (
+            <button type="button" className="dsh-texedit-pin"
+              aria-label={t('openAnnotationPin', { number: mark.number })}
+              title={t('openAnnotationPin', { number: mark.number })}
+              data-active={activeAnnotation === mark.id ? 'true' : undefined}
+              style={{ left: `${rect.x}%`, top: `${rect.y}%` }}
+              onMouseUp={event => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                onOpenAnnotation(mark.id)
+              }}>
+              {mark.number}
+            </button>
+          )}
+        </React.Fragment>
+      )))}
+      {pending !== null && pending.rects.map((rect, index) => (
+        <div
+          key={`pending-${index}`}
+          className={`dsh-texedit-mark ${pending.kind === 'text' ? 'dsh-texedit-mark-text' : 'dsh-texedit-mark-region'}`}
+          data-draft="true"
+          style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }}
+        />
+      ))}
+      {sourcePulse !== null && (
+        <div className="dsh-texedit-source-pulse" aria-hidden="true"
+          style={{ left: `${sourcePulse.x}%`, top: `${sourcePulse.y}%`, width: `${sourcePulse.w}%`, height: `${sourcePulse.h}%` }} />
+      )}
+      {links.map(link => (
+        <button type="button" key={link.id} className="dsh-texview-link"
+          style={{ left: link.left, top: link.top, width: link.width, height: link.height }}
+          aria-label={t('followLink')} title={t('followLink')} onClick={() => followLink(link)} />
+      ))}
+    </div>
+  )
+}

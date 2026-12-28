@@ -1,0 +1,49 @@
+import { CSS_TEXT } from './styles.js'
+import { SCROLLBAR_CSS } from './scrollbarStyles.js'
+import { ANNOTATION_CSS } from './annotationStyles.js'
+import { FastPdfBody } from './FastPdf.jsx'
+import { RENDERER_ID } from './engine.js'
+import { zh, en } from './locales.js'
+
+const LOCALE_NAMESPACE = 'texEditReview'
+
+/**
+ * Client-only bundle: register an external-priority PDF implementation and
+ * its keyed body in the document-preview slot.
+ */
+export default {
+  inject: ['slots', 'documentPreviews', 'locale'],
+  apply(ctx) {
+    ctx.effect(
+      () => ctx.locale.register(LOCALE_NAMESPACE, {
+        zh, en, ja: en, es: en, fr: en, de: en, ru: en, pt: en,
+      }),
+      'dsh-tex-edit: dictionaries',
+    )
+    const t = ctx.locale.bind(LOCALE_NAMESPACE)
+
+    ctx.effect(() => {
+      const style = document.createElement('style')
+      style.setAttribute('data-dsh-tex-edit', '')
+      style.textContent = `${SCROLLBAR_CSS}\n${CSS_TEXT}\n${ANNOTATION_CSS}`
+      document.head.append(style)
+      return () => style.remove()
+    }, 'dsh-tex-edit: styles')
+
+    ctx.effect(() => ctx.documentPreviews.register({
+      id: RENDERER_ID,
+      extensions: ['pdf'],
+      binaryExtensions: ['pdf'],
+      priority: 'extension',
+      title: () => t('rendererTitle'),
+      loading: 'bytes-complete',
+      wrap: false,
+    }), 'dsh-tex-edit: preview definition')
+
+    ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
+      name: 'sidebar.right.tab.document',
+      key: RENDERER_ID,
+      locale: LOCALE_NAMESPACE,
+    }, FastPdfBody)), 'dsh-tex-edit: preview body')
+  },
+}

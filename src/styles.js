@@ -1,0 +1,300 @@
+/**
+ * Scoped styles for the virtualized reader. Theme tokens keep the toolbar and
+ * status surfaces in step with light/dark appearance; page artwork is drawn by
+ * PDF.js on its own canvas.
+ */
+export const CSS_TEXT = `
+.dsh-texview-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsh-font, sans-serif);
+  font-size: 13px;
+}
+
+.dsh-texview-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 3px 24px 3px 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+  white-space: nowrap;
+}
+
+.dsh-texview-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dsh-texview-toolbar button:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.dsh-texview-toolbar button:focus-visible,
+.dsh-texview-outline button:focus-visible,
+.dsh-texview-retry:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texview-toolbar button[aria-pressed="true"] {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-outline-toggle {
+  gap: 5px !important;
+}
+
+.dsh-texview-tools-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dsh-texview-page-tools,
+.dsh-texview-zoom-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.dsh-texview-page-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-texview-page-input {
+  box-sizing: border-box;
+  width: 58px;
+  height: 26px;
+  padding: 0 5px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 5px;
+  outline: none;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  text-align: center;
+}
+
+.dsh-texview-page-input:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+}
+
+.dsh-texview-zoom-value {
+  min-width: 52px !important;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-texview-main {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dsh-texview-outline {
+  flex: 0 0 270px;
+  box-sizing: border-box;
+  max-width: 42%;
+  min-width: 170px;
+  overflow: auto;
+  padding: 8px 6px 18px;
+  border-right: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-base);
+  /* The document rail stays prominent; the long outline gets a quieter one. */
+  --dsh-scrollbar-width: 8px;
+  --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
+  --dsh-scrollbar-thumb-border: 2px;
+  --dsh-scrollbar-track-margin: 4px;
+}
+
+.dsh-texview-outline-heading {
+  padding: 4px 8px 8px;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.dsh-texview-outline-empty {
+  padding: 8px;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 1.5;
+}
+
+.dsh-texview-outline button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  appearance: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.dsh-texview-outline button:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-outline button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dsh-texview-scroller {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--dsw-alias-bg-base);
+}
+
+.dsh-texview-content {
+  position: relative;
+  margin: 0 auto;
+}
+
+.dsh-texview-page {
+  position: absolute;
+  left: 50%;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  contain: layout paint style;
+}
+
+.dsh-texview-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dsh-texview-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.dsh-texview-link {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dsh-texview-link:hover {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+}
+
+.dsh-texview-link:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texview-status {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  gap: 12px;
+  height: 100%;
+  min-height: 160px;
+  padding: 24px;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--dsh-font, sans-serif);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.dsh-texview-status[data-error] {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texview-retry {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  appearance: none;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-texview-retry:hover {
+  background: var(--dsw-alias-bg-overlay);
+}
+`

@@ -1,0 +1,15 @@
+\section{方法}\label{sec:method}
+
+在本节中，我们首先给出一个平凡的估计量，然后讨论它与经验风险最小化之间的关系。为了测试公式附近的定位，我们保留一个单独占行的公式环境。
+\begin{equation}\label{eq:estimator}
+  \hat{\theta} = \arg\min_{\theta \in \Theta}
+  \left\{
+  \mathcal{L}(\theta) + \lambda \lVert \theta \rVert_2^2
+  \right\}.
+\end{equation}
+
+其中 \(\lambda > 0\) 是正则化系数。第一段到这里结束，下一段将给出该估计量的偏差与方差分解。
+
+我们将偏差项记为 \(B(\hat{\theta})\)，方差项记为 \(V(\hat{\theta})\)。它们分别反映系统性误差和由有限样本带来的随机波动。下面的句子特别适合用来检查从 PDF 选中的一整句话能否定位到连续的多行源码。
+
+在实验中，我们会比较不同的正则化强度，并观察模型在训练数据与测试数据上的表现差异。

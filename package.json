@@ -1,0 +1,70 @@
+{
+  "name": "dsh-tex-edit",
+  "version": "1.0.0",
+  "description": "Latex: a TeX-aware PDF review workbench for DSH. Edit LaTeX source beside the PDF, jump both ways with SyncTeX, and turn source-located annotations into compact AI instructions.",
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "latex",
+    "tex",
+    "pdf",
+    "annotations",
+    "synctex",
+    "vim"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liuyuzhenn/dsh-tex-edit.git"
+  },
+  "homepage": "https://github.com/liuyuzhenn/dsh-tex-edit#readme",
+  "bugs": {
+    "url": "https://github.com/liuyuzhenn/dsh-tex-edit/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@replit/codemirror-vim": "6.4.0",
+    "esbuild": "0.28.2",
+    "pdfjs-dist": "6.3.289"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "server.js",
+    "src/bridgeConstants.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
+      ]
+    }
+  }
+}
