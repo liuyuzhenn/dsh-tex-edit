@@ -58872,6 +58872,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const searchInputRef = useRef2(null);
   const replaceInputRef = useRef2(null);
   const tabRefs = useRef2(/* @__PURE__ */ new Map());
+  const tabsRef = useRef2(null);
   const treeClickTimerRef = useRef2(null);
   const treeLastClickRef = useRef2({ key: null, time: 0 });
   const treeActionRef = useRef2(Promise.resolve());
@@ -59652,6 +59653,24 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     observer.observe(strip);
     return () => observer.disconnect();
   }, [activeFile?.path, openFiles, leftTool]);
+  useEffect2(() => {
+    const strip = tabsRef.current;
+    if (strip === null) return void 0;
+    const onWheel = (event) => {
+      if (event.ctrlKey || event.metaKey) return;
+      if (strip.scrollWidth <= strip.clientWidth + 1) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (delta === 0) return;
+      event.preventDefault();
+      strip.scrollLeft = Math.max(
+        0,
+        Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + delta * unit)
+      );
+    };
+    strip.addEventListener("wheel", onWheel, { passive: false });
+    return () => strip.removeEventListener("wheel", onWheel);
+  }, []);
   useEffect2(() => {
     if (leftTool !== "search") return void 0;
     const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
@@ -60435,60 +60454,70 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         )))),
         leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
       )
-    ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabs", role: "tablist", "aria-label": t2("texSourceFiles") }, openFiles.map((file) => {
-      const selected = pathKey(file.path) === pathKey(activeFile?.path);
-      const tabDirty = pathKey(file.path) === pathKey(doc2.path) && dirty;
-      const preview = file.preview === true;
-      return /* @__PURE__ */ React2.createElement(
-        "div",
-        {
-          key: file.path,
-          ref: (node) => {
-            if (node) tabRefs.current.set(pathKey(file.path), node);
-            else tabRefs.current.delete(pathKey(file.path));
-          },
-          className: "dsh-texedit-code-tab-wrap",
-          "data-closable": openFiles.length > 1 ? "true" : "false",
-          "data-preview": preview ? "true" : void 0,
-          role: "presentation"
-        },
-        /* @__PURE__ */ React2.createElement(
-          "button",
+    ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement(
+      "div",
+      {
+        ref: tabsRef,
+        className: "dsh-texedit-code-tabs",
+        role: "tablist",
+        "aria-label": t2("texSourceFiles"),
+        title: t2("texTabsScrollHint")
+      },
+      openFiles.map((file) => {
+        const selected = pathKey(file.path) === pathKey(activeFile?.path);
+        const tabDirty = pathKey(file.path) === pathKey(doc2.path) && dirty;
+        const preview = file.preview === true;
+        return /* @__PURE__ */ React2.createElement(
+          "div",
           {
-            type: "button",
-            role: "tab",
-            className: "dsh-texedit-code-tab",
-            "aria-selected": selected,
-            title: preview ? `${file.relative} \xB7 ${t2("texPreviewTabHint")}` : file.relative,
-            onClick: (event) => {
-              if (event.detail <= 1) void switchFile(file);
+            key: file.path,
+            ref: (node) => {
+              if (node) tabRefs.current.set(pathKey(file.path), node);
+              else tabRefs.current.delete(pathKey(file.path));
             },
-            onDoubleClick: preview ? () => pinPreviewTab(file) : void 0
+            className: "dsh-texedit-code-tab-wrap",
+            "data-closable": openFiles.length > 1 ? "true" : "false",
+            "data-preview": preview ? "true" : void 0,
+            role: "presentation"
           },
-          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-tab-name" }, file.relative),
-          tabDirty && /* @__PURE__ */ React2.createElement(
-            "span",
+          /* @__PURE__ */ React2.createElement(
+            "button",
             {
-              className: "dsh-texedit-code-tab-dirty",
-              role: "img",
-              "aria-label": t2("texUnsaved"),
-              title: t2("texDirtyHint")
-            }
+              type: "button",
+              role: "tab",
+              className: "dsh-texedit-code-tab",
+              "aria-selected": selected,
+              title: preview ? `${file.relative} \xB7 ${t2("texPreviewTabHint")}` : file.relative,
+              onClick: (event) => {
+                if (event.detail <= 1) void switchFile(file);
+              },
+              onDoubleClick: preview ? () => pinPreviewTab(file) : void 0
+            },
+            /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-tab-name" }, file.relative),
+            tabDirty && /* @__PURE__ */ React2.createElement(
+              "span",
+              {
+                className: "dsh-texedit-code-tab-dirty",
+                role: "img",
+                "aria-label": t2("texUnsaved"),
+                title: t2("texDirtyHint")
+              }
+            )
+          ),
+          openFiles.length > 1 && /* @__PURE__ */ React2.createElement(
+            "button",
+            {
+              type: "button",
+              className: "dsh-texedit-code-tab-close",
+              "aria-label": t2("texCloseTab", { file: file.relative }),
+              title: t2("texCloseTabHint"),
+              onClick: () => void closeSourceTab(file)
+            },
+            /* @__PURE__ */ React2.createElement(CloseGlyph, null)
           )
-        ),
-        openFiles.length > 1 && /* @__PURE__ */ React2.createElement(
-          "button",
-          {
-            type: "button",
-            className: "dsh-texedit-code-tab-close",
-            "aria-label": t2("texCloseTab", { file: file.relative }),
-            title: t2("texCloseTabHint"),
-            onClick: () => void closeSourceTab(file)
-          },
-          /* @__PURE__ */ React2.createElement(CloseGlyph, null)
-        )
-      );
-    })), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tab-actions" }, /* @__PURE__ */ React2.createElement(
+        );
+      })
+    ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tab-actions" }, /* @__PURE__ */ React2.createElement(
       "button",
       {
         type: "button",
@@ -63201,6 +63230,7 @@ var zh = {
   texSourcePanel: "LaTeX \u6E90\u7801\u9762\u677F",
   texSourceTitle: "LaTeX \u6E90\u7801",
   texSourceFiles: "\u6E90\u7801\u6587\u4EF6",
+  texTabsScrollHint: "\u6807\u7B7E\u8F83\u591A\u65F6\u53EF\u7528\u9F20\u6807\u6EDA\u8F6E\u6A2A\u5411\u6EDA\u52A8",
   texFileTree: "\u6587\u4EF6\u6811",
   texFileTreeHint: "\u663E\u793A\u6216\u9690\u85CF\u9879\u76EE\u6587\u4EF6\u6811\uFF1B\u5355\u51FB\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u56FA\u5B9A\u5230\u6807\u7B7E\u680F",
   texCloseTab: "\u5173\u95ED {file} \u6807\u7B7E",
@@ -63486,6 +63516,7 @@ var en = {
   texSourcePanel: "LaTeX source panel",
   texSourceTitle: "LaTeX source",
   texSourceFiles: "Source files",
+  texTabsScrollHint: "Scroll the tabs horizontally with the mouse wheel when they overflow",
   texFileTree: "File tree",
   texFileTreeHint: "Show or hide the project file tree; click to preview, double-click to keep the tab open",
   texCloseTab: "Close {file} tab",

@@ -313,6 +313,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const searchInputRef = useRef(null)
   const replaceInputRef = useRef(null)
   const tabRefs = useRef(new Map())
+  const tabsRef = useRef(null)
   const treeClickTimerRef = useRef(null)
   const treeLastClickRef = useRef({ key: null, time: 0 })
   const treeActionRef = useRef(Promise.resolve())
@@ -1108,6 +1109,25 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   }, [activeFile?.path, openFiles, leftTool])
 
   useEffect(() => {
+    const strip = tabsRef.current
+    if (strip === null) return undefined
+    const onWheel = (event) => {
+      if (event.ctrlKey || event.metaKey) return
+      if (strip.scrollWidth <= strip.clientWidth + 1) return
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+      if (delta === 0) return
+      event.preventDefault()
+      strip.scrollLeft = Math.max(
+        0,
+        Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + delta * unit),
+      )
+    }
+    strip.addEventListener('wheel', onWheel, { passive: false })
+    return () => strip.removeEventListener('wheel', onWheel)
+  }, [])
+
+  useEffect(() => {
     if (leftTool !== 'search') return undefined
     const frame = requestAnimationFrame(() => searchInputRef.current?.focus())
     return () => cancelAnimationFrame(frame)
@@ -1757,7 +1777,8 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
         )}
         <div className="dsh-texedit-code-work">
           <div className="dsh-texedit-code-tabbar">
-            <div className="dsh-texedit-code-tabs" role="tablist" aria-label={t('texSourceFiles')}>
+            <div ref={tabsRef} className="dsh-texedit-code-tabs" role="tablist"
+              aria-label={t('texSourceFiles')} title={t('texTabsScrollHint')}>
               {openFiles.map(file => {
                 const selected = pathKey(file.path) === pathKey(activeFile?.path)
                 const tabDirty = pathKey(file.path) === pathKey(doc.path) && dirty
