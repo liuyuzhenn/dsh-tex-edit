@@ -31,9 +31,6 @@ const workerSource = fs.readFileSync(path.join(pdfRoot, 'build', 'pdf.worker.min
 const result = await esbuild.build({
   entryPoints: [path.join(plugin, 'src', 'client.jsx')],
   absWorkingDir: here,
-  alias: {
-    'pdfjs-dist': path.join(pdfRoot, 'build', 'pdf.mjs'),
-  },
   nodePaths: [path.join(here, 'node_modules')],
   bundle: true,
   write: false,

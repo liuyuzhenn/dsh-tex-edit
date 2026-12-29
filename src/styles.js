@@ -288,75 +288,92 @@ export const CSS_TEXT = `
   cursor: default;
 }
 
-.dsh-texview-scroller {
+.dsh-texview-scroller-shell {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
+}
+
+.dsh-texview-scroller {
+  position: absolute;
+  inset: 0;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--dsw-alias-bg-base);
 }
 
-.dsh-texview-content {
-  position: relative;
-  margin: 0 auto;
-}
-
-.dsh-texview-page {
-  position: absolute;
-  left: 50%;
+/* PDF.js PDFViewer markup: the same page/text-layer contract DSH's PDF body uses. */
+.dsh-texview-pdf-host {
+  --scale-factor: 1;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
   box-sizing: border-box;
-  overflow: hidden;
-  transform: translateX(-50%);
-  border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: 0 1px 4px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  contain: layout paint style;
+  min-height: 100%;
+  padding-block: 12px;
+  background: var(--dsw-alias-bg-base);
+  white-space: normal;
 }
 
-.dsh-texview-canvas {
-  display: block;
+.dsh-texview-pdf-host .page {
+  --user-unit: 1;
+  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  position: relative;
+  box-sizing: content-box;
+  flex: none;
+  border-inline: 12px solid transparent;
+  margin-inline: auto;
+  background-clip: content-box;
+  background-color: #ffffff;
+  direction: ltr;
+}
+
+.dsh-texview-pdf-host .page:not([data-loaded]) {
+  background-color: var(--dsw-alias-bg-skeleton, var(--dsw-alias-bg-layer-2));
+}
+
+.dsh-texview-pdf-host .canvasWrapper {
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
 }
 
-.dsh-texview-placeholder {
+.dsh-texview-pdf-host .canvasWrapper canvas {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 24px;
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.dsh-texview-link {
-  position: absolute;
-  z-index: 2;
+  top: 0;
+  left: 0;
   display: block;
-  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
   margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
+  contain: content;
 }
 
-.dsh-texview-link:hover {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+.dsh-texview-pdf-host .canvasWrapper canvas.detailView {
+  image-rendering: pixelated;
 }
 
-.dsh-texview-link:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary);
-  outline-offset: 1px;
+.dsh-texview-pdf-host .annotationLayer {
+  display: none;
+}
+
+.dsh-texview-overlay {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.dsh-texview-mark-page {
+  position: absolute;
+  pointer-events: none;
 }
 
 .dsh-texview-status {

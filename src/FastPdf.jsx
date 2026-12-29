@@ -1,13 +1,10 @@
 import * as React from 'react'
+import { AnnotationEditorType, AnnotationMode } from 'pdfjs-dist'
+import { EventBus, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import {
-  BASE_SCALE,
-  MAX_CANVAS_PIXELS,
-  MAX_DEVICE_PIXEL_RATIO,
   destinationToPage,
-  enqueueRender,
   loadPageSizes,
   openPdf,
-  TextLayer,
 } from './engine.js'
 import {
   buildAgentPrompt,
@@ -31,8 +28,6 @@ const HORIZONTAL_INSET = 24
 const PANEL_MARGIN = 8
 const WHEEL_ZOOM_MAX_DELTA = 20
 const WHEEL_ZOOM_STEP = 0.15
-const MAX_RENDERED_PAGES = 6
-const SCROLL_SETTLE_MS = 180
 const PANEL_POSITION_KEY = 'dsh-tex-edit:annotation-panel-position:v1'
 const PANEL_SIZE_KEY = 'dsh-tex-edit:annotation-panel-size:v1'
 const PANEL_MIN_WIDTH = 240
@@ -43,38 +38,17 @@ function rememberPdfViewUi(key, patch) {
   pdfViewUiCache.set(key, { ...(pdfViewUiCache.get(key) ?? {}), ...patch })
 }
 
-// Text layers and link annotations use a separate serial queue. Page paints
-// can keep moving through the raster queue while this slower DOM work waits
-// for the reader to stop scrolling.
-let decorationChain = Promise.resolve()
-
-function enqueueDecoration(work) {
-  const next = decorationChain.then(work, work)
-  decorationChain = next.then(() => undefined, () => undefined)
-  return next
-}
-
-function waitForVisiblePage(visiblePagesRef, waitersRef, index, signal) {
-  if (visiblePagesRef?.current.has(index) ?? true) return Promise.resolve()
-  return new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve()
-      return
-    }
-    let waiters = waitersRef.current.get(index)
-    if (waiters === undefined) {
-      waiters = new Set()
-      waitersRef.current.set(index, waiters)
-    }
-    const wake = () => {
-      waiters.delete(wake)
-      if (waiters.size === 0) waitersRef.current.delete(index)
-      signal.removeEventListener('abort', wake)
-      resolve()
-    }
-    waiters.add(wake)
-    signal.addEventListener('abort', wake, { once: true })
-  })
+// PDF.js does not load its own localization bundle here. These methods mirror
+// the small interface DSH's bundled PDF reader supplies to PDFViewer.
+const PDF_VIEWER_L10N = {
+  getLanguage: () => document.documentElement.lang,
+  getDirection: () => document.documentElement.dir,
+  get: () => Promise.resolve(''),
+  translate: () => Promise.resolve(),
+  translateOnce: () => Promise.resolve(),
+  destroy: () => Promise.resolve(),
+  pause: () => {},
+  resume: () => {},
 }
 
 function panelRatio(value) {
@@ -397,7 +371,6 @@ function FastPdfDocumentView({
       sizes={readyView.sizes}
       outline={readyView.outline}
       labels={readyView.labels}
-      workerFailure={readyView.workerFailure}
       storageKey={storageKey}
       inputActions={inputActions}
       composerDraft={composerDraft}
@@ -411,7 +384,7 @@ function FastPdfDocumentView({
 }
 
 function FastPdfLayout({
-  document: pdfDocument, sizes, outline, labels, workerFailure, storageKey, inputActions, composerDraft,
+  document: pdfDocument, sizes, outline, labels, storageKey, inputActions, composerDraft,
   composerPhase, documentLabel, onPdfCompiled, scrollportRef, t,
 }) {
   const total = sizes.length
@@ -435,7 +408,6 @@ function FastPdfLayout({
   }
   const initialUi = initialUiRef.current
   const [viewportWidth, setViewportWidth] = useState(0)
-  const [pageWindow, setPageWindow] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
   const [outlineOpen, setOutlineOpen] = useState(initialUi.outlineOpen)
@@ -444,6 +416,8 @@ function FastPdfLayout({
   const [scrollerNode, setScrollerNode] = useState(null)
   const [selectionAction, setSelectionAction] = useState(null)
   const scrollerRef = useRef(null)
+  const pdfHostRef = useRef(null)
+  const pdfViewerRef = useRef(null)
   const outlineRef = useRef(null)
   const currentPageRef = useRef(1)
   const anchorRef = useRef(null)
@@ -451,11 +425,6 @@ function FastPdfLayout({
   const pendingScrollRef = useRef(null)
   const viewportWidthRef = useRef(0)
   const zoomTargetRef = useRef(null)
-  const pageWindowRef = useRef([])
-  const renderedZoomRef = useRef(null)
-  const scrollActivityRef = useRef(0)
-  const visiblePagesRef = useRef(new Set())
-  const visibilityWaitersRef = useRef(new Map())
   const [annotations, setAnnotations] = useState(() => loadAnnotations(storageKey, total))
   const [highlightsVisible, setHighlightsVisible] = useState(initialUi.highlightsVisible)
   const [annotationsOpen, setAnnotationsOpen] = useState(initialUi.annotationsOpen)
@@ -470,6 +439,9 @@ function FastPdfLayout({
   const [excludedAiIds, setExcludedAiIds] = useState(() => new Set())
   const [showResolvedAnnotations, setShowResolvedAnnotations] = useState(initialUi.showResolvedAnnotations)
   const annotationsRef = useRef(annotations)
+  const pdfDocumentRef = useRef(pdfDocument)
+  pdfDocumentRef.current = pdfDocument
+  const viewerDocumentRef = useRef(null)
   const annotationSyncRef = useRef({ projectDir: null, ready: false, lastSerialized: null, saving: false })
   const toastTimerRef = useRef(null)
   const mainRef = useRef(null)
@@ -482,6 +454,8 @@ function FastPdfLayout({
   const [texShare, setTexShare] = useState(initialUi.texShare)
   const [texSyncTarget, setTexSyncTarget] = useState(null)
   const [texPulse, setTexPulse] = useState(null)
+  const lastReadingAnchorRef = useRef(null)
+  const reloadReadingAnchorRef = useRef(null)
   useEffect(() => {
     rememberPdfViewUi(storageKey, {
       outlineOpen, annotationsOpen, highlightsVisible, showResolvedAnnotations,
@@ -680,38 +654,7 @@ function FastPdfLayout({
       if (currentLayout.offsets[index] >= bottom) break
       lastVisible = index
     }
-    if (lastVisible < firstVisible) {
-      visiblePagesRef.current = new Set()
-      return
-    }
-    const visiblePages = new Set()
-    for (let index = firstVisible; index <= lastVisible; index++) visiblePages.add(index)
-    visiblePagesRef.current = visiblePages
-    for (const index of visiblePages) {
-      const waiters = visibilityWaitersRef.current.get(index)
-      if (waiters === undefined) continue
-      visibilityWaitersRef.current.delete(index)
-      for (const wake of [...waiters]) wake()
-    }
-    const first = Math.max(0, firstVisible - 1)
-    const last = Math.min(count - 1, lastVisible + 1)
-    const target = []
-    for (let index = first; index <= last; index++) target.push(index)
-    const targetSet = new Set(target)
-    const previous = [...pageWindowRef.current].sort((left, right) => left - right)
-    let next = renderedZoomRef.current === currentLayout.zoom
-      ? pageWindowRef.current.filter(index => index >= 0 && index < count)
-      : []
-    renderedZoomRef.current = currentLayout.zoom
-    next = next.filter(index => !targetSet.has(index))
-    next.push(...target)
-    const limit = Math.max(MAX_RENDERED_PAGES, target.length)
-    while (next.length > limit) next.shift()
-    const sorted = [...next].sort((left, right) => left - right)
-    pageWindowRef.current = next
-    if (sorted.length !== previous.length || sorted.some((value, index) => value !== previous[index])) {
-      setPageWindow(sorted)
-    }
+    if (lastVisible < firstVisible) return
     let strongest = firstVisible
     let strongestOverlap = -1
     for (let index = firstVisible; index <= lastVisible; index++) {
@@ -770,7 +713,9 @@ function FastPdfLayout({
     const observer = new ResizeObserver(measure)
     observer.observe(scrollerNode)
     const onScroll = () => {
-      scrollActivityRef.current = performance.now()
+      if (layoutRef.current !== null) {
+        lastReadingAnchorRef.current = captureReadingAnchor(scrollerNode, layoutRef.current)
+      }
       updateView()
     }
     scrollerNode.addEventListener('scroll', onScroll, { passive: true })
@@ -779,6 +724,63 @@ function FastPdfLayout({
       scrollerNode.removeEventListener('scroll', onScroll)
     }
   }, [scrollerNode, updateView])
+
+  // Use the same PDF.js viewer core as DSH's builtin PDF preview. PDFViewer
+  // owns page layout, text layers, rendering buffers, DPR-aware canvases and
+  // the visible-area detail canvas; this plugin keeps only its toolbar,
+  // annotation overlays and SyncTeX integration around it.
+  useEffect(() => {
+    if (scrollerNode === null || pdfHostRef.current === null) return undefined
+    const eventBus = new EventBus()
+    const viewer = new PDFViewer({
+      container: scrollerNode,
+      viewer: pdfHostRef.current,
+      eventBus,
+      l10n: PDF_VIEWER_L10N,
+      annotationMode: AnnotationMode.ENABLE,
+      annotationEditorMode: AnnotationEditorType.DISABLE,
+      enableAutoLinking: false,
+      enableSelectionRendering: false,
+      imageResourcesPath: 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E#',
+    })
+    pdfViewerRef.current = viewer
+    viewerDocumentRef.current = pdfDocumentRef.current
+    const onPagesInit = () => {
+      const zoom = layoutRef.current?.zoom
+      if (typeof zoom === 'number') viewer.currentScale = zoom
+      const pendingAnchor = reloadReadingAnchorRef.current
+      if (pendingAnchor !== null && layoutRef.current !== null) {
+        reloadReadingAnchorRef.current = null
+        restoreReadingAnchor(scrollerNode, layoutRef.current, pendingAnchor)
+      }
+      updateView()
+    }
+    eventBus.on('pagesinit', onPagesInit)
+    viewer.setDocument(pdfDocumentRef.current)
+    return () => {
+      if (lastReadingAnchorRef.current !== null) {
+        reloadReadingAnchorRef.current = lastReadingAnchorRef.current
+      }
+      eventBus.off('pagesinit', onPagesInit)
+      if (pdfViewerRef.current === viewer) pdfViewerRef.current = null
+      viewerDocumentRef.current = null
+      try { viewer.setDocument(null) } catch {}
+      pdfHostRef.current?.replaceChildren()
+    }
+  }, [scrollerNode, updateView])
+
+  // A compile replaces the PDF bytes, not the viewer instance. Reusing the
+  // PDFViewer keeps its scroll/render machinery and selection listeners
+  // attached; only page views are reset and rebuilt.
+  useEffect(() => {
+    const viewer = pdfViewerRef.current
+    if (viewer === null || viewerDocumentRef.current === pdfDocument) return
+    if (lastReadingAnchorRef.current !== null) {
+      reloadReadingAnchorRef.current = lastReadingAnchorRef.current
+    }
+    viewerDocumentRef.current = pdfDocument
+    viewer.setDocument(pdfDocument)
+  }, [pdfDocument])
 
   // Ctrl+wheel (and trackpad pinch, which Chromium reports as Ctrl+wheel)
   // zooms around the document point under the pointer. The listener is
@@ -819,6 +821,12 @@ function FastPdfLayout({
   // restore from TextPreview is applied only once the virtual layout exists.
   useLayoutEffect(() => {
     if (layout === null) return
+    const viewer = pdfViewerRef.current
+    if (viewer !== null && Math.abs(viewer.currentScale - layout.zoom) > 0.0001) {
+      // Apply the resize before restoring the anchor so scrollTop is clamped
+      // against the new page heights rather than the old document height.
+      viewer.currentScale = layout.zoom
+    }
     const scroller = scrollerRef.current
     if (anchorRef.current !== null && scroller !== null) {
       restoreReadingAnchor(scroller, layout, anchorRef.current)
@@ -964,7 +972,7 @@ function FastPdfLayout({
     if (event.button !== 0) return
     const altLocate = event.altKey
     const origin = event.target instanceof Element ? event.target : null
-    const originPage = origin?.closest('[data-texview-page]') ?? null
+    const originPage = origin?.closest('.page[data-page-number]') ?? null
     if (origin === null || originPage === null) return
     const selection = window.getSelection()
     const range = selection !== null && !selection.isCollapsed && selection.rangeCount > 0
@@ -974,7 +982,7 @@ function FastPdfLayout({
       setSelectionAction(null)
       // Plain clicks never navigate; Alt+click is the explicit PDF → source gesture.
       if (texProject === null || !altLocate) return
-      const pageNumber = Number(originPage.getAttribute('data-texview-page'))
+      const pageNumber = Number(originPage.getAttribute('data-page-number'))
       const point = pointerInPage(originPage, event)
       void inversePoint(pageNumber, point.x, point.y).then((hit) => {
         if (hit !== null) {
@@ -984,14 +992,14 @@ function FastPdfLayout({
       return
     }
     const pageOf = (node) => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)
-      ?.closest?.('[data-texview-page]')
+      ?.closest?.('.page[data-page-number]')
     const startPage = pageOf(range.startContainer) ?? null
     const endPage = pageOf(range.endContainer) ?? null
     if (startPage === null || startPage !== endPage) {
       setSelectionAction(null)
       return
     }
-    const pageNumber = Number(startPage.getAttribute('data-texview-page'))
+    const pageNumber = Number(startPage.getAttribute('data-page-number'))
     if (!Number.isInteger(pageNumber)) return
     const bounds = startPage.getBoundingClientRect()
     const contentLeft = bounds.left + startPage.clientLeft
@@ -1284,8 +1292,6 @@ function FastPdfLayout({
     })
   }
 
-  const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO)
-  const pages = pageWindow
   const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }))
   const visibleNumberedAnnotations = showResolvedAnnotations
     ? numberedAnnotations
@@ -1493,36 +1499,23 @@ function FastPdfLayout({
         )}
         {workbenchActive && texPane}
         {texSplitter}
-        <div ref={bindScroller} className="dsh-texview-scroller" data-document-zoom-scrollport tabIndex={-1}
-          style={{ order: texOnRight ? 1 : 3 }}>
-          {layout !== null && (
-            <div className="dsh-texview-content" style={{ width: layout.contentWidth, height: layout.totalHeight }}>
-              {pages.map(index => (
-                <FastPdfPage
-                  key={index}
-                  document={pdfDocument}
-                  pageNumber={index + 1}
-                  width={sizes[index].width * layout.zoom}
-                  height={layout.heights[index]}
-                  top={layout.offsets[index]}
-                  renderScale={devicePixelRatio * layout.zoom}
-                  zoom={layout.zoom}
-                  workerFailure={workerFailure}
-                  goToPage={goToPage}
-                  marks={visibleNumberedAnnotations.filter(annotation => annotation.page === index + 1)}
-                  showMarks={highlightsVisible}
-                  pending={pending !== null && pending.page === index + 1 ? pending : null}
-                  sourcePulse={texPulse !== null && texPulse.page === index + 1 ? texPulse : null}
-                  activeAnnotation={activeAnnotation}
-                  onOpenAnnotation={revealAnnotation}
-                  scrollActivityRef={scrollActivityRef}
-                  visiblePagesRef={visiblePagesRef}
-                  visibilityWaitersRef={visibilityWaitersRef}
-                  t={t}
-                />
-              ))}
-            </div>
-          )}
+        <div className="dsh-texview-scroller-shell" style={{ order: texOnRight ? 1 : 3 }}>
+          <div ref={bindScroller} className="dsh-texview-scroller" data-document-zoom-scrollport tabIndex={-1}>
+            <div ref={pdfHostRef} className="dsh-texview-pdf-host"
+              style={layout === null ? undefined : { width: layout.contentWidth, minHeight: layout.totalHeight }} />
+            {layout !== null && (
+              <PdfAnnotationOverlay
+                layout={layout}
+                annotations={visibleNumberedAnnotations}
+                showMarks={highlightsVisible}
+                pending={pending}
+                sourcePulse={texPulse}
+                activeAnnotation={activeAnnotation}
+                onOpenAnnotation={revealAnnotation}
+                t={t}
+              />
+            )}
+          </div>
         </div>
         {annotationsOpen && workbenchActive && (
           <AnnotationPanel
@@ -1944,283 +1937,77 @@ function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
   })
 }
 
-function FastPdfPage({
-  document: pdfDocument,
-  pageNumber,
-  width,
-  height,
-  top,
-  renderScale,
-  zoom,
-  workerFailure,
-  goToPage,
-  marks,
-  showMarks,
-  pending,
-  sourcePulse,
-  activeAnnotation,
-  onOpenAnnotation,
-  scrollActivityRef,
-  visiblePagesRef,
-  visibilityWaitersRef,
-  t,
+/**
+ * Annotation, draft and SyncTeX marks live in one transparent layer above the
+ * PDF.js pages. PDFViewer owns the page DOM; this plugin only positions marks
+ * using the same page geometry it uses for navigation and reading anchors.
+ */
+function PdfAnnotationOverlay({
+  layout, annotations, showMarks, pending, sourcePulse, activeAnnotation, onOpenAnnotation, t,
 }) {
-  const canvasRef = useRef(null)
-  const textLayerRef = useRef(null)
-  const [status, setStatus] = useState('loading')
-  const [failure, setFailure] = useState(undefined)
-  const [links, setLinks] = useState([])
-
-  useEffect(() => {
-    let active = true
-    const controller = new AbortController()
-    const canvas = canvasRef.current
-    let page
-    let task
-    let textLayer
-    let cancelIdle = null
-    setStatus('loading')
-    setFailure(undefined)
-    setLinks([])
-
-    const waitForIdle = () => new Promise((resolve) => {
-      let settled = false
-      const finish = () => {
-        if (settled) return
-        settled = true
-        cancelIdle = null
-        resolve()
-      }
-      if (typeof requestIdleCallback === 'function') {
-        const handle = requestIdleCallback(finish, { timeout: 250 })
-        cancelIdle = () => {
-          cancelIdleCallback(handle)
-          finish()
-        }
-      } else {
-        const handle = setTimeout(finish, 0)
-        cancelIdle = () => {
-          clearTimeout(handle)
-          finish()
-        }
-      }
-    })
-
-    const paint = async () => {
-      if (!active || canvas === null) return null
-      page = await withWorkerFailure(pdfDocument.getPage(pageNumber), workerFailure)
-      if (!active) return null
-      const viewport = page.getViewport({ scale: BASE_SCALE })
-      const pixelRatio = Math.min(renderScale, Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height)))
-      canvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio))
-      canvas.height = Math.max(1, Math.floor(viewport.height * pixelRatio))
-      task = page.render({
-        canvas,
-        viewport,
-        transform: pixelRatio === 1 ? undefined : [pixelRatio, 0, 0, pixelRatio, 0, 0],
-      })
-      await withWorkerFailure(task.promise, workerFailure)
-      task = undefined
-      if (!active || controller.signal.aborted) return null
-      setStatus('ready')
-      return viewport
-    }
-
-    const decorate = async (viewport) => {
-      const textLayerNode = textLayerRef.current
-      if (textLayerNode !== null) {
-        try {
-          textLayerNode.replaceChildren()
-          const textViewport = page.getViewport({ scale: BASE_SCALE * zoom })
-          textLayerNode.style.setProperty('--total-scale-factor', String(textViewport.scale * textViewport.userUnit))
-          textLayerNode.style.setProperty('--scale-round-x', '1px')
-          textLayerNode.style.setProperty('--scale-round-y', '1px')
-          const textContent = await withWorkerFailure(
-            page.getTextContent({ includeMarkedContent: true }),
-            workerFailure,
-          )
-          if (!active || controller.signal.aborted) return
-          textLayer = new TextLayer({ textContentSource: textContent, container: textLayerNode, viewport: textViewport })
-          await textLayer.render()
-          if (!active || controller.signal.aborted) return
-        } catch (error) {
-          if (!active || controller.signal.aborted) return
-          console.warn('[dsh-tex-edit] selectable text layer unavailable for this page', error)
-          try { textLayer?.cancel() } catch {}
-          textLayer = undefined
-          textLayerNode.replaceChildren()
-        }
-      }
-
-      // Link annotations make a typeset table of contents clickable. Fetch
-      // them only after the page is painted, so links never delay its bitmap.
-      let annotations = []
-      try { annotations = await withWorkerFailure(page.getAnnotations({ intent: 'display' }), workerFailure) } catch {}
-      if (!active || controller.signal.aborted) return
-      const nextLinks = []
-      if (Array.isArray(annotations)) for (let index = 0; index < annotations.length; index++) {
-        try {
-          const annotation = annotations[index]
-          if (annotation.subtype !== 'Link' || !Array.isArray(annotation.rect)) continue
-          const destination = annotation.dest
-          const url = annotation.url ?? annotation.unsafeUrl
-          if (!destination && !url) continue
-          // PDF.js 6 exposes point conversion only; two opposite corners are
-          // enough for a bounding box under the quarter-turn rotations.
-          const first = viewport.convertToViewportPoint(annotation.rect[0], annotation.rect[1])
-          const second = viewport.convertToViewportPoint(annotation.rect[2], annotation.rect[3])
-          const x1 = Math.min(first[0], second[0])
-          const x2 = Math.max(first[0], second[0])
-          const y1 = Math.min(first[1], second[1])
-          const y2 = Math.max(first[1], second[1])
-          nextLinks.push({
-            id: annotation.id ?? `${pageNumber}-${index}`,
-            left: `${x1 / viewport.width * 100}%`,
-            top: `${y1 / viewport.height * 100}%`,
-            width: `${Math.max(0, x2 - x1) / viewport.width * 100}%`,
-            height: `${Math.max(0, y2 - y1) / viewport.height * 100}%`,
-            destination,
-            url,
-          })
-        } catch {
-          // One malformed annotation must not hide a correctly painted page.
-        }
-      }
-      setLinks(nextLinks)
-    }
-
-    void (async () => {
-      try {
-        const viewport = await enqueueRender(paint)
-        if (viewport === null || viewport === undefined || !active) return
-        // Paint the bitmap first; the much larger text-layer DOM and link
-        // overlays are built when the renderer is idle.
-        await waitForIdle()
-        if (!active || controller.signal.aborted) return
-        // A scroll can keep producing idle slices between frames. Wait until
-        // reading pauses and this page is visible. Off-screen LRU pages keep
-        // their canvas, but do not spend main-thread time on selectable text
-        // until they are actually read again.
-        while (
-          active
-          && !controller.signal.aborted
-        ) {
-          if (!(visiblePagesRef?.current.has(pageNumber - 1) ?? true)) {
-            await waitForVisiblePage(visiblePagesRef, visibilityWaitersRef, pageNumber - 1, controller.signal)
-            continue
-          }
-          if (performance.now() - (scrollActivityRef?.current ?? 0) >= SCROLL_SETTLE_MS) break
-          await new Promise(resolve => setTimeout(resolve, 80))
-        }
-        if (!active || controller.signal.aborted) return
-        await enqueueDecoration(() => {
-          if (!active || controller.signal.aborted) return undefined
-          return decorate(viewport)
-        })
-      } catch (error) {
-        if (task !== undefined) {
-          try { task.cancel() } catch {}
-          task = undefined
-        }
-        if (!active || error?.name === 'RenderingCancelledException' || error?.name === 'AbortError') return
-        setFailure(error)
-        setStatus('error')
-      } finally {
-        if (page !== undefined) {
-          try { page.cleanup() } catch {}
-        }
-      }
-    })()
-
-    return () => {
-      active = false
-      controller.abort()
-      cancelIdle?.()
-      if (task !== undefined) {
-        try { task.cancel() } catch {}
-      }
-      if (textLayer !== undefined) {
-        try { textLayer.cancel() } catch {}
-      }
-      const textNode = textLayerRef.current
-      if (textNode !== null) {
-        textNode.replaceChildren()
-        textNode.removeAttribute('style')
-      }
-      if (canvas !== null) {
-        canvas.width = 0
-        canvas.height = 0
-      }
-    }
-  }, [pdfDocument, pageNumber, renderScale, zoom, workerFailure])
-
-  const followLink = (link) => {
-    void (async () => {
-      if (link.destination) {
-        const page = await destinationToPage(pdfDocument, link.destination)
-        if (page !== null) goToPage(page)
-      } else {
-        openExternal(link.url)
-      }
-    })()
-  }
-
+  const visiblePages = new Set()
+  if (showMarks) for (const annotation of annotations) visiblePages.add(annotation.page)
+  if (pending !== null) visiblePages.add(pending.page)
+  if (sourcePulse !== null) visiblePages.add(sourcePulse.page)
   return (
-    <div className="dsh-texview-page" data-texview-page={pageNumber}
-      style={{ top, width, height }} role="group" aria-label={t('pageImage', { page: pageNumber })}>
-      <canvas ref={canvasRef} className="dsh-texview-canvas" role="img"
-        aria-label={t('pageImage', { page: pageNumber })} />
-      <div className="dsh-texview-text">
-        <div ref={textLayerRef} className="textLayer" />
-      </div>
-      {status !== 'ready' && (
-        <div className="dsh-texview-placeholder" role={status === 'error' ? 'alert' : 'status'}
-          aria-label={status === 'error' ? undefined : t('renderingPage', { page: pageNumber })}>
-          {status === 'error' ? t('failed', { message: messageOf(failure) }) : null}
-        </div>
-      )}
-      {showMarks && marks.map(mark => mark.rects.map((rect, index) => (
-        <React.Fragment key={`${mark.id}-${index}`}>
-          <div
-            className={`dsh-texedit-mark ${mark.kind === 'text' ? 'dsh-texedit-mark-text' : 'dsh-texedit-mark-region'}`}
-            data-texview-mark={mark.id}
-            data-active={activeAnnotation === mark.id ? 'true' : undefined}
-            style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }}
-          />
-          {index === 0 && (
-            <button type="button" className="dsh-texedit-pin"
-              aria-label={t('openAnnotationPin', { number: mark.number })}
-              title={t('openAnnotationPin', { number: mark.number })}
-              data-active={activeAnnotation === mark.id ? 'true' : undefined}
-              data-status={mark.status ?? 'open'}
-              style={{ left: `${rect.x}%`, top: `${rect.y}%` }}
-              onMouseUp={event => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation()
-                onOpenAnnotation(mark.id)
-              }}>
-              {mark.number}
-            </button>
-          )}
-        </React.Fragment>
-      )))}
-      {pending !== null && pending.rects.map((rect, index) => (
-        <div
-          key={`pending-${index}`}
-          className={`dsh-texedit-mark ${pending.kind === 'text' ? 'dsh-texedit-mark-text' : 'dsh-texedit-mark-region'}`}
-          data-draft="true"
-          style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }}
-        />
-      ))}
-      {sourcePulse !== null && (
-        <div className="dsh-texedit-source-pulse" aria-hidden="true"
-          style={{ left: `${sourcePulse.x}%`, top: `${sourcePulse.y}%`, width: `${sourcePulse.w}%`, height: `${sourcePulse.h}%` }} />
-      )}
-      {links.map(link => (
-        <button type="button" key={link.id} className="dsh-texview-link"
-          style={{ left: link.left, top: link.top, width: link.width, height: link.height }}
-          aria-label={t('followLink')} title={t('followLink')} onClick={() => followLink(link)} />
-      ))}
+    <div className="dsh-texview-overlay" style={{ width: layout.contentWidth, height: layout.totalHeight }}>
+      {[...visiblePages].sort((left, right) => left - right).map(page => {
+        const index = page - 1
+        if (index < 0 || index >= layout.offsets.length) return null
+        const width = layout.widths[index]
+        const height = layout.heights[index]
+        const marks = showMarks ? annotations.filter(annotation => annotation.page === page) : []
+        const pagePending = pending !== null && pending.page === page ? pending : null
+        const pagePulse = sourcePulse !== null && sourcePulse.page === page ? sourcePulse : null
+        if (marks.length === 0 && pagePending === null && pagePulse === null) return null
+        return (
+          <div key={page} className="dsh-texview-mark-page"
+            style={{
+              left: (layout.contentWidth - width) / 2,
+              top: layout.offsets[index],
+              width,
+              height,
+            }}>
+            {marks.map(mark => mark.rects.map((rect, rectIndex) => (
+              <React.Fragment key={`${mark.id}-${rectIndex}`}>
+                <div
+                  className={`dsh-texedit-mark ${mark.kind === 'text' ? 'dsh-texedit-mark-text' : 'dsh-texedit-mark-region'}`}
+                  data-texview-mark={mark.id}
+                  data-active={activeAnnotation === mark.id ? 'true' : undefined}
+                  style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }}
+                />
+                {rectIndex === 0 && (
+                  <button type="button" className="dsh-texedit-pin"
+                    aria-label={t('openAnnotationPin', { number: mark.number })}
+                    title={t('openAnnotationPin', { number: mark.number })}
+                    data-active={activeAnnotation === mark.id ? 'true' : undefined}
+                    data-status={mark.status ?? 'open'}
+                    style={{ left: `${rect.x}%`, top: `${rect.y}%` }}
+                    onMouseUp={event => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onOpenAnnotation(mark.id)
+                    }}>
+                    {mark.number}
+                  </button>
+                )}
+              </React.Fragment>
+            )))}
+            {pagePending !== null && pagePending.rects.map((rect, index) => (
+              <div
+                key={`pending-${index}`}
+                className={`dsh-texedit-mark ${pagePending.kind === 'text' ? 'dsh-texedit-mark-text' : 'dsh-texedit-mark-region'}`}
+                data-draft="true"
+                style={{ left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }}
+              />
+            ))}
+            {pagePulse !== null && (
+              <div className="dsh-texedit-source-pulse" aria-hidden="true"
+                style={{ left: `${pagePulse.x}%`, top: `${pagePulse.y}%`, width: `${pagePulse.w}%`, height: `${pagePulse.h}%` }} />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }

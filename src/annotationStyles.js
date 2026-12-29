@@ -35,43 +35,38 @@ export const ANNOTATION_CSS = `
   outline-offset: 2px;
 }
 
-.dsh-texview-text {
+.dsh-texview-pdf-host .textLayer {
+  color-scheme: only light;
   position: absolute;
   inset: 0;
-  z-index: 1;
   overflow: clip;
   line-height: 1;
   text-align: initial;
+  transform-origin: 0 0;
+  letter-spacing: normal;
+  word-spacing: normal;
   text-size-adjust: none;
   forced-color-adjust: none;
-  transform-origin: 0 0;
   caret-color: CanvasText;
-}
-
-.dsh-texview-text .textLayer {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  line-height: 1;
-  text-align: initial;
-  transform-origin: 0 0;
+  z-index: 0;
+  --min-font-size: 1;
   --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
   --min-font-size-inv: calc(1 / var(--min-font-size));
 }
 
-.dsh-texview-text .textLayer[data-main-rotation="90"] {
+.dsh-texview-pdf-host .textLayer[data-main-rotation="90"] {
   transform: rotate(90deg) translateY(-100%);
 }
 
-.dsh-texview-text .textLayer[data-main-rotation="180"] {
+.dsh-texview-pdf-host .textLayer[data-main-rotation="180"] {
   transform: rotate(180deg) translate(-100%, -100%);
 }
 
-.dsh-texview-text .textLayer[data-main-rotation="270"] {
+.dsh-texview-pdf-host .textLayer[data-main-rotation="270"] {
   transform: rotate(270deg) translateX(-100%);
 }
 
-.dsh-texview-text .textLayer :is(span, br) {
+.dsh-texview-pdf-host .textLayer :is(span, br) {
   position: absolute;
   color: transparent;
   white-space: pre;
@@ -80,8 +75,8 @@ export const ANNOTATION_CSS = `
   user-select: text;
 }
 
-.dsh-texview-text .textLayer > :not(.markedContent),
-.dsh-texview-text .textLayer .markedContent span:not(.markedContent) {
+.dsh-texview-pdf-host .textLayer > :not(.markedContent),
+.dsh-texview-pdf-host .textLayer .markedContent span:not(.markedContent) {
   z-index: 1;
   --font-height: 0;
   --scale-x: 1;
@@ -90,20 +85,20 @@ export const ANNOTATION_CSS = `
   transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
 
-.dsh-texview-text .textLayer .markedContent {
+.dsh-texview-pdf-host .textLayer .markedContent {
   display: contents;
 }
 
-.dsh-texview-text .textLayer ::selection {
+.dsh-texview-pdf-host .textLayer ::selection {
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
   color: transparent;
 }
 
-.dsh-texview-text .textLayer br::selection {
+.dsh-texview-pdf-host .textLayer br::selection {
   background: transparent;
 }
 
-.dsh-texview-text .textLayer .endOfContent {
+.dsh-texview-pdf-host .textLayer .endOfContent {
   display: block;
   position: absolute;
   inset: 100% 0 0;
@@ -112,7 +107,7 @@ export const ANNOTATION_CSS = `
   user-select: none;
 }
 
-.dsh-texview-text .textLayer.selecting .endOfContent {
+.dsh-texview-pdf-host .textLayer.selecting .endOfContent {
   top: 0;
 }
 
