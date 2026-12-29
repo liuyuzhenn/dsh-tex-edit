@@ -68,12 +68,12 @@ function insertSourceIndent(view) {
 export function SourceCodeEditor({
   initialValue, initialLine, highlight, ariaLabel,
   vimEnabled, wrapLines, sourceStyle,
-  onView, onChange, onCursor, onAltClick, onSave,
+  onView, onChange, onCursor, onScroll, onAltClick, onSave,
 }) {
   const hostRef = React.useRef(null)
   const viewRef = React.useRef(null)
-  const callbacksRef = React.useRef({ onView, onChange, onCursor, onAltClick, onSave })
-  callbacksRef.current = { onView, onChange, onCursor, onAltClick, onSave }
+  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave })
+  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave }
   const vimCompartment = React.useMemo(() => new Compartment(), [])
   const wrapCompartment = React.useMemo(() => new Compartment(), [])
   const styleCompartment = React.useMemo(() => new Compartment(), [])
@@ -124,7 +124,12 @@ export function SourceCodeEditor({
     })
     Vim.defineEx('write', 'w', () => { callbacksRef.current.onSave?.() })
     viewRef.current = view
-    view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(Math.max(1, initialLine ?? 1)).from, { y: 'center' }) })
+    const handleScroll = () => {
+      callbacksRef.current.onScroll?.(view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft)
+    }
+    view.scrollDOM.addEventListener('scroll', handleScroll, { passive: true })
+    const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1))
+    view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: 'center' }) })
     if (highlight) view.dispatch({ effects: setSyncHighlight.of(highlight) })
     callbacksRef.current.onView?.({
       scrollToLine(line) {
@@ -134,6 +139,19 @@ export function SourceCodeEditor({
       scrollToTop() {
         view.scrollDOM.scrollTop = 0
         view.scrollDOM.scrollLeft = 0
+      },
+      restorePosition(line, column, scroll) {
+        const number = Math.max(1, Math.min(view.state.doc.lines, Number.isInteger(line) ? line : 1))
+        const docLine = view.state.doc.line(number)
+        const offset = Math.max(0, Math.min(docLine.length, (Number.isInteger(column) ? column : 1) - 1))
+        const position = docLine.from + offset
+        view.dispatch({ selection: { anchor: position } })
+        if (scroll && Number.isFinite(scroll.top) && Number.isFinite(scroll.left)) {
+          view.scrollDOM.scrollTop = Math.max(0, scroll.top)
+          view.scrollDOM.scrollLeft = Math.max(0, scroll.left)
+        } else {
+          view.dispatch({ effects: EditorView.scrollIntoView(position, { y: 'center' }) })
+        }
       },
       focus() { view.focus() },
       requestMeasure() { view.requestMeasure() },
@@ -168,6 +186,7 @@ export function SourceCodeEditor({
     return () => {
       viewRef.current = null
       callbacksRef.current.onView?.(null)
+      view.scrollDOM.removeEventListener('scroll', handleScroll)
       view.destroy()
     }
     // This component is remounted with key={doc.path} for each source file.

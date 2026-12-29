@@ -70,6 +70,20 @@ function loadSourceCjkFont() {
 }
 
 const pathKey = value => String(value).replace(/\\/g, '/').toLowerCase()
+const workbenchUiCache = new Map()
+
+function workbenchCacheKey(project) {
+  return `${project.projectDir}\u0000${project.rootTex}`
+}
+
+function cachedWorkbenchEntry(key) {
+  let entry = workbenchUiCache.get(key)
+  if (entry === undefined) {
+    entry = { activePath: '', openFiles: [], views: {} }
+    workbenchUiCache.set(key, entry)
+  }
+  return entry
+}
 
 function buildSourceTree(files) {
   const root = { name: '', path: '', dirs: new Map(), files: [] }
@@ -164,8 +178,54 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     version: 1, rootTex: rootFile?.relative ?? '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: true,
   }
   const texInstallations = project.texInstallations ?? []
-  const [doc, setDoc] = useState({ path: rootFile?.path ?? '', relative: rootFile?.relative ?? '', content: '', saved: '', mtimeMs: 0 })
-  const [activeFile, setActiveFile] = useState(rootFile ?? null)
+  const stateKey = workbenchCacheKey(project)
+  const initialViewRef = useRef(null)
+  if (initialViewRef.current === null) {
+    const cached = workbenchUiCache.get(stateKey)
+    const filesByKey = new Map(files.map(file => [pathKey(file.path), file]))
+    const cachedActive = typeof cached?.activePath === 'string'
+      ? filesByKey.get(pathKey(cached.activePath))
+      : undefined
+    const restore = cachedActive !== undefined
+    const active = restore ? cachedActive : rootFile
+    const restoredOpenFiles = []
+    const restoredKeys = new Set()
+    if (restore) {
+      for (const item of Array.isArray(cached?.openFiles) ? cached.openFiles : []) {
+        if (typeof item?.path !== 'string') continue
+        const key = pathKey(item.path)
+        const file = filesByKey.get(key)
+        if (file === undefined || restoredKeys.has(key)) continue
+        restoredKeys.add(key)
+        restoredOpenFiles.push({ ...file, ...(item.preview === true ? { preview: true } : {}) })
+      }
+    }
+    if (active !== undefined && !restoredKeys.has(pathKey(active.path))) restoredOpenFiles.push(active)
+    if (restoredOpenFiles.length === 0 && rootFile !== undefined) restoredOpenFiles.push(rootFile)
+    const savedView = restore && active !== undefined ? cached.views?.[pathKey(active.path)] : undefined
+    const savedCursor = Number.isInteger(savedView?.cursor?.line) && savedView.cursor.line > 0
+      ? {
+          line: savedView.cursor.line,
+          column: Number.isInteger(savedView.cursor.column) && savedView.cursor.column > 0 ? savedView.cursor.column : 1,
+        }
+      : null
+    const savedScroll = Number.isFinite(savedView?.scroll?.top) && Number.isFinite(savedView?.scroll?.left)
+      ? { top: Math.max(0, savedView.scroll.top), left: Math.max(0, savedView.scroll.left) }
+      : null
+    initialViewRef.current = {
+      active: active ?? null,
+      openFiles: restoredOpenFiles,
+      cursor: savedCursor ?? { line: 1, column: 1 },
+      scroll: savedScroll,
+      restore,
+      leftTool: restore && ['files', 'search', 'help', 'settings'].includes(cached?.leftTool)
+        ? cached.leftTool
+        : null,
+    }
+  }
+  const initialView = initialViewRef.current
+  const [doc, setDoc] = useState({ path: initialView.active?.path ?? '', relative: initialView.active?.relative ?? '', content: '', saved: '', mtimeMs: 0 })
+  const [activeFile, setActiveFile] = useState(initialView.active)
   const [status, setStatus] = useState({ kind: 'loading', text: t('texLoading') })
   const [compiling, setCompiling] = useState(false)
   const [highlight, setHighlight] = useState(null)
@@ -176,10 +236,10 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont)
   const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont)
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled)
-  const [leftTool, setLeftTool] = useState(null)
+  const [leftTool, setLeftTool] = useState(initialView.leftTool)
   const settingsOpen = leftTool === 'settings'
   const [collapsedDirs, setCollapsedDirs] = useState(() => new Set())
-  const [openFiles, setOpenFiles] = useState(() => rootFile === undefined ? [] : [rootFile])
+  const [openFiles, setOpenFiles] = useState(initialView.openFiles)
   const [searchQuery, setSearchQuery] = useState('')
   const [replaceQuery, setReplaceQuery] = useState('')
   const [searchCaseSensitive, setSearchCaseSensitive] = useState(false)
@@ -195,7 +255,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [lastSnapshot, setLastSnapshot] = useState(null)
   const [showConflictDiff, setShowConflictDiff] = useState(false)
   const [fileBusy, setFileBusy] = useState(false)
-  const [cursor, setCursor] = useState({ line: 1, column: 1 })
+  const [cursor, setCursor] = useState(initialView.cursor)
   const lineHeight = sourceLineHeight(fontSize)
   const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId)
   const cjkFont = sourceFontById(SOURCE_CJK_FONTS, cjkFontId)
@@ -213,6 +273,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const settingsPanelRef = useRef(null)
   const loadSeq = useRef(0)
   const conflictRef = useRef(null)
+  const restoringScrollRef = useRef(initialView.restore && initialView.scroll !== null)
   docRef.current = doc
   activeRef.current = activeFile
   conflictRef.current = fileConflict
@@ -226,11 +287,25 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const activeSearchMatches = searchScope === 'project' ? projectSearchMatches : sourceSearchMatches
   const openFileKeys = new Set(openFiles.map(file => pathKey(file.path)))
 
+  const cacheEditorView = useCallback((path, patch) => {
+    if (typeof path !== 'string' || path.length === 0) return
+    const cached = cachedWorkbenchEntry(stateKey)
+    const key = pathKey(path)
+    cached.views[key] = { ...(cached.views[key] ?? {}), ...patch }
+  }, [stateKey])
+
+  const captureEditorScroll = useCallback((top, left) => {
+    if (restoringScrollRef.current) return
+    const path = docRef.current.path
+    if (path === '') return
+    cacheEditorView(path, { scroll: { top: Math.max(0, top), left: Math.max(0, left) } })
+  }, [cacheEditorView])
+
   const scrollToLine = useCallback((line) => {
     cmApiRef.current?.scrollToLine(line)
   }, [])
 
-  const loadFile = useCallback(async (file, target) => {
+  const loadFile = useCallback(async (file, target, restore = null) => {
     const seq = ++loadSeq.current
     setStatus({ kind: 'loading', text: t('texOpening', { file: file.relative }) })
     try {
@@ -253,17 +328,31 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
         setHighlight({ line: target.line, endLine: target.endLine, nonce: Date.now() })
         setCursor({ line: target.line, column: 1 })
         requestAnimationFrame(() => requestAnimationFrame(() => scrollToLine(target.line)))
+      } else if (restore !== null) {
+        setHighlight(null)
+        setCursor(restore.cursor)
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          cmApiRef.current?.restorePosition?.(
+            restore.cursor.line,
+            restore.cursor.column,
+            restore.scroll,
+          )
+          requestAnimationFrame(() => { restoringScrollRef.current = false })
+        }))
       } else {
         setHighlight(null)
         setCursor({ line: 1, column: 1 })
         cmApiRef.current?.scrollToTop()
+        restoringScrollRef.current = false
+        cacheEditorView(file.path, { cursor: { line: 1, column: 1 }, scroll: { top: 0, left: 0 } })
       }
       return true
     } catch (error) {
+      if (restore !== null) restoringScrollRef.current = false
       if (seq === loadSeq.current) setStatus({ kind: 'error', text: t('texLoadFailed', { message: String(error?.message ?? error) }) })
       return false
     }
-  }, [scrollToLine, t])
+  }, [cacheEditorView, scrollToLine, t])
 
   const saveCurrent = useCallback(async () => {
     const snapshot = docRef.current
@@ -307,10 +396,25 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   }, [t, project.projectDir])
 
   useEffect(() => {
-    if (rootFile !== undefined) void loadFile(rootFile, null)
-    // Project identity is the root path; a compile does not recreate the pane.
+    const start = initialViewRef.current
+    if (start.active !== null) {
+      void loadFile(start.active, null, start.restore ? { cursor: start.cursor, scroll: start.scroll } : null)
+    }
+    // A preview-host remount keeps its editor position in the module cache.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.rootTex])
+
+  useEffect(() => {
+    if (doc.path === '') return
+    cacheEditorView(doc.path, { cursor })
+  }, [cacheEditorView, cursor, doc.path])
+
+  useEffect(() => {
+    const cached = cachedWorkbenchEntry(stateKey)
+    cached.activePath = activeFile?.path ?? ''
+    cached.openFiles = openFiles.map(file => ({ path: file.path, preview: file.preview === true }))
+    cached.leftTool = leftTool
+  }, [stateKey, openFiles, activeFile, leftTool])
 
   useEffect(() => {
     if (!syncTarget || syncTarget.nonce === undefined) return
@@ -1370,6 +1474,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           onView={api => { cmApiRef.current = api }}
           onChange={value => setDoc(current => current.content === value ? current : { ...current, content: value })}
           onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
+          onScroll={captureEditorScroll}
           onSave={() => { void saveCurrent() }}
           onAltClick={(line) => {
             if (activeRef.current !== null && activeRef.current.ext === 'tex') {

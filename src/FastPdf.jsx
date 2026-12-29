@@ -31,10 +31,51 @@ const HORIZONTAL_INSET = 24
 const PANEL_MARGIN = 8
 const WHEEL_ZOOM_MAX_DELTA = 20
 const WHEEL_ZOOM_STEP = 0.15
+const MAX_RENDERED_PAGES = 6
+const SCROLL_SETTLE_MS = 180
 const PANEL_POSITION_KEY = 'dsh-tex-edit:annotation-panel-position:v1'
 const PANEL_SIZE_KEY = 'dsh-tex-edit:annotation-panel-size:v1'
 const PANEL_MIN_WIDTH = 240
 const PANEL_MIN_HEIGHT = 180
+const pdfViewUiCache = new Map()
+
+function rememberPdfViewUi(key, patch) {
+  pdfViewUiCache.set(key, { ...(pdfViewUiCache.get(key) ?? {}), ...patch })
+}
+
+// Text layers and link annotations use a separate serial queue. Page paints
+// can keep moving through the raster queue while this slower DOM work waits
+// for the reader to stop scrolling.
+let decorationChain = Promise.resolve()
+
+function enqueueDecoration(work) {
+  const next = decorationChain.then(work, work)
+  decorationChain = next.then(() => undefined, () => undefined)
+  return next
+}
+
+function waitForVisiblePage(visiblePagesRef, waitersRef, index, signal) {
+  if (visiblePagesRef?.current.has(index) ?? true) return Promise.resolve()
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve()
+      return
+    }
+    let waiters = waitersRef.current.get(index)
+    if (waiters === undefined) {
+      waiters = new Set()
+      waitersRef.current.set(index, waiters)
+    }
+    const wake = () => {
+      waiters.delete(wake)
+      if (waiters.size === 0) waitersRef.current.delete(index)
+      signal.removeEventListener('abort', wake)
+      resolve()
+    }
+    waiters.add(wake)
+    signal.addEventListener('abort', wake, { once: true })
+  })
+}
 
 function panelRatio(value) {
   const number = Number(value)
@@ -374,13 +415,32 @@ function FastPdfLayout({
   composerPhase, documentLabel, onPdfCompiled, scrollportRef, t,
 }) {
   const total = sizes.length
+  const initialUiRef = useRef(null)
+  if (initialUiRef.current === null) {
+    const cached = pdfViewUiCache.get(storageKey) ?? {}
+    initialUiRef.current = {
+      outlineOpen: cached.outlineOpen === true,
+      annotationsOpen: cached.annotationsOpen === true,
+      highlightsVisible: cached.highlightsVisible !== false,
+      showResolvedAnnotations: cached.showResolvedAnnotations === true,
+      zoomPreference: Number.isFinite(cached.zoomPreference)
+        ? Math.min(3, Math.max(0.25, cached.zoomPreference))
+        : null,
+      texOpen: cached.texOpen !== false,
+      texOnRight: cached.texOnRight === true,
+      texShare: Number.isFinite(cached.texShare)
+        ? Math.min(0.70, Math.max(0.22, cached.texShare))
+        : 0.42,
+    }
+  }
+  const initialUi = initialUiRef.current
   const [viewportWidth, setViewportWidth] = useState(0)
-  const [range, setRange] = useState({ first: 0, last: -1 })
+  const [pageWindow, setPageWindow] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
-  const [outlineOpen, setOutlineOpen] = useState(false)
+  const [outlineOpen, setOutlineOpen] = useState(initialUi.outlineOpen)
   const [outlineWidth, setOutlineWidth] = useState(0)
-  const [zoomPreference, setZoomPreference] = useState(null)
+  const [zoomPreference, setZoomPreference] = useState(initialUi.zoomPreference)
   const [scrollerNode, setScrollerNode] = useState(null)
   const [selectionAction, setSelectionAction] = useState(null)
   const scrollerRef = useRef(null)
@@ -391,9 +451,14 @@ function FastPdfLayout({
   const pendingScrollRef = useRef(null)
   const viewportWidthRef = useRef(0)
   const zoomTargetRef = useRef(null)
+  const pageWindowRef = useRef([])
+  const renderedZoomRef = useRef(null)
+  const scrollActivityRef = useRef(0)
+  const visiblePagesRef = useRef(new Set())
+  const visibilityWaitersRef = useRef(new Map())
   const [annotations, setAnnotations] = useState(() => loadAnnotations(storageKey, total))
-  const [highlightsVisible, setHighlightsVisible] = useState(true)
-  const [annotationsOpen, setAnnotationsOpen] = useState(false)
+  const [highlightsVisible, setHighlightsVisible] = useState(initialUi.highlightsVisible)
+  const [annotationsOpen, setAnnotationsOpen] = useState(initialUi.annotationsOpen)
   const [pending, setPending] = useState(null)
   const [draftComment, setDraftComment] = useState('')
   const [activeAnnotation, setActiveAnnotation] = useState(null)
@@ -403,7 +468,7 @@ function FastPdfLayout({
   const [lastDeleted, setLastDeleted] = useState(null)
   const [reviewBusyId, setReviewBusyId] = useState(null)
   const [excludedAiIds, setExcludedAiIds] = useState(() => new Set())
-  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState(false)
+  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState(initialUi.showResolvedAnnotations)
   const annotationsRef = useRef(annotations)
   const annotationSyncRef = useRef({ projectDir: null, ready: false, lastSerialized: null, saving: false })
   const toastTimerRef = useRef(null)
@@ -412,11 +477,17 @@ function FastPdfLayout({
   const [texProject, setTexProject] = useState(null)
   const [texProjectError, setTexProjectError] = useState('')
   const [texProjectNonce, setTexProjectNonce] = useState(0)
-  const [texOpen, setTexOpen] = useState(true)
-  const [texOnRight, setTexOnRight] = useState(false)
-  const [texShare, setTexShare] = useState(0.42)
+  const [texOpen, setTexOpen] = useState(initialUi.texOpen)
+  const [texOnRight, setTexOnRight] = useState(initialUi.texOnRight)
+  const [texShare, setTexShare] = useState(initialUi.texShare)
   const [texSyncTarget, setTexSyncTarget] = useState(null)
   const [texPulse, setTexPulse] = useState(null)
+  useEffect(() => {
+    rememberPdfViewUi(storageKey, {
+      outlineOpen, annotationsOpen, highlightsVisible, showResolvedAnnotations,
+      zoomPreference, texOpen, texOnRight, texShare,
+    })
+  }, [storageKey, outlineOpen, annotationsOpen, highlightsVisible, showResolvedAnnotations, zoomPreference, texOpen, texOnRight, texShare])
   useLayoutEffect(() => {
     const outline = outlineRef.current
     if (!outlineOpen || texProject === null || !texOpen || outline === null) {
@@ -571,7 +642,6 @@ function FastPdfLayout({
       if (!alive) return
       if (project.tex !== null && project.rootTex) {
         setTexProject(project)
-        setTexOpen(true)
       } else {
         setTexProjectError(t('texProjectNotFound'))
       }
@@ -610,10 +680,38 @@ function FastPdfLayout({
       if (currentLayout.offsets[index] >= bottom) break
       lastVisible = index
     }
-    if (lastVisible < firstVisible) return
+    if (lastVisible < firstVisible) {
+      visiblePagesRef.current = new Set()
+      return
+    }
+    const visiblePages = new Set()
+    for (let index = firstVisible; index <= lastVisible; index++) visiblePages.add(index)
+    visiblePagesRef.current = visiblePages
+    for (const index of visiblePages) {
+      const waiters = visibilityWaitersRef.current.get(index)
+      if (waiters === undefined) continue
+      visibilityWaitersRef.current.delete(index)
+      for (const wake of [...waiters]) wake()
+    }
     const first = Math.max(0, firstVisible - 1)
     const last = Math.min(count - 1, lastVisible + 1)
-    setRange(previous => previous.first === first && previous.last === last ? previous : { first, last })
+    const target = []
+    for (let index = first; index <= last; index++) target.push(index)
+    const targetSet = new Set(target)
+    const previous = [...pageWindowRef.current].sort((left, right) => left - right)
+    let next = renderedZoomRef.current === currentLayout.zoom
+      ? pageWindowRef.current.filter(index => index >= 0 && index < count)
+      : []
+    renderedZoomRef.current = currentLayout.zoom
+    next = next.filter(index => !targetSet.has(index))
+    next.push(...target)
+    const limit = Math.max(MAX_RENDERED_PAGES, target.length)
+    while (next.length > limit) next.shift()
+    const sorted = [...next].sort((left, right) => left - right)
+    pageWindowRef.current = next
+    if (sorted.length !== previous.length || sorted.some((value, index) => value !== previous[index])) {
+      setPageWindow(sorted)
+    }
     let strongest = firstVisible
     let strongestOverlap = -1
     for (let index = firstVisible; index <= lastVisible; index++) {
@@ -671,7 +769,10 @@ function FastPdfLayout({
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(scrollerNode)
-    const onScroll = () => updateView()
+    const onScroll = () => {
+      scrollActivityRef.current = performance.now()
+      updateView()
+    }
     scrollerNode.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       observer.disconnect()
@@ -1169,10 +1270,7 @@ function FastPdfLayout({
   }
 
   const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO)
-  const pages = []
-  if (layout !== null) {
-    for (let index = range.first; index <= range.last; index++) pages.push(index)
-  }
+  const pages = pageWindow
   const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }))
   const visibleNumberedAnnotations = showResolvedAnnotations
     ? numberedAnnotations
@@ -1401,6 +1499,9 @@ function FastPdfLayout({
                   sourcePulse={texPulse !== null && texPulse.page === index + 1 ? texPulse : null}
                   activeAnnotation={activeAnnotation}
                   onOpenAnnotation={revealAnnotation}
+                  scrollActivityRef={scrollActivityRef}
+                  visiblePagesRef={visiblePagesRef}
+                  visibilityWaitersRef={visibilityWaitersRef}
                   t={t}
                 />
               ))}
@@ -1843,6 +1944,9 @@ function FastPdfPage({
   sourcePulse,
   activeAnnotation,
   onOpenAnnotation,
+  scrollActivityRef,
+  visiblePagesRef,
+  visibilityWaitersRef,
   t,
 }) {
   const canvasRef = useRef(null)
@@ -1858,14 +1962,38 @@ function FastPdfPage({
     let page
     let task
     let textLayer
+    let cancelIdle = null
     setStatus('loading')
     setFailure(undefined)
     setLinks([])
 
-    const work = async () => {
-      if (!active || canvas === null) return
+    const waitForIdle = () => new Promise((resolve) => {
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        cancelIdle = null
+        resolve()
+      }
+      if (typeof requestIdleCallback === 'function') {
+        const handle = requestIdleCallback(finish, { timeout: 250 })
+        cancelIdle = () => {
+          cancelIdleCallback(handle)
+          finish()
+        }
+      } else {
+        const handle = setTimeout(finish, 0)
+        cancelIdle = () => {
+          clearTimeout(handle)
+          finish()
+        }
+      }
+    })
+
+    const paint = async () => {
+      if (!active || canvas === null) return null
       page = await withWorkerFailure(pdfDocument.getPage(pageNumber), workerFailure)
-      if (!active) return
+      if (!active) return null
       const viewport = page.getViewport({ scale: BASE_SCALE })
       const pixelRatio = Math.min(renderScale, Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height)))
       canvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio))
@@ -1877,11 +2005,12 @@ function FastPdfPage({
       })
       await withWorkerFailure(task.promise, workerFailure)
       task = undefined
-      if (!active || controller.signal.aborted) return
+      if (!active || controller.signal.aborted) return null
       setStatus('ready')
+      return viewport
+    }
 
-      // A selectable text layer shares the canvas geometry. It is built only
-      // for pages inside the virtual window and cancelled with the page.
+    const decorate = async (viewport) => {
       const textLayerNode = textLayerRef.current
       if (textLayerNode !== null) {
         try {
@@ -1946,7 +2075,32 @@ function FastPdfPage({
 
     void (async () => {
       try {
-        await enqueueRender(work)
+        const viewport = await enqueueRender(paint)
+        if (viewport === null || viewport === undefined || !active) return
+        // Paint the bitmap first; the much larger text-layer DOM and link
+        // overlays are built when the renderer is idle.
+        await waitForIdle()
+        if (!active || controller.signal.aborted) return
+        // A scroll can keep producing idle slices between frames. Wait until
+        // reading pauses and this page is visible. Off-screen LRU pages keep
+        // their canvas, but do not spend main-thread time on selectable text
+        // until they are actually read again.
+        while (
+          active
+          && !controller.signal.aborted
+        ) {
+          if (!(visiblePagesRef?.current.has(pageNumber - 1) ?? true)) {
+            await waitForVisiblePage(visiblePagesRef, visibilityWaitersRef, pageNumber - 1, controller.signal)
+            continue
+          }
+          if (performance.now() - (scrollActivityRef?.current ?? 0) >= SCROLL_SETTLE_MS) break
+          await new Promise(resolve => setTimeout(resolve, 80))
+        }
+        if (!active || controller.signal.aborted) return
+        await enqueueDecoration(() => {
+          if (!active || controller.signal.aborted) return undefined
+          return decorate(viewport)
+        })
       } catch (error) {
         if (task !== undefined) {
           try { task.cancel() } catch {}
@@ -1965,6 +2119,7 @@ function FastPdfPage({
     return () => {
       active = false
       controller.abort()
+      cancelIdle?.()
       if (task !== undefined) {
         try { task.cancel() } catch {}
       }

@@ -25,11 +25,10 @@ const COMPILERS = new Set(['auto', 'xelatex', 'lualatex', 'pdflatex'])
 const DEFAULT_PROJECT_CONFIG = Object.freeze({
   version: 1, rootTex: '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: true,
 })
-// The Windows SyncTeX CLI writes its report in the console ANSI codepage.
-// On this Chinese Windows installation that is GBK even though the .synctex
-// data and DSH paths are Unicode. Decode it explicitly so CJK source paths
-// can be matched to the project's files.
-const SYNCTEX_ENCODING = process.platform === 'win32' ? 'gbk' : 'utf-8'
+// SyncTeX builds differ in their output encoding: MiKTeX reports UTF-8 while
+// TeX Live on Windows may use the console code page (GBK here). Decode these
+// small responses with UTF-8 first and fall back to GBK when that is invalid.
+const SYNCTEX_ENCODING = 'auto'
 
 function json(res, status, value, allowedOrigin = null) {
   const body = JSON.stringify(value)
@@ -243,6 +242,18 @@ function discoverTexInstallations() {
   }
   for (const directory of (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)) add(directory)
   if (process.platform === 'win32') {
+    const programDirs = [
+      process.env.ProgramFiles,
+      process.env.ProgramW6432,
+      process.env['ProgramFiles(x86)'],
+      'C:\\Program Files',
+    ]
+    if (process.env.LOCALAPPDATA) programDirs.push(path.join(process.env.LOCALAPPDATA, 'Programs'))
+    for (const base of programDirs) {
+      if (typeof base !== 'string' || base.length === 0) continue
+      add(path.join(base, 'MiKTeX', 'miktex', 'bin', 'x64'))
+      add(path.join(base, 'MiKTeX', 'miktex', 'bin'))
+    }
     try {
       const texlive = 'C:\\texlive'
       for (const entry of fsSync.readdirSync(texlive, { withFileTypes: true })) {
@@ -255,13 +266,18 @@ function discoverTexInstallations() {
   for (const directory of directories) {
     if (executableIn(directory, 'latexmk') === null || executableIn(directory, 'synctex') === null) continue
     const match = /[\\/]texlive[\\/]([^\\/]+)[\\/]bin(?:[\\/]|$)/i.exec(directory)
+    const miktex = executableIn(directory, 'miktex.exe') !== null
+    const key = process.platform === 'win32' ? directory.toLowerCase() : directory
     let id
     let label
     if (match !== null) {
       id = `texlive-${match[1].toLowerCase()}`
       label = `TeX Live ${match[1]}`
+    } else if (miktex) {
+      id = `miktex:${key}`
+      label = 'MiKTeX'
     } else {
-      id = process.platform === 'win32' ? directory.toLowerCase() : directory
+      id = key
       label = path.basename(directory)
     }
     installations.push({ id, label, path: directory })
@@ -282,17 +298,63 @@ function resolveTexInstallation(requested) {
 
 function texExecutable(active, name) {
   if (active === null) {
-    throw new Error('No TeX Live installation was detected. Ensure latexmk, a TeX engine and synctex are available.')
+    throw new Error('No TeX installation was detected. Ensure TeX Live or MiKTeX provides latexmk, a TeX engine and synctex.')
   }
   const executable = executableIn(active.path, name)
   if (executable === null) throw new Error(`Cannot find ${name} in ${active.path}.`)
   return executable
 }
 
+function discoverPerlDirectory() {
+  const directories = []
+  const seen = new Set()
+  const add = (directory) => {
+    if (typeof directory !== 'string' || directory.length === 0) return
+    const resolved = path.resolve(directory)
+    const key = process.platform === 'win32' ? resolved.toLowerCase() : resolved
+    if (seen.has(key)) return
+    seen.add(key)
+    directories.push(resolved)
+  }
+  for (const directory of (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)) add(directory)
+  if (process.platform === 'win32') {
+    const programDirs = [
+      process.env.ProgramFiles,
+      process.env.ProgramW6432,
+      process.env['ProgramFiles(x86)'],
+      'C:\\Program Files',
+    ]
+    for (const base of programDirs) {
+      if (typeof base !== 'string' || base.length === 0) continue
+      add(path.join(base, 'Strawberry', 'perl', 'bin'))
+      add(path.join(base, 'Git', 'usr', 'bin'))
+    }
+    if (process.env.LOCALAPPDATA) {
+      add(path.join(process.env.LOCALAPPDATA, 'Programs', 'Git', 'usr', 'bin'))
+      add(path.join(process.env.LOCALAPPDATA, 'Programs', 'Strawberry', 'perl', 'bin'))
+    }
+    add('C:\\Strawberry\\perl\\bin')
+    add('C:\\msys64\\usr\\bin')
+    add('C:\\cygwin64\\bin')
+  }
+  for (const directory of directories) {
+    if (executableIn(directory, 'perl') !== null) return directory
+  }
+  return null
+}
+
 function environmentWithTex(active) {
   const environment = { ...process.env }
   const pathKey = Object.keys(environment).find(key => key.toLowerCase() === 'path') ?? 'PATH'
-  environment[pathKey] = `${active.path}${path.delimiter}${environment[pathKey] ?? ''}`
+  const entries = [active.path]
+  if (active.id.startsWith('miktex:')) {
+    const perl = discoverPerlDirectory()
+    if (perl === null) {
+      throw new Error('MiKTeX latexmk requires Perl. Install Strawberry Perl or Git for Windows, or add a directory containing perl.exe to PATH, then retry the compile.')
+    }
+    entries.push(perl)
+  }
+  environment[pathKey] = `${entries.join(path.delimiter)}${path.delimiter}${environment[pathKey] ?? ''}`
   return environment
 }
 
@@ -406,15 +468,31 @@ function validateProjectConfig(value, projectDir) {
   }
 }
 
+function decodeAutoText(chunks) {
+  const bytes = Buffer.concat(chunks)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('gbk').decode(bytes)
+  }
+}
+
 function run(exe, args, cwd, timeoutMs, onProgress, encoding = 'utf-8', environment = process.env) {
   return new Promise((resolve, reject) => {
     const child = spawn(exe, args, { cwd, windowsHide: true, env: environment })
     const output = []
-    const decoder = new TextDecoder(encoding)
+    const rawChunks = encoding === 'auto' ? [] : null
+    const decoder = rawChunks === null ? new TextDecoder(encoding) : null
     let size = 0
     let finished = false
     const append = (chunk) => {
       if (size > 120000) return
+      if (rawChunks !== null) {
+        rawChunks.push(chunk)
+        size += chunk.length
+        onProgress?.()
+        return
+      }
       const text = decoder.decode(chunk, { stream: true })
       if (text.length === 0) return
       size += text.length
@@ -439,6 +517,10 @@ function run(exe, args, cwd, timeoutMs, onProgress, encoding = 'utf-8', environm
       if (finished) return
       finished = true
       clearTimeout(timer)
+      if (rawChunks !== null) {
+        resolve({ code, output: decodeAutoText(rawChunks).slice(-30000) })
+        return
+      }
       const tail = decoder.decode()
       if (tail.length > 0) output.push(tail)
       resolve({ code, output: output.join('').slice(-30000) })

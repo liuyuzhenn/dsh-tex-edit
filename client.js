@@ -58260,13 +58260,14 @@ function SourceCodeEditor({
   onView,
   onChange,
   onCursor,
+  onScroll,
   onAltClick,
   onSave
 }) {
   const hostRef = React.useRef(null);
   const viewRef = React.useRef(null);
-  const callbacksRef = React.useRef({ onView, onChange, onCursor, onAltClick, onSave });
-  callbacksRef.current = { onView, onChange, onCursor, onAltClick, onSave };
+  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave });
+  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave };
   const vimCompartment = React.useMemo(() => new Compartment(), []);
   const wrapCompartment = React.useMemo(() => new Compartment(), []);
   const styleCompartment = React.useMemo(() => new Compartment(), []);
@@ -58318,7 +58319,12 @@ function SourceCodeEditor({
       callbacksRef.current.onSave?.();
     });
     viewRef.current = view;
-    view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(Math.max(1, initialLine ?? 1)).from, { y: "center" }) });
+    const handleScroll = () => {
+      callbacksRef.current.onScroll?.(view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft);
+    };
+    view.scrollDOM.addEventListener("scroll", handleScroll, { passive: true });
+    const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1));
+    view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: "center" }) });
     if (highlight) view.dispatch({ effects: setSyncHighlight.of(highlight) });
     callbacksRef.current.onView?.({
       scrollToLine(line) {
@@ -58328,6 +58334,19 @@ function SourceCodeEditor({
       scrollToTop() {
         view.scrollDOM.scrollTop = 0;
         view.scrollDOM.scrollLeft = 0;
+      },
+      restorePosition(line, column, scroll) {
+        const number2 = Math.max(1, Math.min(view.state.doc.lines, Number.isInteger(line) ? line : 1));
+        const docLine = view.state.doc.line(number2);
+        const offset = Math.max(0, Math.min(docLine.length, (Number.isInteger(column) ? column : 1) - 1));
+        const position = docLine.from + offset;
+        view.dispatch({ selection: { anchor: position } });
+        if (scroll && Number.isFinite(scroll.top) && Number.isFinite(scroll.left)) {
+          view.scrollDOM.scrollTop = Math.max(0, scroll.top);
+          view.scrollDOM.scrollLeft = Math.max(0, scroll.left);
+        } else {
+          view.dispatch({ effects: EditorView.scrollIntoView(position, { y: "center" }) });
+        }
       },
       focus() {
         view.focus();
@@ -58366,6 +58385,7 @@ function SourceCodeEditor({
     return () => {
       viewRef.current = null;
       callbacksRef.current.onView?.(null);
+      view.scrollDOM.removeEventListener("scroll", handleScroll);
       view.destroy();
     };
   }, []);
@@ -58486,6 +58506,18 @@ function loadSourceCjkFont() {
   }
 }
 var pathKey = (value) => String(value).replace(/\\/g, "/").toLowerCase();
+var workbenchUiCache = /* @__PURE__ */ new Map();
+function workbenchCacheKey(project) {
+  return `${project.projectDir}\0${project.rootTex}`;
+}
+function cachedWorkbenchEntry(key) {
+  let entry = workbenchUiCache.get(key);
+  if (entry === void 0) {
+    entry = { activePath: "", openFiles: [], views: {} };
+    workbenchUiCache.set(key, entry);
+  }
+  return entry;
+}
 function buildSourceTree(files) {
   const root = { name: "", path: "", dirs: /* @__PURE__ */ new Map(), files: [] };
   for (const file of files) {
@@ -58609,8 +58641,46 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     reviewChanges: true
   };
   const texInstallations = project.texInstallations ?? [];
-  const [doc2, setDoc] = useState({ path: rootFile?.path ?? "", relative: rootFile?.relative ?? "", content: "", saved: "", mtimeMs: 0 });
-  const [activeFile, setActiveFile] = useState(rootFile ?? null);
+  const stateKey = workbenchCacheKey(project);
+  const initialViewRef = useRef2(null);
+  if (initialViewRef.current === null) {
+    const cached = workbenchUiCache.get(stateKey);
+    const filesByKey = new Map(files.map((file) => [pathKey(file.path), file]));
+    const cachedActive = typeof cached?.activePath === "string" ? filesByKey.get(pathKey(cached.activePath)) : void 0;
+    const restore = cachedActive !== void 0;
+    const active = restore ? cachedActive : rootFile;
+    const restoredOpenFiles = [];
+    const restoredKeys = /* @__PURE__ */ new Set();
+    if (restore) {
+      for (const item of Array.isArray(cached?.openFiles) ? cached.openFiles : []) {
+        if (typeof item?.path !== "string") continue;
+        const key = pathKey(item.path);
+        const file = filesByKey.get(key);
+        if (file === void 0 || restoredKeys.has(key)) continue;
+        restoredKeys.add(key);
+        restoredOpenFiles.push({ ...file, ...item.preview === true ? { preview: true } : {} });
+      }
+    }
+    if (active !== void 0 && !restoredKeys.has(pathKey(active.path))) restoredOpenFiles.push(active);
+    if (restoredOpenFiles.length === 0 && rootFile !== void 0) restoredOpenFiles.push(rootFile);
+    const savedView = restore && active !== void 0 ? cached.views?.[pathKey(active.path)] : void 0;
+    const savedCursor = Number.isInteger(savedView?.cursor?.line) && savedView.cursor.line > 0 ? {
+      line: savedView.cursor.line,
+      column: Number.isInteger(savedView.cursor.column) && savedView.cursor.column > 0 ? savedView.cursor.column : 1
+    } : null;
+    const savedScroll = Number.isFinite(savedView?.scroll?.top) && Number.isFinite(savedView?.scroll?.left) ? { top: Math.max(0, savedView.scroll.top), left: Math.max(0, savedView.scroll.left) } : null;
+    initialViewRef.current = {
+      active: active ?? null,
+      openFiles: restoredOpenFiles,
+      cursor: savedCursor ?? { line: 1, column: 1 },
+      scroll: savedScroll,
+      restore,
+      leftTool: restore && ["files", "search", "help", "settings"].includes(cached?.leftTool) ? cached.leftTool : null
+    };
+  }
+  const initialView = initialViewRef.current;
+  const [doc2, setDoc] = useState({ path: initialView.active?.path ?? "", relative: initialView.active?.relative ?? "", content: "", saved: "", mtimeMs: 0 });
+  const [activeFile, setActiveFile] = useState(initialView.active);
   const [status, setStatus] = useState({ kind: "loading", text: t2("texLoading") });
   const [compiling, setCompiling] = useState(false);
   const [highlight, setHighlight] = useState(null);
@@ -58621,10 +58691,10 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont);
   const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont);
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled);
-  const [leftTool, setLeftTool] = useState(null);
+  const [leftTool, setLeftTool] = useState(initialView.leftTool);
   const settingsOpen = leftTool === "settings";
   const [collapsedDirs, setCollapsedDirs] = useState(() => /* @__PURE__ */ new Set());
-  const [openFiles, setOpenFiles] = useState(() => rootFile === void 0 ? [] : [rootFile]);
+  const [openFiles, setOpenFiles] = useState(initialView.openFiles);
   const [searchQuery, setSearchQuery2] = useState("");
   const [replaceQuery, setReplaceQuery] = useState("");
   const [searchCaseSensitive, setSearchCaseSensitive] = useState(false);
@@ -58640,7 +58710,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const [lastSnapshot, setLastSnapshot] = useState(null);
   const [showConflictDiff, setShowConflictDiff] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
-  const [cursor, setCursor] = useState({ line: 1, column: 1 });
+  const [cursor, setCursor] = useState(initialView.cursor);
   const lineHeight = sourceLineHeight(fontSize);
   const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId);
   const cjkFont = sourceFontById(SOURCE_CJK_FONTS, cjkFontId);
@@ -58658,6 +58728,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const settingsPanelRef = useRef2(null);
   const loadSeq = useRef2(0);
   const conflictRef = useRef2(null);
+  const restoringScrollRef = useRef2(initialView.restore && initialView.scroll !== null);
   docRef.current = doc2;
   activeRef.current = activeFile;
   conflictRef.current = fileConflict;
@@ -58672,10 +58743,22 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   );
   const activeSearchMatches = searchScope === "project" ? projectSearchMatches : sourceSearchMatches;
   const openFileKeys = new Set(openFiles.map((file) => pathKey(file.path)));
+  const cacheEditorView = useCallback((path, patch) => {
+    if (typeof path !== "string" || path.length === 0) return;
+    const cached = cachedWorkbenchEntry(stateKey);
+    const key = pathKey(path);
+    cached.views[key] = { ...cached.views[key] ?? {}, ...patch };
+  }, [stateKey]);
+  const captureEditorScroll = useCallback((top2, left) => {
+    if (restoringScrollRef.current) return;
+    const path = docRef.current.path;
+    if (path === "") return;
+    cacheEditorView(path, { scroll: { top: Math.max(0, top2), left: Math.max(0, left) } });
+  }, [cacheEditorView]);
   const scrollToLine = useCallback((line) => {
     cmApiRef.current?.scrollToLine(line);
   }, []);
-  const loadFile = useCallback(async (file, target) => {
+  const loadFile = useCallback(async (file, target, restore = null) => {
     const seq = ++loadSeq.current;
     setStatus({ kind: "loading", text: t2("texOpening", { file: file.relative }) });
     try {
@@ -58696,17 +58779,33 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         setHighlight({ line: target.line, endLine: target.endLine, nonce: Date.now() });
         setCursor({ line: target.line, column: 1 });
         requestAnimationFrame(() => requestAnimationFrame(() => scrollToLine(target.line)));
+      } else if (restore !== null) {
+        setHighlight(null);
+        setCursor(restore.cursor);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          cmApiRef.current?.restorePosition?.(
+            restore.cursor.line,
+            restore.cursor.column,
+            restore.scroll
+          );
+          requestAnimationFrame(() => {
+            restoringScrollRef.current = false;
+          });
+        }));
       } else {
         setHighlight(null);
         setCursor({ line: 1, column: 1 });
         cmApiRef.current?.scrollToTop();
+        restoringScrollRef.current = false;
+        cacheEditorView(file.path, { cursor: { line: 1, column: 1 }, scroll: { top: 0, left: 0 } });
       }
       return true;
     } catch (error) {
+      if (restore !== null) restoringScrollRef.current = false;
       if (seq === loadSeq.current) setStatus({ kind: "error", text: t2("texLoadFailed", { message: String(error?.message ?? error) }) });
       return false;
     }
-  }, [scrollToLine, t2]);
+  }, [cacheEditorView, scrollToLine, t2]);
   const saveCurrent = useCallback(async () => {
     const snapshot = docRef.current;
     if (snapshot.path === "" || snapshot.content === snapshot.saved) return true;
@@ -58754,8 +58853,21 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     }
   }, [t2, project.projectDir]);
   useEffect2(() => {
-    if (rootFile !== void 0) void loadFile(rootFile, null);
+    const start = initialViewRef.current;
+    if (start.active !== null) {
+      void loadFile(start.active, null, start.restore ? { cursor: start.cursor, scroll: start.scroll } : null);
+    }
   }, [project.rootTex]);
+  useEffect2(() => {
+    if (doc2.path === "") return;
+    cacheEditorView(doc2.path, { cursor });
+  }, [cacheEditorView, cursor, doc2.path]);
+  useEffect2(() => {
+    const cached = cachedWorkbenchEntry(stateKey);
+    cached.activePath = activeFile?.path ?? "";
+    cached.openFiles = openFiles.map((file) => ({ path: file.path, preview: file.preview === true }));
+    cached.leftTool = leftTool;
+  }, [stateKey, openFiles, activeFile, leftTool]);
   useEffect2(() => {
     if (!syncTarget || syncTarget.nonce === void 0) return;
     let cancelled = false;
@@ -59985,6 +60097,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         },
         onChange: (value) => setDoc((current) => current.content === value ? current : { ...current, content: value }),
         onCursor: (line, column) => setCursor((previous) => previous.line === line && previous.column === column ? previous : { line, column }),
+        onScroll: captureEditorScroll,
         onSave: () => {
           void saveCurrent();
         },
@@ -60120,10 +60233,44 @@ var HORIZONTAL_INSET = 24;
 var PANEL_MARGIN = 8;
 var WHEEL_ZOOM_MAX_DELTA = 20;
 var WHEEL_ZOOM_STEP = 0.15;
+var MAX_RENDERED_PAGES = 6;
+var SCROLL_SETTLE_MS = 180;
 var PANEL_POSITION_KEY = "dsh-tex-edit:annotation-panel-position:v1";
 var PANEL_SIZE_KEY = "dsh-tex-edit:annotation-panel-size:v1";
 var PANEL_MIN_WIDTH = 240;
 var PANEL_MIN_HEIGHT = 180;
+var pdfViewUiCache = /* @__PURE__ */ new Map();
+function rememberPdfViewUi(key, patch) {
+  pdfViewUiCache.set(key, { ...pdfViewUiCache.get(key) ?? {}, ...patch });
+}
+var decorationChain = Promise.resolve();
+function enqueueDecoration(work) {
+  const next = decorationChain.then(work, work);
+  decorationChain = next.then(() => void 0, () => void 0);
+  return next;
+}
+function waitForVisiblePage(visiblePagesRef, waitersRef, index, signal2) {
+  if (visiblePagesRef?.current.has(index) ?? true) return Promise.resolve();
+  return new Promise((resolve) => {
+    if (signal2.aborted) {
+      resolve();
+      return;
+    }
+    let waiters = waitersRef.current.get(index);
+    if (waiters === void 0) {
+      waiters = /* @__PURE__ */ new Set();
+      waitersRef.current.set(index, waiters);
+    }
+    const wake = () => {
+      waiters.delete(wake);
+      if (waiters.size === 0) waitersRef.current.delete(index);
+      signal2.removeEventListener("abort", wake);
+      resolve();
+    };
+    waiters.add(wake);
+    signal2.addEventListener("abort", wake, { once: true });
+  });
+}
 function panelRatio(value) {
   const number2 = Number(value);
   return Number.isFinite(number2) ? Math.max(0, Math.min(1, number2)) : 0;
@@ -60435,13 +60582,28 @@ function FastPdfLayout({
   t: t2
 }) {
   const total = sizes.length;
+  const initialUiRef = useRef3(null);
+  if (initialUiRef.current === null) {
+    const cached = pdfViewUiCache.get(storageKey) ?? {};
+    initialUiRef.current = {
+      outlineOpen: cached.outlineOpen === true,
+      annotationsOpen: cached.annotationsOpen === true,
+      highlightsVisible: cached.highlightsVisible !== false,
+      showResolvedAnnotations: cached.showResolvedAnnotations === true,
+      zoomPreference: Number.isFinite(cached.zoomPreference) ? Math.min(3, Math.max(0.25, cached.zoomPreference)) : null,
+      texOpen: cached.texOpen !== false,
+      texOnRight: cached.texOnRight === true,
+      texShare: Number.isFinite(cached.texShare) ? Math.min(0.7, Math.max(0.22, cached.texShare)) : 0.42
+    };
+  }
+  const initialUi = initialUiRef.current;
   const [viewportWidth, setViewportWidth] = useState3(0);
-  const [range, setRange] = useState3({ first: 0, last: -1 });
+  const [pageWindow, setPageWindow] = useState3([]);
   const [currentPage, setCurrentPage] = useState3(1);
   const [pageInput, setPageInput] = useState3("1");
-  const [outlineOpen, setOutlineOpen] = useState3(false);
+  const [outlineOpen, setOutlineOpen] = useState3(initialUi.outlineOpen);
   const [outlineWidth, setOutlineWidth] = useState3(0);
-  const [zoomPreference, setZoomPreference] = useState3(null);
+  const [zoomPreference, setZoomPreference] = useState3(initialUi.zoomPreference);
   const [scrollerNode, setScrollerNode] = useState3(null);
   const [selectionAction, setSelectionAction] = useState3(null);
   const scrollerRef = useRef3(null);
@@ -60452,9 +60614,14 @@ function FastPdfLayout({
   const pendingScrollRef = useRef3(null);
   const viewportWidthRef = useRef3(0);
   const zoomTargetRef = useRef3(null);
+  const pageWindowRef = useRef3([]);
+  const renderedZoomRef = useRef3(null);
+  const scrollActivityRef = useRef3(0);
+  const visiblePagesRef = useRef3(/* @__PURE__ */ new Set());
+  const visibilityWaitersRef = useRef3(/* @__PURE__ */ new Map());
   const [annotations, setAnnotations] = useState3(() => loadAnnotations(storageKey, total));
-  const [highlightsVisible, setHighlightsVisible] = useState3(true);
-  const [annotationsOpen, setAnnotationsOpen] = useState3(false);
+  const [highlightsVisible, setHighlightsVisible] = useState3(initialUi.highlightsVisible);
+  const [annotationsOpen, setAnnotationsOpen] = useState3(initialUi.annotationsOpen);
   const [pending, setPending] = useState3(null);
   const [draftComment, setDraftComment] = useState3("");
   const [activeAnnotation, setActiveAnnotation] = useState3(null);
@@ -60464,7 +60631,7 @@ function FastPdfLayout({
   const [lastDeleted, setLastDeleted] = useState3(null);
   const [reviewBusyId, setReviewBusyId] = useState3(null);
   const [excludedAiIds, setExcludedAiIds] = useState3(() => /* @__PURE__ */ new Set());
-  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState3(false);
+  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState3(initialUi.showResolvedAnnotations);
   const annotationsRef = useRef3(annotations);
   const annotationSyncRef = useRef3({ projectDir: null, ready: false, lastSerialized: null, saving: false });
   const toastTimerRef = useRef3(null);
@@ -60473,11 +60640,23 @@ function FastPdfLayout({
   const [texProject, setTexProject] = useState3(null);
   const [texProjectError, setTexProjectError] = useState3("");
   const [texProjectNonce, setTexProjectNonce] = useState3(0);
-  const [texOpen, setTexOpen] = useState3(true);
-  const [texOnRight, setTexOnRight] = useState3(false);
-  const [texShare, setTexShare] = useState3(0.42);
+  const [texOpen, setTexOpen] = useState3(initialUi.texOpen);
+  const [texOnRight, setTexOnRight] = useState3(initialUi.texOnRight);
+  const [texShare, setTexShare] = useState3(initialUi.texShare);
   const [texSyncTarget, setTexSyncTarget] = useState3(null);
   const [texPulse, setTexPulse] = useState3(null);
+  useEffect4(() => {
+    rememberPdfViewUi(storageKey, {
+      outlineOpen,
+      annotationsOpen,
+      highlightsVisible,
+      showResolvedAnnotations,
+      zoomPreference,
+      texOpen,
+      texOnRight,
+      texShare
+    });
+  }, [storageKey, outlineOpen, annotationsOpen, highlightsVisible, showResolvedAnnotations, zoomPreference, texOpen, texOnRight, texShare]);
   useLayoutEffect(() => {
     const outline2 = outlineRef.current;
     if (!outlineOpen || texProject === null || !texOpen || outline2 === null) {
@@ -60633,7 +60812,6 @@ function FastPdfLayout({
       if (!alive) return;
       if (project.tex !== null && project.rootTex) {
         setTexProject(project);
-        setTexOpen(true);
       } else {
         setTexProjectError(t2("texProjectNotFound"));
       }
@@ -60672,10 +60850,36 @@ function FastPdfLayout({
       if (currentLayout.offsets[index] >= bottom) break;
       lastVisible = index;
     }
-    if (lastVisible < firstVisible) return;
+    if (lastVisible < firstVisible) {
+      visiblePagesRef.current = /* @__PURE__ */ new Set();
+      return;
+    }
+    const visiblePages = /* @__PURE__ */ new Set();
+    for (let index = firstVisible; index <= lastVisible; index++) visiblePages.add(index);
+    visiblePagesRef.current = visiblePages;
+    for (const index of visiblePages) {
+      const waiters = visibilityWaitersRef.current.get(index);
+      if (waiters === void 0) continue;
+      visibilityWaitersRef.current.delete(index);
+      for (const wake of [...waiters]) wake();
+    }
     const first = Math.max(0, firstVisible - 1);
     const last2 = Math.min(count - 1, lastVisible + 1);
-    setRange((previous) => previous.first === first && previous.last === last2 ? previous : { first, last: last2 });
+    const target = [];
+    for (let index = first; index <= last2; index++) target.push(index);
+    const targetSet = new Set(target);
+    const previous = [...pageWindowRef.current].sort((left, right) => left - right);
+    let next = renderedZoomRef.current === currentLayout.zoom ? pageWindowRef.current.filter((index) => index >= 0 && index < count) : [];
+    renderedZoomRef.current = currentLayout.zoom;
+    next = next.filter((index) => !targetSet.has(index));
+    next.push(...target);
+    const limit = Math.max(MAX_RENDERED_PAGES, target.length);
+    while (next.length > limit) next.shift();
+    const sorted = [...next].sort((left, right) => left - right);
+    pageWindowRef.current = next;
+    if (sorted.length !== previous.length || sorted.some((value, index) => value !== previous[index])) {
+      setPageWindow(sorted);
+    }
     let strongest = firstVisible;
     let strongestOverlap = -1;
     for (let index = firstVisible; index <= lastVisible; index++) {
@@ -60692,7 +60896,7 @@ function FastPdfLayout({
       else jumpRef.current = null;
     }
     currentPageRef.current = page;
-    setCurrentPage((previous) => previous === page ? previous : page);
+    setCurrentPage((previous2) => previous2 === page ? previous2 : page);
   }, []);
   const restoreScroll = useCallback2((top2) => {
     const scroller = scrollerRef.current;
@@ -60729,7 +60933,10 @@ function FastPdfLayout({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(scrollerNode);
-    const onScroll = () => updateView();
+    const onScroll = () => {
+      scrollActivityRef.current = performance.now();
+      updateView();
+    };
     scrollerNode.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
@@ -60905,8 +61112,8 @@ function FastPdfLayout({
     const originPage = origin?.closest("[data-texview-page]") ?? null;
     if (origin === null || originPage === null) return;
     const selection = window.getSelection();
-    const range2 = selection !== null && !selection.isCollapsed && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-    if (range2 === null) {
+    const range = selection !== null && !selection.isCollapsed && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    if (range === null) {
       setSelectionAction(null);
       if (texProject === null || !altLocate) return;
       const pageNumber2 = Number(originPage.getAttribute("data-texview-page"));
@@ -60919,8 +61126,8 @@ function FastPdfLayout({
       return;
     }
     const pageOf = (node) => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest?.("[data-texview-page]");
-    const startPage = pageOf(range2.startContainer) ?? null;
-    const endPage = pageOf(range2.endContainer) ?? null;
+    const startPage = pageOf(range.startContainer) ?? null;
+    const endPage = pageOf(range.endContainer) ?? null;
     if (startPage === null || startPage !== endPage) {
       setSelectionAction(null);
       return;
@@ -60933,7 +61140,7 @@ function FastPdfLayout({
     const width = Math.max(1, startPage.clientWidth);
     const height = Math.max(1, startPage.clientHeight);
     const rawRects = [];
-    for (const clientRect of range2.getClientRects()) {
+    for (const clientRect of range.getClientRects()) {
       if (clientRect.width < 0.5 || clientRect.height < 0.5) continue;
       const x = Math.max(0, Math.min(100, (clientRect.left - contentLeft) / width * 100));
       const y = Math.max(0, Math.min(100, (clientRect.top - contentTop) / height * 100));
@@ -60966,8 +61173,8 @@ function FastPdfLayout({
       });
       return;
     }
-    const rangeRects = [...range2.getClientRects()];
-    const selectionRect = rangeRects[rangeRects.length - 1] ?? range2.getBoundingClientRect();
+    const rangeRects = [...range.getClientRects()];
+    const selectionRect = rangeRects[rangeRects.length - 1] ?? range.getBoundingClientRect();
     const below = selectionRect.bottom + 42 <= window.innerHeight;
     setSelectionAction({
       page: pageNumber,
@@ -61194,10 +61401,7 @@ ${prompt2}` : prompt2);
     return project;
   };
   const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO);
-  const pages = [];
-  if (layout !== null) {
-    for (let index = range.first; index <= range.last; index++) pages.push(index);
-  }
+  const pages = pageWindow;
   const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }));
   const visibleNumberedAnnotations = showResolvedAnnotations ? numberedAnnotations : numberedAnnotations.filter((annotation) => annotation.status !== "resolved");
   const visibleAnnotationCount = visibleNumberedAnnotations.length;
@@ -61495,6 +61699,9 @@ ${prompt2}` : prompt2);
           sourcePulse: texPulse !== null && texPulse.page === index + 1 ? texPulse : null,
           activeAnnotation,
           onOpenAnnotation: revealAnnotation,
+          scrollActivityRef,
+          visiblePagesRef,
+          visibilityWaitersRef,
           t: t2
         }
       )))
@@ -61972,6 +62179,9 @@ function FastPdfPage({
   sourcePulse,
   activeAnnotation,
   onOpenAnnotation,
+  scrollActivityRef,
+  visiblePagesRef,
+  visibilityWaitersRef,
   t: t2
 }) {
   const canvasRef = useRef3(null);
@@ -61986,13 +62196,36 @@ function FastPdfPage({
     let page;
     let task;
     let textLayer;
+    let cancelIdle = null;
     setStatus("loading");
     setFailure(void 0);
     setLinks([]);
-    const work = async () => {
-      if (!active || canvas === null) return;
+    const waitForIdle = () => new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        cancelIdle = null;
+        resolve();
+      };
+      if (typeof requestIdleCallback === "function") {
+        const handle = requestIdleCallback(finish, { timeout: 250 });
+        cancelIdle = () => {
+          cancelIdleCallback(handle);
+          finish();
+        };
+      } else {
+        const handle = setTimeout(finish, 0);
+        cancelIdle = () => {
+          clearTimeout(handle);
+          finish();
+        };
+      }
+    });
+    const paint = async () => {
+      if (!active || canvas === null) return null;
       page = await withWorkerFailure(pdfDocument.getPage(pageNumber), workerFailure);
-      if (!active) return;
+      if (!active) return null;
       const viewport = page.getViewport({ scale: BASE_SCALE });
       const pixelRatio = Math.min(renderScale, Math.sqrt(MAX_CANVAS_PIXELS / (viewport.width * viewport.height)));
       canvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio));
@@ -62004,8 +62237,11 @@ function FastPdfPage({
       });
       await withWorkerFailure(task.promise, workerFailure);
       task = void 0;
-      if (!active || controller.signal.aborted) return;
+      if (!active || controller.signal.aborted) return null;
       setStatus("ready");
+      return viewport;
+    };
+    const decorate = async (viewport) => {
       const textLayerNode = textLayerRef.current;
       if (textLayerNode !== null) {
         try {
@@ -62069,7 +62305,23 @@ function FastPdfPage({
     };
     void (async () => {
       try {
-        await enqueueRender(work);
+        const viewport = await enqueueRender(paint);
+        if (viewport === null || viewport === void 0 || !active) return;
+        await waitForIdle();
+        if (!active || controller.signal.aborted) return;
+        while (active && !controller.signal.aborted) {
+          if (!(visiblePagesRef?.current.has(pageNumber - 1) ?? true)) {
+            await waitForVisiblePage(visiblePagesRef, visibilityWaitersRef, pageNumber - 1, controller.signal);
+            continue;
+          }
+          if (performance.now() - (scrollActivityRef?.current ?? 0) >= SCROLL_SETTLE_MS) break;
+          await new Promise((resolve) => setTimeout(resolve, 80));
+        }
+        if (!active || controller.signal.aborted) return;
+        await enqueueDecoration(() => {
+          if (!active || controller.signal.aborted) return void 0;
+          return decorate(viewport);
+        });
       } catch (error) {
         if (task !== void 0) {
           try {
@@ -62093,6 +62345,7 @@ function FastPdfPage({
     return () => {
       active = false;
       controller.abort();
+      cancelIdle?.();
       if (task !== void 0) {
         try {
           task.cancel();
@@ -62445,8 +62698,8 @@ var zh = {
   texCompilerHint: "\u81EA\u52A8\u4F1A\u8BFB\u53D6 % !TEX program \u6CE8\u91CA\uFF0C\u5426\u5219\u4F7F\u7528 XeLaTeX\u3002",
   texCompilerAuto: "\u81EA\u52A8",
   texVersionLabel: "TeX \u7248\u672C",
-  texVersionAria: "TeX Live \u7248\u672C",
-  texVersionHint: "\u4EC5\u5217\u51FA\u672C\u673A\u5B9E\u9645\u68C0\u6D4B\u5230\u7684 TeX Live\u3002\u9009\u62E9\u53EA\u4F5C\u4E3A\u672C\u9879\u76EE\u7684\u4F18\u5148\u9879\uFF0C\u7F3A\u5931\u65F6\u81EA\u52A8\u56DE\u9000\u3002",
+  texVersionAria: "TeX \u53D1\u884C\u7248",
+  texVersionHint: "\u5217\u51FA\u672C\u673A\u5B9E\u9645\u68C0\u6D4B\u5230\u7684 TeX Live \u4E0E MiKTeX\u3002\u9009\u62E9\u53EA\u4F5C\u4E3A\u672C\u9879\u76EE\u7684\u4F18\u5148\u9879\uFF0C\u7F3A\u5931\u65F6\u81EA\u52A8\u56DE\u9000\u3002",
   texVersionAuto: "\u81EA\u52A8",
   texOutputDirLabel: "\u8F93\u51FA\u76EE\u5F55",
   texOutputDirAria: "\u7F16\u8BD1\u8F93\u51FA\u76EE\u5F55",
@@ -62703,8 +62956,8 @@ var en = {
   texCompilerHint: "Auto reads the % !TEX program comment, otherwise uses XeLaTeX.",
   texCompilerAuto: "Auto",
   texVersionLabel: "TeX version",
-  texVersionAria: "TeX Live version",
-  texVersionHint: "Only TeX Live distributions detected on this computer are listed. The choice is a project preference and falls back automatically if unavailable.",
+  texVersionAria: "TeX distribution",
+  texVersionHint: "TeX Live and MiKTeX installations detected on this computer are listed. The choice is a project preference and falls back automatically if unavailable.",
   texVersionAuto: "Auto",
   texOutputDirLabel: "Output directory",
   texOutputDirAria: "Build output directory",
