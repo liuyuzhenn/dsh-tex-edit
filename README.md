@@ -15,7 +15,7 @@
 
 ## 演示视频
 
-[![dsh-tex-edit 功能演示封面](docs/dsh-tex-edit-demo-cover.png)](docs/dsh-tex-edit-demo.mp4)
+https://github.com/user-attachments/assets/e317e1c2-43b6-4d78-bea1-d77b199577ba
 
 约 71 秒，含章节说明与操作字幕。视频在一个独立的临时示例项目中录制，示例论文与批注均为通用虚构内容；画面只包含插件工作区与示例文档，不包含其他会话、账号或个人路径信息。
 
