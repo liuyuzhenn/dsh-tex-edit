@@ -60410,10 +60410,12 @@ function FastPdfLayout({
   const [currentPage, setCurrentPage] = useState3(1);
   const [pageInput, setPageInput] = useState3("1");
   const [outlineOpen, setOutlineOpen] = useState3(false);
+  const [outlineWidth, setOutlineWidth] = useState3(0);
   const [zoomPreference, setZoomPreference] = useState3(null);
   const [scrollerNode, setScrollerNode] = useState3(null);
   const [selectionAction, setSelectionAction] = useState3(null);
   const scrollerRef = useRef3(null);
+  const outlineRef = useRef3(null);
   const currentPageRef = useRef3(1);
   const anchorRef = useRef3(null);
   const jumpRef = useRef3(null);
@@ -60446,6 +60448,21 @@ function FastPdfLayout({
   const [texShare, setTexShare] = useState3(0.42);
   const [texSyncTarget, setTexSyncTarget] = useState3(null);
   const [texPulse, setTexPulse] = useState3(null);
+  useLayoutEffect(() => {
+    const outline2 = outlineRef.current;
+    if (!outlineOpen || texProject === null || !texOpen || outline2 === null) {
+      setOutlineWidth(0);
+      return void 0;
+    }
+    const updateWidth = () => {
+      const width = outline2.getBoundingClientRect().width;
+      setOutlineWidth((previous) => Math.abs(previous - width) < 0.5 ? previous : width);
+    };
+    updateWidth();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateWidth);
+    observer?.observe(outline2);
+    return () => observer?.disconnect();
+  }, [outlineOpen, texProject, texOpen]);
   annotationsRef.current = annotations;
   const splitDragRef = useRef3(null);
   const pulseTimerRef = useRef3(null);
@@ -60575,7 +60592,6 @@ function FastPdfLayout({
   const revealAnnotation = useCallback2((id) => {
     setActiveAnnotation(id);
     setAnnotationsOpen(true);
-    setOutlineOpen(false);
     setAnnotationReveal({ id, nonce: Date.now() + Math.random() });
   }, []);
   useEffect4(() => {
@@ -60773,7 +60789,6 @@ function FastPdfLayout({
   const toggleOutline = () => {
     anchorRef.current = captureReadingAnchor(scrollerRef.current, layoutRef.current);
     setOutlineOpen((open) => !open);
-    setAnnotationsOpen(false);
   };
   const stepZoom = (direction) => {
     const currentLayout = layoutRef.current;
@@ -60793,7 +60808,6 @@ function FastPdfLayout({
   };
   const toggleAnnotations = () => {
     setAnnotationsOpen((open) => !open);
-    setOutlineOpen(false);
   };
   const proposeAnnotation = (draft) => {
     if (pending !== null && draftComment.trim().length > 0) {
@@ -60804,7 +60818,6 @@ function FastPdfLayout({
     setDraftComment("");
     setActiveAnnotation(null);
     setAnnotationsOpen(true);
-    setOutlineOpen(false);
     return true;
   };
   const findProjectFile = (hit) => texProject === null ? void 0 : texProject.files.find((file) => pathKey2(file.path) === pathKey2(hit.input));
@@ -61389,7 +61402,7 @@ ${prompt2}` : prompt2);
       zoomPreference === null ? t2("fitWidth") : `${Math.round((layout?.zoom ?? 1) * 100)}%`
     ), /* @__PURE__ */ React4.createElement("button", { type: "button", "aria-label": t2("zoomIn"), title: t2("zoomIn"), onClick: () => stepZoom(1) }, "+"))),
     texProject === null && texProjectError && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React4.createElement("span", null, texProjectError), /* @__PURE__ */ React4.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
-    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React4.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !outlineOpen && !workbenchActive && /* @__PURE__ */ React4.createElement(
+    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React4.createElement("div", { ref: outlineRef, className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React4.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !workbenchActive && /* @__PURE__ */ React4.createElement(
       AnnotationPanel,
       {
         annotations,
@@ -61453,10 +61466,11 @@ ${prompt2}` : prompt2);
           t: t2
         }
       )))
-    ), annotationsOpen && !outlineOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
+    ), annotationsOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
       AnnotationPanel,
       {
         overlay: true,
+        overlayInsetLeft: outlineOpen ? outlineWidth : 0,
         annotations,
         pending,
         draftComment,
@@ -61496,6 +61510,7 @@ function pagePositionLabel(page, labels, t2) {
 }
 function AnnotationPanel({
   overlay,
+  overlayInsetLeft = 0,
   annotations,
   pending,
   draftComment,
@@ -61532,13 +61547,18 @@ function AnnotationPanel({
   const [panelPosition, setPanelPosition] = useState3(loadPanelPosition);
   const [panelSize, setPanelSize] = useState3(loadPanelSize);
   const [panelBounds, setPanelBounds] = useState3({ x: 0, y: 0 });
+  const [panelInset, setPanelInset] = useState3(0);
   const selectableAnnotations = annotations.filter((annotation) => annotation.status !== "resolved" && !annotation.reviewId);
   const selectedAnnotations = selectableAnnotations.filter((annotation) => !excludedAiIds.has(annotation.id));
   const resolvedCount = annotations.filter((annotation) => annotation.status === "resolved").length;
   const visibleAnnotationEntries = annotations.map((annotation, index) => ({ annotation, index })).filter(({ annotation }) => showResolved || annotation.status !== "resolved");
   const fillTitle = selectedAnnotations.length > 0 ? t2("sendToAiHint") : selectableAnnotations.length > 0 ? t2("aiPromptNoSelection") : annotations.some((annotation) => annotation.reviewId) ? t2("aiPromptReviewPending") : t2("aiPromptNoPending");
+  const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
+    Math.max(0, overlayInsetLeft),
+    Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2)
+  ));
   const panelStyle = overlay ? {
-    left: `${PANEL_MARGIN + panelPosition.x * panelBounds.x}px`,
+    left: `${PANEL_MARGIN + panelInset + panelPosition.x * panelBounds.x}px`,
     top: `${PANEL_MARGIN + panelPosition.y * panelBounds.y}px`,
     ...panelSize ? { width: `${panelSize.width}px`, height: `${panelSize.height}px` } : {}
   } : void 0;
@@ -61570,8 +61590,10 @@ function AnnotationPanel({
       if (Number.isFinite(inlineWidth) && Number.isFinite(inlineHeight) && inlineWidth > 0 && inlineHeight > 0) {
         setPanelSize((previous) => previous !== null && Math.round(previous.width) === Math.round(inlineWidth) && Math.round(previous.height) === Math.round(inlineHeight) ? previous : { width: Math.round(inlineWidth), height: Math.round(inlineHeight) });
       }
+      const inset = clampOverlayInset(parent, panel);
+      setPanelInset((previous) => previous === inset ? previous : inset);
       const next = {
-        x: Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2),
+        x: Math.max(0, parent.clientWidth - inset - panel.offsetWidth - PANEL_MARGIN * 2),
         y: Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2)
       };
       setPanelBounds((previous) => previous.x === next.x && previous.y === next.y ? previous : next);
@@ -61585,7 +61607,7 @@ function AnnotationPanel({
       observer?.disconnect();
       window.removeEventListener("resize", updateBounds);
     };
-  }, [overlay]);
+  }, [overlay, overlayInsetLeft]);
   useEffect4(() => {
     if (!overlay || panelSize === null) return;
     try {
@@ -61601,7 +61623,8 @@ function AnnotationPanel({
     if (event.target instanceof Element && event.target.closest("button, input, textarea, select, a")) return;
     const panelRect = panel.getBoundingClientRect();
     const parentRect = parent.getBoundingClientRect();
-    const maxX = Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2);
+    const inset = clampOverlayInset(parent, panel);
+    const maxX = Math.max(0, parent.clientWidth - inset - panel.offsetWidth - PANEL_MARGIN * 2);
     const maxY = Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2);
     panelDragRef.current = {
       pointerId: event.pointerId,
@@ -61609,6 +61632,7 @@ function AnnotationPanel({
       startY: event.clientY,
       startLeft: panelRect.left - parentRect.left,
       startTop: panelRect.top - parentRect.top,
+      inset,
       maxX,
       maxY,
       ratio: panelPosition
@@ -61622,10 +61646,13 @@ function AnnotationPanel({
   const movePanelDrag = (event) => {
     const drag = panelDragRef.current;
     if (drag === null || drag.pointerId !== event.pointerId) return;
-    const left = Math.max(PANEL_MARGIN, Math.min(PANEL_MARGIN + drag.maxX, drag.startLeft + event.clientX - drag.startX));
+    const left = Math.max(PANEL_MARGIN + drag.inset, Math.min(
+      PANEL_MARGIN + drag.inset + drag.maxX,
+      drag.startLeft + event.clientX - drag.startX
+    ));
     const top2 = Math.max(PANEL_MARGIN, Math.min(PANEL_MARGIN + drag.maxY, drag.startTop + event.clientY - drag.startY));
     const next = {
-      x: drag.maxX > 0 ? (left - PANEL_MARGIN) / drag.maxX : 0,
+      x: drag.maxX > 0 ? (left - PANEL_MARGIN - drag.inset) / drag.maxX : 0,
       y: drag.maxY > 0 ? (top2 - PANEL_MARGIN) / drag.maxY : 0
     };
     drag.ratio = next;

@@ -347,10 +347,12 @@ function FastPdfLayout({
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
   const [outlineOpen, setOutlineOpen] = useState(false)
+  const [outlineWidth, setOutlineWidth] = useState(0)
   const [zoomPreference, setZoomPreference] = useState(null)
   const [scrollerNode, setScrollerNode] = useState(null)
   const [selectionAction, setSelectionAction] = useState(null)
   const scrollerRef = useRef(null)
+  const outlineRef = useRef(null)
   const currentPageRef = useRef(1)
   const anchorRef = useRef(null)
   const jumpRef = useRef(null)
@@ -383,6 +385,21 @@ function FastPdfLayout({
   const [texShare, setTexShare] = useState(0.42)
   const [texSyncTarget, setTexSyncTarget] = useState(null)
   const [texPulse, setTexPulse] = useState(null)
+  useLayoutEffect(() => {
+    const outline = outlineRef.current
+    if (!outlineOpen || texProject === null || !texOpen || outline === null) {
+      setOutlineWidth(0)
+      return undefined
+    }
+    const updateWidth = () => {
+      const width = outline.getBoundingClientRect().width
+      setOutlineWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width)
+    }
+    updateWidth()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateWidth)
+    observer?.observe(outline)
+    return () => observer?.disconnect()
+  }, [outlineOpen, texProject, texOpen])
   annotationsRef.current = annotations
   const splitDragRef = useRef(null)
   const pulseTimerRef = useRef(null)
@@ -511,7 +528,6 @@ function FastPdfLayout({
   const revealAnnotation = useCallback((id) => {
     setActiveAnnotation(id)
     setAnnotationsOpen(true)
-    setOutlineOpen(false)
     setAnnotationReveal({ id, nonce: Date.now() + Math.random() })
   }, [])
   useEffect(() => {
@@ -724,7 +740,6 @@ function FastPdfLayout({
   const toggleOutline = () => {
     anchorRef.current = captureReadingAnchor(scrollerRef.current, layoutRef.current)
     setOutlineOpen(open => !open)
-    setAnnotationsOpen(false)
   }
 
   const stepZoom = (direction) => {
@@ -747,7 +762,6 @@ function FastPdfLayout({
 
   const toggleAnnotations = () => {
     setAnnotationsOpen(open => !open)
-    setOutlineOpen(false)
   }
 
   const proposeAnnotation = (draft) => {
@@ -759,7 +773,6 @@ function FastPdfLayout({
     setDraftComment('')
     setActiveAnnotation(null)
     setAnnotationsOpen(true)
-    setOutlineOpen(false)
     return true
   }
 
@@ -1288,14 +1301,14 @@ function FastPdfLayout({
       )}
       <div className="dsh-texview-main" ref={mainRef}>
         {outlineOpen && (
-          <div className="dsh-texview-outline" role="navigation" aria-label={t('outline')}>
+          <div ref={outlineRef} className="dsh-texview-outline" role="navigation" aria-label={t('outline')}>
             <div className="dsh-texview-outline-heading">{t('outline')}</div>
             {outline.length === 0
               ? <div className="dsh-texview-outline-empty">{t('noOutline')}</div>
               : <OutlineBranch items={outline} depth={0} document={pdfDocument} onNavigate={goToPage} />}
           </div>
         )}
-        {annotationsOpen && !outlineOpen && !workbenchActive && (
+        {annotationsOpen && !workbenchActive && (
           <AnnotationPanel
             annotations={annotations}
             pending={pending}
@@ -1358,9 +1371,10 @@ function FastPdfLayout({
             </div>
           )}
         </div>
-        {annotationsOpen && !outlineOpen && workbenchActive && (
+        {annotationsOpen && workbenchActive && (
           <AnnotationPanel
             overlay
+            overlayInsetLeft={outlineOpen ? outlineWidth : 0}
             annotations={annotations}
             pending={pending}
             draftComment={draftComment}
@@ -1406,6 +1420,7 @@ function pagePositionLabel(page, labels, t) {
 
 function AnnotationPanel({
   overlay,
+  overlayInsetLeft = 0,
   annotations,
   pending,
   draftComment,
@@ -1442,6 +1457,7 @@ function AnnotationPanel({
   const [panelPosition, setPanelPosition] = useState(loadPanelPosition)
   const [panelSize, setPanelSize] = useState(loadPanelSize)
   const [panelBounds, setPanelBounds] = useState({ x: 0, y: 0 })
+  const [panelInset, setPanelInset] = useState(0)
   const selectableAnnotations = annotations.filter(annotation =>
     annotation.status !== 'resolved' && !annotation.reviewId)
   const selectedAnnotations = selectableAnnotations.filter(annotation => !excludedAiIds.has(annotation.id))
@@ -1454,8 +1470,12 @@ function AnnotationPanel({
     : selectableAnnotations.length > 0
       ? t('aiPromptNoSelection')
       : annotations.some(annotation => annotation.reviewId) ? t('aiPromptReviewPending') : t('aiPromptNoPending')
+  const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
+    Math.max(0, overlayInsetLeft),
+    Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2),
+  ))
   const panelStyle = overlay ? {
-    left: `${PANEL_MARGIN + panelPosition.x * panelBounds.x}px`,
+    left: `${PANEL_MARGIN + panelInset + panelPosition.x * panelBounds.x}px`,
     top: `${PANEL_MARGIN + panelPosition.y * panelBounds.y}px`,
     ...(panelSize ? { width: `${panelSize.width}px`, height: `${panelSize.height}px` } : {}),
   } : undefined
@@ -1492,8 +1512,10 @@ function AnnotationPanel({
           ? previous
           : { width: Math.round(inlineWidth), height: Math.round(inlineHeight) })
       }
+      const inset = clampOverlayInset(parent, panel)
+      setPanelInset(previous => previous === inset ? previous : inset)
       const next = {
-        x: Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2),
+        x: Math.max(0, parent.clientWidth - inset - panel.offsetWidth - PANEL_MARGIN * 2),
         y: Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2),
       }
       setPanelBounds(previous => previous.x === next.x && previous.y === next.y ? previous : next)
@@ -1507,7 +1529,7 @@ function AnnotationPanel({
       observer?.disconnect()
       window.removeEventListener('resize', updateBounds)
     }
-  }, [overlay])
+  }, [overlay, overlayInsetLeft])
   useEffect(() => {
     if (!overlay || panelSize === null) return
     try { window.localStorage.setItem(PANEL_SIZE_KEY, JSON.stringify(panelSize)) } catch {}
@@ -1520,7 +1542,8 @@ function AnnotationPanel({
     if (event.target instanceof Element && event.target.closest('button, input, textarea, select, a')) return
     const panelRect = panel.getBoundingClientRect()
     const parentRect = parent.getBoundingClientRect()
-    const maxX = Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2)
+    const inset = clampOverlayInset(parent, panel)
+    const maxX = Math.max(0, parent.clientWidth - inset - panel.offsetWidth - PANEL_MARGIN * 2)
     const maxY = Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2)
     panelDragRef.current = {
       pointerId: event.pointerId,
@@ -1528,6 +1551,7 @@ function AnnotationPanel({
       startY: event.clientY,
       startLeft: panelRect.left - parentRect.left,
       startTop: panelRect.top - parentRect.top,
+      inset,
       maxX,
       maxY,
       ratio: panelPosition,
@@ -1538,10 +1562,13 @@ function AnnotationPanel({
   const movePanelDrag = (event) => {
     const drag = panelDragRef.current
     if (drag === null || drag.pointerId !== event.pointerId) return
-    const left = Math.max(PANEL_MARGIN, Math.min(PANEL_MARGIN + drag.maxX, drag.startLeft + event.clientX - drag.startX))
+    const left = Math.max(PANEL_MARGIN + drag.inset, Math.min(
+      PANEL_MARGIN + drag.inset + drag.maxX,
+      drag.startLeft + event.clientX - drag.startX,
+    ))
     const top = Math.max(PANEL_MARGIN, Math.min(PANEL_MARGIN + drag.maxY, drag.startTop + event.clientY - drag.startY))
     const next = {
-      x: drag.maxX > 0 ? (left - PANEL_MARGIN) / drag.maxX : 0,
+      x: drag.maxX > 0 ? (left - PANEL_MARGIN - drag.inset) / drag.maxX : 0,
       y: drag.maxY > 0 ? (top - PANEL_MARGIN) / drag.maxY : 0,
     }
     drag.ratio = next
