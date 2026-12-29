@@ -60119,7 +60119,7 @@ var PAGE_INSET = 12;
 var HORIZONTAL_INSET = 24;
 var PANEL_MARGIN = 8;
 var WHEEL_ZOOM_MAX_DELTA = 20;
-var WHEEL_ZOOM_SENSITIVITY = 25e-4;
+var WHEEL_ZOOM_STEP = 0.15;
 var PANEL_POSITION_KEY = "dsh-tex-edit:annotation-panel-position:v1";
 var PANEL_SIZE_KEY = "dsh-tex-edit:annotation-panel-size:v1";
 var PANEL_MIN_WIDTH = 240;
@@ -60747,8 +60747,9 @@ function FastPdfLayout({
       const delta = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, event.deltaY * unit));
       if (delta === 0) return;
       const base2 = zoomTargetRef.current ?? currentLayout.zoom;
+      const scale = 1 - delta / WHEEL_ZOOM_MAX_DELTA * WHEEL_ZOOM_STEP;
       const next = Math.min(3, Math.max(0.25, Math.round(
-        base2 * Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY) * 1e3
+        base2 * scale * 1e3
       ) / 1e3));
       if (Math.abs(next - base2) < 5e-4) return;
       zoomTargetRef.current = next;

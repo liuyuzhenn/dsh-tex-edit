@@ -30,7 +30,7 @@ const PAGE_INSET = 12
 const HORIZONTAL_INSET = 24
 const PANEL_MARGIN = 8
 const WHEEL_ZOOM_MAX_DELTA = 20
-const WHEEL_ZOOM_SENSITIVITY = 0.0025
+const WHEEL_ZOOM_STEP = 0.15
 const PANEL_POSITION_KEY = 'dsh-tex-edit:annotation-panel-position:v1'
 const PANEL_SIZE_KEY = 'dsh-tex-edit:annotation-panel-size:v1'
 const PANEL_MIN_WIDTH = 240
@@ -695,8 +695,9 @@ function FastPdfLayout({
       const delta = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, event.deltaY * unit))
       if (delta === 0) return
       const base = zoomTargetRef.current ?? currentLayout.zoom
+      const scale = 1 - (delta / WHEEL_ZOOM_MAX_DELTA) * WHEEL_ZOOM_STEP
       const next = Math.min(3, Math.max(0.25, Math.round(
-        base * Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY) * 1000,
+        base * scale * 1000,
       ) / 1000))
       if (Math.abs(next - base) < 0.0005) return
       zoomTargetRef.current = next
