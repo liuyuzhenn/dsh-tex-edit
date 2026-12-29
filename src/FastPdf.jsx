@@ -29,6 +29,8 @@ const PAGE_GAP = 12
 const PAGE_INSET = 12
 const HORIZONTAL_INSET = 24
 const PANEL_MARGIN = 8
+const WHEEL_ZOOM_MAX_DELTA = 20
+const WHEEL_ZOOM_SENSITIVITY = 0.0025
 const PANEL_POSITION_KEY = 'dsh-tex-edit:annotation-panel-position:v1'
 const PANEL_SIZE_KEY = 'dsh-tex-edit:annotation-panel-size:v1'
 const PANEL_MIN_WIDTH = 240
@@ -210,35 +212,64 @@ export function FastPdfBody(props) {
   const [attempt, setAttempt] = useState(0)
   const [compiledData, setCompiledData] = useState(null)
   const [session, setSession] = useState({ status: 'loading' })
+  const openedRef = useRef(null)
   const activeData = compiledData ?? data
 
   useEffect(() => { setCompiledData(null) }, [data])
 
   useEffect(() => {
     if (activeData === undefined) {
+      const opened = openedRef.current
+      openedRef.current = null
+      if (opened !== null) void opened.dispose()
       setSession({ status: 'unsupported' })
-      return
+      return undefined
     }
     let cancelled = false
-    const opened = openPdf(activeData)
-    setSession({ status: 'loading' })
+    let opened
+    try {
+      opened = openPdf(activeData)
+    } catch (error) {
+      setSession({ status: 'failed', error })
+      return undefined
+    }
+    // Keep a ready preview mounted while replacement bytes open. Otherwise a
+    // compile would unmount the source workbench and reset it to the root file.
+    setSession(current => current.status === 'ready' ? current : { status: 'loading' })
     opened.failure.then((error) => {
       if (cancelled) return
+      const current = openedRef.current
+      openedRef.current = null
+      if (current !== null) void current.dispose()
       void opened.dispose()
       setSession({ status: 'failed', error })
     })
     opened.document.then((document) => {
-      if (cancelled) return
+      if (cancelled) {
+        void opened.dispose()
+        return
+      }
+      const previous = openedRef.current
+      openedRef.current = opened
+      if (previous !== null && previous !== opened) void previous.dispose()
       setSession({ status: 'ready', document, failure: opened.failure })
     }, (error) => {
+      const current = openedRef.current
+      openedRef.current = null
+      if (current !== null && current !== opened) void current.dispose()
       void opened.dispose()
       if (!cancelled) setSession({ status: 'failed', error })
     })
     return () => {
       cancelled = true
-      void opened.dispose()
+      if (openedRef.current !== opened) void opened.dispose()
     }
   }, [activeData, attempt])
+  useEffect(() => () => {
+    const opened = openedRef.current
+    openedRef.current = null
+    if (opened !== null) void opened.dispose()
+  }, [])
 
   if (session.status === 'unsupported') {
     return <div className="dsh-texview-root"><LoadingState label={t('unsupported')} /></div>
@@ -276,13 +307,12 @@ function FastPdfDocumentView({
   document: pdfDocument, workerFailure, storageKey, inputActions, composerDraft, composerPhase, documentLabel, onPdfCompiled,
   scrollportRef, t,
 }) {
-  const [model, setModel] = useState(undefined)
   const [failure, setFailure] = useState(undefined)
   const [attempt, setAttempt] = useState(0)
+  const [readyView, setReadyView] = useState(null)
 
   useEffect(() => {
     let alive = true
-    setModel(undefined)
     setFailure(undefined)
     withWorkerFailure(Promise.all([
       loadPageSizes(pdfDocument),
@@ -290,7 +320,9 @@ function FastPdfDocumentView({
       pdfDocument.getPageLabels().catch(() => null),
     ]), workerFailure).then(([sizes, outline, labels]) => {
       if (alive) {
-        setModel({
+        setReadyView({
+          document: pdfDocument,
+          workerFailure,
           sizes,
           outline: Array.isArray(outline) ? outline : [],
           labels: Array.isArray(labels) && labels.length === sizes.length ? labels : null,
@@ -300,7 +332,7 @@ function FastPdfDocumentView({
       if (alive) setFailure(error)
     })
     return () => { alive = false }
-  }, [pdfDocument, attempt])
+  }, [pdfDocument, workerFailure, attempt])
 
   if (failure !== undefined) {
     return (
@@ -310,7 +342,7 @@ function FastPdfDocumentView({
       </div>
     )
   }
-  if (model === undefined) {
+  if (readyView === null) {
     return (
       <div className="dsh-texview-root">
         <LoadingState label={t('preparing', { count: pdfDocument.numPages })} />
@@ -320,11 +352,11 @@ function FastPdfDocumentView({
   return (
     <FastPdfLayout
       key={storageKey}
-      document={pdfDocument}
-      sizes={model.sizes}
-      outline={model.outline}
-      labels={model.labels}
-      workerFailure={workerFailure}
+      document={readyView.document}
+      sizes={readyView.sizes}
+      outline={readyView.outline}
+      labels={readyView.labels}
+      workerFailure={readyView.workerFailure}
       storageKey={storageKey}
       inputActions={inputActions}
       composerDraft={composerDraft}
@@ -660,10 +692,12 @@ function FastPdfLayout({
       const unit = event.deltaMode === 1
         ? 16
         : event.deltaMode === 2 ? scrollerNode.clientHeight : 1
-      const delta = Math.max(-40, Math.min(40, event.deltaY * unit))
+      const delta = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, event.deltaY * unit))
       if (delta === 0) return
       const base = zoomTargetRef.current ?? currentLayout.zoom
-      const next = Math.min(3, Math.max(0.25, Math.round(base * Math.exp(-delta * 0.01) * 1000) / 1000))
+      const next = Math.min(3, Math.max(0.25, Math.round(
+        base * Math.exp(-delta * WHEEL_ZOOM_SENSITIVITY) * 1000,
+      ) / 1000))
       if (Math.abs(next - base) < 0.0005) return
       zoomTargetRef.current = next
       const bounds = scrollerNode.getBoundingClientRect()
@@ -1108,7 +1142,8 @@ function FastPdfLayout({
     try {
       const bytes = await fetchCompiledPdf(result.pdfPath)
       onPdfCompiled?.(bytes)
-      setTexProjectNonce(value => value + 1)
+      // Keep the workbench mounted so compilation does not reset the active
+      // source tab, cursor or scroll position back to the root document.
       try {
         const relocated = await bridgePost('/annotations-reanchor', {
           projectDir: texProject.projectDir,
