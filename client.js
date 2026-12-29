@@ -1397,8 +1397,6 @@ var ANNOTATION_CSS = `
   --dsh-src-selection-fg: var(--dsw-alias-label-primary);
   --dsh-src-cursor: var(--dsw-alias-brand-primary);
   --dsh-src-accent: var(--dsw-alias-brand-primary);
-  --dsh-src-sync-bg: color-mix(in srgb, #3b82f6 20%, transparent);
-  --dsh-src-sync-accent: #3b82f6;
   --dsh-src-syntax-command: color-mix(in srgb, #2563eb 76%, var(--dsh-src-fg));
   --dsh-src-syntax-keyword: color-mix(in srgb, #9333ea 72%, var(--dsh-src-fg));
   --dsh-src-syntax-atom: color-mix(in srgb, #0f766e 76%, var(--dsh-src-fg));
@@ -2256,6 +2254,131 @@ var ANNOTATION_CSS = `
   white-space: nowrap;
 }
 
+.dsh-texedit-file-context-menu {
+  position: fixed;
+  z-index: 130;
+  min-width: 184px;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 6px 22px color-mix(in srgb, #000000 24%, transparent);
+}
+
+.dsh-texedit-file-context-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  appearance: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dsh-texedit-file-context-menu button:hover:not(:disabled) {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-texedit-file-context-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dsh-texedit-file-context-menu button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px;
+}
+
+.dsh-texedit-file-context-separator {
+  height: 0.5px;
+  margin: 4px 6px;
+  background: var(--dsw-alias-border-l1);
+}
+
+.dsh-texedit-file-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #000000 30%, transparent);
+}
+
+.dsh-texedit-file-dialog {
+  width: min(360px, 100%);
+  box-sizing: border-box;
+  padding: 14px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 10px 30px color-mix(in srgb, #000000 26%, transparent);
+}
+
+.dsh-texedit-file-dialog-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dsh-texedit-file-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 9px;
+}
+
+.dsh-texedit-file-dialog-field > span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.dsh-texedit-file-dialog-field > input {
+  height: 29px;
+}
+
+.dsh-texedit-file-dialog-hint {
+  margin: 4px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.dsh-texedit-file-dialog-path {
+  margin: 7px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-secondary);
+  font: 11px/1.45 Consolas, 'SFMono-Regular', monospace;
+}
+
+.dsh-texedit-file-dialog-error {
+  margin: 9px 0 0;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.dsh-texedit-file-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 14px;
+}
+
 .dsh-texedit-code-tabs {
   display: flex;
   flex: 1 1 auto;
@@ -2628,11 +2751,6 @@ var ANNOTATION_CSS = `
   background: var(--dsh-src-gutter-active-bg);
   color: var(--dsh-src-accent);
   font-weight: 700;
-}
-
-.dsh-texedit-code-cm .cm-line.dsh-texedit-cm-sync {
-  background: var(--dsh-src-sync-bg);
-  box-shadow: inset 3px 0 0 var(--dsh-src-sync-accent);
 }
 
 .dsh-texedit-code-cm .cm-editor .cm-selectionBackground {
@@ -58207,28 +58325,6 @@ function getCM(view) {
 }
 
 // src/SourceEditor.jsx
-var setSyncHighlight = StateEffect.define();
-function buildHighlight(value, doc2) {
-  if (!value || !Number.isInteger(value.line)) return Decoration.none;
-  const start = Math.max(1, Math.min(doc2.lines, value.line));
-  const end = Math.max(start, Math.min(doc2.lines, value.endLine ?? start));
-  const ranges = [];
-  for (let number2 = start; number2 <= end; number2++) {
-    ranges.push(Decoration.line({ class: "dsh-texedit-cm-sync" }).range(doc2.line(number2).from));
-  }
-  return Decoration.set(ranges, true);
-}
-var syncHighlightField = StateField.define({
-  create: () => Decoration.none,
-  update(decorations2, transaction) {
-    let next = decorations2.map(transaction.changes);
-    for (const effect of transaction.effects) {
-      if (effect.is(setSyncHighlight)) next = buildHighlight(effect.value, transaction.state.doc);
-    }
-    return next;
-  },
-  provide: (field) => EditorView.decorations.from(field)
-});
 var latexHighlight = HighlightStyle.define([
   { tag: tags.tagName, color: "var(--dsh-src-syntax-command)" },
   { tag: tags.keyword, color: "var(--dsh-src-syntax-keyword)" },
@@ -58240,7 +58336,7 @@ var latexHighlight = HighlightStyle.define([
   { tag: tags.invalid, color: "var(--dsw-alias-state-error-primary)" }
 ]);
 var latexLanguage = StreamLanguage.define(stex);
-var codeStyleExtensions = [lineNumbers(), syntaxHighlighting(latexHighlight), latexLanguage];
+var codeStyleExtensions = [lineNumbers(), syntaxHighlighting(latexHighlight)];
 function insertSourceIndent(view) {
   const changes = view.state.changeByRange((range) => ({
     changes: { from: range.from, to: range.to, insert: "  " },
@@ -58252,7 +58348,6 @@ function insertSourceIndent(view) {
 function SourceCodeEditor({
   initialValue,
   initialLine,
-  highlight,
   ariaLabel,
   vimEnabled,
   wrapLines,
@@ -58288,7 +58383,9 @@ function SourceCodeEditor({
         highlightActiveLine(),
         highlightActiveLineGutter(),
         EditorState.tabSize.of(2),
-        syncHighlightField,
+        // The LaTeX streaming mode also supplies the `%` comment metadata used
+        // by toggleComment. Keep it active in the plain-text appearance too.
+        latexLanguage,
         EditorView.contentAttributes.of({ "aria-label": ariaLabel, spellcheck: "false" }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -58312,7 +58409,12 @@ function SourceCodeEditor({
             return true;
           }
         }),
-        keymap.of([...defaultKeymap, ...historyKeymap, { key: "Tab", run: insertSourceIndent }])
+        keymap.of([
+          { key: "Mod-/", run: toggleComment },
+          ...defaultKeymap,
+          ...historyKeymap,
+          { key: "Tab", run: insertSourceIndent }
+        ])
       ]
     });
     Vim.defineEx("write", "w", () => {
@@ -58323,13 +58425,20 @@ function SourceCodeEditor({
       callbacksRef.current.onScroll?.(view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft);
     };
     view.scrollDOM.addEventListener("scroll", handleScroll, { passive: true });
+    const onCommentKeyDown = (event) => {
+      if (event.defaultPrevented || event.repeat || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+      if (event.code !== "Slash" && event.code !== "NumpadDivide" && event.key !== "/") return;
+      if (!view.dom.contains(document.activeElement)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggleComment(view);
+    };
+    window.addEventListener("keydown", onCommentKeyDown, true);
     const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1));
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: "center" }) });
-    if (highlight) view.dispatch({ effects: setSyncHighlight.of(highlight) });
     callbacksRef.current.onView?.({
-      scrollToLine(line) {
-        const number2 = Math.max(1, Math.min(view.state.doc.lines, line));
-        view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(number2).from, { y: "center" }) });
+      toggleComment() {
+        return toggleComment(view);
       },
       scrollToTop() {
         view.scrollDOM.scrollTop = 0;
@@ -58386,14 +58495,10 @@ function SourceCodeEditor({
       viewRef.current = null;
       callbacksRef.current.onView?.(null);
       view.scrollDOM.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("keydown", onCommentKeyDown, true);
       view.destroy();
     };
   }, []);
-  React.useEffect(() => {
-    const view = viewRef.current;
-    if (view === null) return;
-    view.dispatch({ effects: setSyncHighlight.of(highlight ?? null) });
-  }, [highlight?.nonce]);
   React.useEffect(() => {
     const view = viewRef.current;
     if (view === null) return;
@@ -58518,20 +58623,54 @@ function cachedWorkbenchEntry(key) {
   }
   return entry;
 }
-function buildSourceTree(files) {
+function buildSourceTree(files, directories = []) {
   const root = { name: "", path: "", dirs: /* @__PURE__ */ new Map(), files: [] };
-  for (const file of files) {
-    const parts = file.relative.split("/");
+  const ensureDirectory = (parts) => {
     let node = root;
-    for (let index = 0; index < parts.length - 1; index++) {
+    for (let index = 0; index < parts.length; index++) {
       const name2 = parts[index];
-      const path = node.path === "" ? name2 : `${node.path}/${name2}`;
-      if (!node.dirs.has(name2)) node.dirs.set(name2, { name: name2, path, dirs: /* @__PURE__ */ new Map(), files: [] });
+      const directoryPath = node.path === "" ? name2 : `${node.path}/${name2}`;
+      if (!node.dirs.has(name2)) {
+        node.dirs.set(name2, { name: name2, path: directoryPath, dirs: /* @__PURE__ */ new Map(), files: [] });
+      }
       node = node.dirs.get(name2);
     }
+    return node;
+  };
+  for (const directory of directories) {
+    const parts = String(directory.relative ?? "").split("/").filter(Boolean);
+    if (parts.length > 0) ensureDirectory(parts);
+  }
+  for (const file of files) {
+    const parts = file.relative.split("/");
+    const node = ensureDirectory(parts.slice(0, -1));
     node.files.push(file);
   }
   return root;
+}
+function projectEntryPath(projectDir, relative) {
+  const base2 = String(projectDir).replace(/[\\/]+$/, "");
+  if (!relative || relative === ".") return base2;
+  return `${base2}/${String(relative).replace(/\\/g, "/")}`;
+}
+function parentDirectoryOf(relative) {
+  const value = String(relative ?? "").replace(/\\/g, "/");
+  const slash = value.lastIndexOf("/");
+  return slash < 0 ? "." : value.slice(0, slash);
+}
+function normalizeLocation(value) {
+  const raw = String(value ?? "").trim().replace(/\\/g, "/");
+  if (raw === "" || raw === ".") return ".";
+  return raw.replace(/^\.\/+/, "").replace(/\/+$/, "");
+}
+function remapRelativePath(relative, from, to, kind) {
+  const value = String(relative).replace(/\\/g, "/");
+  const oldPath = String(from).replace(/\\/g, "/");
+  const newPath = String(to).replace(/\\/g, "/");
+  if (kind === "file") return value.toLowerCase() === oldPath.toLowerCase() ? newPath : value;
+  if (value.toLowerCase() === oldPath.toLowerCase()) return newPath;
+  if (value.toLowerCase().startsWith(`${oldPath.toLowerCase()}/`)) return `${newPath}${value.slice(oldPath.length)}`;
+  return value;
 }
 function findSourceMatches(text, query, caseSensitive) {
   if (query.length === 0) return [];
@@ -58575,7 +58714,8 @@ function SourceTreeBranch({
   openPaths,
   onOpenFile,
   onPinFile,
-  openHint
+  openHint,
+  onOpenContextMenu
 }) {
   const directories = [...node.dirs.values()].sort((left, right) => left.name.localeCompare(right.name));
   return /* @__PURE__ */ React2.createElement(React2.Fragment, null, directories.map((directory) => {
@@ -58589,7 +58729,13 @@ function SourceTreeBranch({
         "aria-expanded": !closed,
         title: directory.path,
         style: { paddingLeft: `${6 + depth * 12}px` },
-        onClick: () => onToggleDirectory(directory.path)
+        onClick: () => onToggleDirectory(directory.path),
+        onContextMenu: (event) => onOpenContextMenu(event, {
+          kind: "directory",
+          path: directory.path,
+          relative: directory.path,
+          name: directory.name
+        })
       },
       /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-chevron", "aria-hidden": "true" }, closed ? "\u25B8" : "\u25BE"),
       /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-name" }, directory.name)
@@ -58604,7 +58750,8 @@ function SourceTreeBranch({
         openPaths,
         onOpenFile,
         onPinFile,
-        openHint
+        openHint,
+        onOpenContextMenu
       }
     ));
   }), node.files.map((file) => {
@@ -58621,15 +58768,18 @@ function SourceTreeBranch({
         title: openHint ? `${file.relative} \u2014 ${openHint}` : file.relative,
         style: { paddingLeft: `${6 + depth * 12}px` },
         onClick: (event) => onOpenFile(file, event),
-        onDoubleClick: () => onPinFile?.(file)
+        onDoubleClick: () => onPinFile?.(file),
+        onContextMenu: (event) => onOpenContextMenu(event, { kind: "file", file })
       },
       /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-ext", "data-ext": file.ext }, file.ext || "file"),
       /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-name" }, file.name)
     );
   }));
 }
-function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig, t: t2, style }) {
-  const files = project.files;
+function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig, onFileTreeChange, t: t2, style }) {
+  const [localTree, setLocalTree] = useState(null);
+  const files = localTree?.files ?? project.files;
+  const directories = localTree?.directories ?? project.directories ?? [];
   const rootFile = files.find((file) => pathKey(file.path) === pathKey(project.rootTex)) ?? files[0];
   const projectConfig = project.config ?? {
     version: 1,
@@ -58683,7 +58833,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const [activeFile, setActiveFile] = useState(initialView.active);
   const [status, setStatus] = useState({ kind: "loading", text: t2("texLoading") });
   const [compiling, setCompiling] = useState(false);
-  const [highlight, setHighlight] = useState(null);
   const [fontSize, setFontSize] = useState(loadSourceFontSize);
   const [sourceTheme, setSourceTheme] = useState(loadSourceTheme);
   const [sourceStyle, setSourceStyle] = useState(loadSourceStyle);
@@ -58710,6 +58859,8 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const [lastSnapshot, setLastSnapshot] = useState(null);
   const [showConflictDiff, setShowConflictDiff] = useState(false);
   const [fileBusy, setFileBusy] = useState(false);
+  const [fileDialog, setFileDialog] = useState(null);
+  const [fileMenu, setFileMenu] = useState(null);
   const [cursor, setCursor] = useState(initialView.cursor);
   const lineHeight = sourceLineHeight(fontSize);
   const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId);
@@ -58726,13 +58877,21 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const treeActionRef = useRef2(Promise.resolve());
   const settingsButtonRef = useRef2(null);
   const settingsPanelRef = useRef2(null);
+  const fileMenuRef = useRef2(null);
   const loadSeq = useRef2(0);
   const conflictRef = useRef2(null);
   const restoringScrollRef = useRef2(initialView.restore && initialView.scroll !== null);
   docRef.current = doc2;
   activeRef.current = activeFile;
   conflictRef.current = fileConflict;
-  const sourceTree = useMemo2(() => buildSourceTree(files), [files]);
+  const sourceTree = useMemo2(() => buildSourceTree(files, directories), [files, directories]);
+  const protectedFileKeys = useMemo2(() => new Set(rootFile === void 0 ? [] : [pathKey(rootFile.path)]), [rootFile?.path]);
+  const protectedDirectoryPaths = useMemo2(() => {
+    const parts = String(rootFile?.relative ?? "").split("/");
+    const protectedPaths = /* @__PURE__ */ new Set();
+    for (let index = 1; index < parts.length; index++) protectedPaths.add(parts.slice(0, index).join("/"));
+    return protectedPaths;
+  }, [rootFile?.relative]);
   const sourceSearchMatches = useMemo2(
     () => findSourceMatches(doc2.content, searchQuery, searchCaseSensitive),
     [doc2.content, searchQuery, searchCaseSensitive]
@@ -58755,9 +58914,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     if (path === "") return;
     cacheEditorView(path, { scroll: { top: Math.max(0, top2), left: Math.max(0, left) } });
   }, [cacheEditorView]);
-  const scrollToLine = useCallback((line) => {
-    cmApiRef.current?.scrollToLine(line);
-  }, []);
   const loadFile = useCallback(async (file, target, restore = null) => {
     const seq = ++loadSeq.current;
     setStatus({ kind: "loading", text: t2("texOpening", { file: file.relative }) });
@@ -58776,11 +58932,12 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       setLastSnapshot(null);
       setStatus({ kind: "idle", text: "" });
       if (target) {
-        setHighlight({ line: target.line, endLine: target.endLine, nonce: Date.now() });
-        setCursor({ line: target.line, column: 1 });
-        requestAnimationFrame(() => requestAnimationFrame(() => scrollToLine(target.line)));
+        const column = Number.isInteger(target.column) && target.column > 0 ? target.column : 1;
+        setCursor({ line: target.line, column });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          cmApiRef.current?.restorePosition?.(target.line, column, null);
+        }));
       } else if (restore !== null) {
-        setHighlight(null);
         setCursor(restore.cursor);
         requestAnimationFrame(() => requestAnimationFrame(() => {
           cmApiRef.current?.restorePosition?.(
@@ -58793,7 +58950,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           });
         }));
       } else {
-        setHighlight(null);
         setCursor({ line: 1, column: 1 });
         cmApiRef.current?.scrollToTop();
         restoringScrollRef.current = false;
@@ -58805,7 +58961,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       if (seq === loadSeq.current) setStatus({ kind: "error", text: t2("texLoadFailed", { message: String(error?.message ?? error) }) });
       return false;
     }
-  }, [cacheEditorView, scrollToLine, t2]);
+  }, [cacheEditorView, t2]);
   const saveCurrent = useCallback(async () => {
     const snapshot = docRef.current;
     if (snapshot.path === "" || snapshot.content === snapshot.saved) return true;
@@ -58879,17 +59035,19 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           const saved = await saveCurrent();
           if (!saved || cancelled) return;
         }
-        await loadFile(targetFile, { line: syncTarget.line, endLine: syncTarget.endLine ?? syncTarget.line });
+        await loadFile(targetFile, { line: syncTarget.line, column: syncTarget.column });
       } else {
-        setHighlight({ line: syncTarget.line, endLine: syncTarget.endLine ?? syncTarget.line, nonce: syncTarget.nonce });
-        setCursor({ line: syncTarget.line, column: 1 });
-        requestAnimationFrame(() => requestAnimationFrame(() => scrollToLine(syncTarget.line)));
+        const column = Number.isInteger(syncTarget.column) && syncTarget.column > 0 ? syncTarget.column : 1;
+        setCursor({ line: syncTarget.line, column });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          cmApiRef.current?.restorePosition?.(syncTarget.line, column, null);
+        }));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [syncTarget, files, loadFile, saveCurrent, scrollToLine]);
+  }, [syncTarget, files, loadFile, saveCurrent]);
   const switchFile = async (file) => {
     if (pathKey(file.path) === pathKey(docRef.current.path)) return true;
     if (docRef.current.content !== docRef.current.saved) {
@@ -58950,6 +59108,236 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const pinSourceFile = async (file) => {
     pinPreviewTab(file);
     await switchFile(file);
+  };
+  const applyFileTree = (result) => {
+    const nextFiles = Array.isArray(result.files) ? result.files : files;
+    const nextDirectories = Array.isArray(result.directories) ? result.directories : directories;
+    setLocalTree({ files: nextFiles, directories: nextDirectories });
+    try {
+      onFileTreeChange?.(nextFiles, nextDirectories);
+    } catch {
+    }
+    return { files: nextFiles, directories: nextDirectories };
+  };
+  const expandTreePath = (relative) => {
+    const parts = String(relative ?? "").split("/").filter(Boolean);
+    setCollapsedDirs((previous) => {
+      const next = new Set(previous);
+      let current = "";
+      for (const part of parts) {
+        current = current === "" ? part : `${current}/${part}`;
+        next.delete(current);
+      }
+      return next;
+    });
+  };
+  const entryProtected = (entry) => entry.kind === "file" ? protectedFileKeys.has(pathKey(entry.file.path)) : protectedDirectoryPaths.has(entry.relative);
+  const activeFileInsideEntry = (entry) => {
+    const current = docRef.current;
+    if (current.path === "" || current.content === current.saved) return false;
+    const relative = String(current.relative ?? "").replace(/\\/g, "/").toLowerCase();
+    const target = String(entry.kind === "file" ? entry.file.relative : entry.relative).replace(/\\/g, "/").toLowerCase();
+    if (entry.kind === "file") return relative === target;
+    return relative === target || relative.startsWith(`${target}/`);
+  };
+  const openNewFileDialog = (location = parentDirectoryOf(activeFile?.relative ?? "")) => {
+    setFileDialog({
+      kind: "new-file",
+      location,
+      name: "",
+      error: ""
+    });
+  };
+  const openNewFolderDialog = (location = parentDirectoryOf(activeFile?.relative ?? "")) => {
+    setFileDialog({
+      kind: "new-folder",
+      location,
+      name: "",
+      error: ""
+    });
+  };
+  const openRenameDialog = (entry) => {
+    if (entryProtected(entry)) {
+      setStatus({ kind: "error", text: t2("texFileRootProtected") });
+      return;
+    }
+    setFileDialog({
+      kind: "rename",
+      entry,
+      name: entry.kind === "file" ? entry.file.name : entry.relative.split("/").at(-1),
+      error: ""
+    });
+  };
+  const openDeleteDialog = (entry) => {
+    if (entryProtected(entry)) {
+      setStatus({ kind: "error", text: t2("texFileRootProtected") });
+      return;
+    }
+    setFileDialog({ kind: "delete", entry, error: "" });
+  };
+  const openTreeContextMenu = (event, entry) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const keyboard = event.clientX === 0 && event.clientY === 0;
+    event.currentTarget.focus();
+    setFileMenu({
+      x: keyboard ? rect.left + 18 : event.clientX,
+      y: keyboard ? rect.bottom : event.clientY,
+      entry
+    });
+  };
+  const dialogName = (dialog) => {
+    const folder = dialog.kind === "new-folder" || dialog.kind === "rename" && dialog.entry?.kind === "directory";
+    let name2 = String(dialog.name ?? "").trim();
+    if (name2.length === 0) throw new Error(t2("texFileNameRequired"));
+    if (/[\\/]/.test(name2) || name2 === "." || name2 === ".." || name2.startsWith(".") || name2.endsWith(".") || name2.endsWith(" ")) {
+      throw new Error(t2("texFileNameInvalid"));
+    }
+    if (!folder) {
+      if (!/\.[^./\\]+$/.test(name2)) {
+        const original = dialog.entry?.file?.name ?? "";
+        const extension = original.includes(".") ? original.slice(original.lastIndexOf(".")) : ".tex";
+        name2 += extension;
+      }
+      if (!/\.(tex|bib|sty|cls|bst|bbl)$/i.test(name2)) throw new Error(t2("texUnsupportedFileExtension"));
+    }
+    return name2;
+  };
+  const submitFileDialog = async (event) => {
+    event?.preventDefault();
+    if (fileDialog === null || fileBusy || compiling || projectSaving) return;
+    setFileBusy(true);
+    setFileDialog((current) => current === null ? current : { ...current, error: "" });
+    let clearDialog = false;
+    try {
+      if (fileDialog.kind === "new-file" || fileDialog.kind === "new-folder") {
+        const name2 = dialogName(fileDialog);
+        const location = normalizeLocation(fileDialog.location);
+        if (fileDialog.kind === "new-file" && docRef.current.content !== docRef.current.saved) {
+          const saved = await saveCurrent();
+          if (!saved) throw new Error(t2("texFileUnsaved"));
+        }
+        const result = await bridgePost("/file-create", {
+          projectDir: project.projectDir,
+          parent: location,
+          name: name2,
+          kind: fileDialog.kind === "new-file" ? "file" : "directory"
+        });
+        applyFileTree(result);
+        expandTreePath(result.entry.relative);
+        clearDialog = true;
+        if (fileDialog.kind === "new-file") {
+          const opened = await loadFile(result.entry, null);
+          if (opened) setStatus({ kind: "ok", text: t2("texFileCreated", { file: result.entry.relative }) });
+        } else {
+          setStatus({ kind: "ok", text: t2("texFolderCreated", { folder: result.entry.relative }) });
+        }
+      } else if (fileDialog.kind === "rename") {
+        const entry = fileDialog.entry;
+        if (entryProtected(entry)) throw new Error(t2("texFileRootProtected"));
+        if (activeFileInsideEntry(entry)) throw new Error(t2("texFileUnsaved"));
+        const name2 = dialogName(fileDialog);
+        const result = await bridgePost("/file-rename", {
+          projectDir: project.projectDir,
+          path: entry.kind === "file" ? entry.file.path : projectEntryPath(project.projectDir, entry.relative),
+          name: name2
+        });
+        applyFileTree(result);
+        const oldRelative = entry.kind === "file" ? entry.file.relative : entry.relative;
+        const newRelative = result.entry.relative;
+        const oldFiles = openFiles;
+        setOpenFiles((previous) => previous.map((file) => {
+          const nextRelative = remapRelativePath(file.relative, oldRelative, newRelative, entry.kind);
+          if (nextRelative === file.relative) return file;
+          const next = result.files.find((item) => pathKey(item.relative) === pathKey(nextRelative));
+          return next === void 0 ? file : { ...next, ...file.preview === true ? { preview: true } : {} };
+        }));
+        const cached = cachedWorkbenchEntry(stateKey);
+        for (const file of oldFiles) {
+          const nextRelative = remapRelativePath(file.relative, oldRelative, newRelative, entry.kind);
+          if (nextRelative === file.relative) continue;
+          const next = result.files.find((item) => pathKey(item.relative) === pathKey(nextRelative));
+          if (next === void 0) continue;
+          const oldKey = pathKey(file.path);
+          const nextKey = pathKey(next.path);
+          if (cached.views[oldKey] !== void 0 && cached.views[nextKey] === void 0) {
+            cached.views[nextKey] = cached.views[oldKey];
+            delete cached.views[oldKey];
+          }
+        }
+        const currentActive = activeRef.current;
+        if (currentActive !== null) {
+          const nextRelative = remapRelativePath(currentActive.relative, oldRelative, newRelative, entry.kind);
+          if (nextRelative !== currentActive.relative) {
+            const next = result.files.find((item) => pathKey(item.relative) === pathKey(nextRelative));
+            if (next !== void 0) {
+              const previousPath = currentActive.path;
+              setActiveFile(next);
+              activeRef.current = next;
+              setDoc((current) => {
+                if (pathKey(current.path) !== pathKey(previousPath)) return current;
+                const updated = { ...current, path: next.path, relative: next.relative };
+                docRef.current = updated;
+                return updated;
+              });
+            }
+          }
+        }
+        if (entry.kind === "directory") {
+          setCollapsedDirs((previous) => new Set([...previous].map((path) => remapRelativePath(path, oldRelative, newRelative, "directory"))));
+        }
+        clearDialog = true;
+        setStatus({ kind: "ok", text: t2("texFileRenamed", { name: result.entry.name }) });
+      } else if (fileDialog.kind === "delete") {
+        const entry = fileDialog.entry;
+        if (entryProtected(entry)) throw new Error(t2("texFileRootProtected"));
+        if (activeFileInsideEntry(entry)) throw new Error(t2("texFileUnsaved"));
+        const target = entry.kind === "file" ? entry.file.relative : entry.relative;
+        const targetLower = target.replace(/\\/g, "/").toLowerCase();
+        const within = (file) => {
+          const relative = String(file.relative).replace(/\\/g, "/").toLowerCase();
+          return entry.kind === "file" ? relative === targetLower : relative === targetLower || relative.startsWith(`${targetLower}/`);
+        };
+        const oldFiles = openFiles;
+        const oldIndex = oldFiles.findIndex((file) => pathKey(file.path) === pathKey(docRef.current.path));
+        const activeRemoved = oldFiles.some((file) => within(file) && pathKey(file.path) === pathKey(docRef.current.path));
+        const result = await bridgePost("/file-delete", {
+          projectDir: project.projectDir,
+          path: entry.kind === "file" ? entry.file.path : projectEntryPath(project.projectDir, entry.relative)
+        });
+        applyFileTree(result);
+        if (entry.kind === "directory") {
+          setCollapsedDirs((previous) => new Set([...previous].filter((path) => {
+            const lower = path.toLowerCase();
+            return lower !== targetLower && !lower.startsWith(`${targetLower}/`);
+          })));
+        }
+        const cached = cachedWorkbenchEntry(stateKey);
+        let remaining = oldFiles.filter((file) => !within(file));
+        if (remaining.length === 0) {
+          const fallback = result.files.find((file) => pathKey(file.path) === pathKey(project.rootTex)) ?? result.files[0];
+          if (fallback !== void 0) remaining = [fallback];
+        }
+        if (remaining.length === 1 && remaining[0].preview === true) {
+          remaining = [{ ...remaining[0], preview: false }];
+        }
+        for (const file of oldFiles) if (within(file)) delete cached.views[pathKey(file.path)];
+        setOpenFiles(remaining);
+        if (activeRemoved) {
+          const next = remaining[Math.min(Math.max(oldIndex, 0), remaining.length - 1)];
+          if (next !== void 0) await loadFile(next, null);
+        }
+        clearDialog = true;
+        setStatus({ kind: "ok", text: t2("texFileDeleted", { name: target }) });
+      }
+    } catch (error) {
+      const message = String(error?.message ?? error);
+      setFileDialog((current) => current === null ? current : { ...current, error: message });
+    } finally {
+      if (clearDialog) setFileDialog(null);
+      setFileBusy(false);
+    }
   };
   const cancelTreeFileClick = () => {
     if (treeClickTimerRef.current !== null) {
@@ -59157,6 +59545,9 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     setOutputDirDraft(projectConfig.outputDir);
   }, [projectConfig.outputDir]);
   useEffect2(() => {
+    setLocalTree(null);
+  }, [project.files, project.directories]);
+  useEffect2(() => {
     if (doc2.path === "") return void 0;
     let stopped = false;
     let checking = false;
@@ -59342,6 +59733,40 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     };
   }, [settingsOpen]);
   useEffect2(() => {
+    if (fileMenu === null) return void 0;
+    const menu = fileMenuRef.current;
+    const closeOnPointer = (event) => {
+      if (menu?.contains(event.target)) return;
+      setFileMenu(null);
+    };
+    const close = () => setFileMenu(null);
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setFileMenu(null);
+    };
+    window.addEventListener("pointerdown", closeOnPointer, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    const frame = requestAnimationFrame(() => {
+      menu?.querySelector("button:not(:disabled)")?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", closeOnPointer, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [fileMenu]);
+  useEffect2(() => {
+    if (leftTool !== "files") setFileMenu(null);
+  }, [leftTool]);
+  useEffect2(() => {
     const onKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
@@ -59508,6 +59933,16 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     colorScheme: sourceTheme.id === "default" ? void 0 : sourceTheme.dark ? "dark" : "light"
   };
   const sidePanelTitle = leftTool === "files" ? t2("texFileTree") : leftTool === "search" ? t2("texSearchTitle") : leftTool === "help" ? t2("texHelpTitle") : "";
+  const fileDialogTitle = fileDialog === null ? "" : fileDialog.kind === "new-file" ? t2("texNewFile") : fileDialog.kind === "new-folder" ? t2("texNewFolder") : fileDialog.kind === "rename" ? t2("texRenameEntry") : t2("texDeleteEntry");
+  const fileDialogEntryRelative = fileDialog?.entry?.kind === "file" ? fileDialog.entry.file.relative : fileDialog?.entry?.relative ?? "";
+  const fileMenuEntry = fileMenu?.entry ?? null;
+  const fileMenuDirectory = fileMenuEntry === null ? "." : fileMenuEntry.kind === "directory" ? fileMenuEntry.relative : parentDirectoryOf(fileMenuEntry.file.relative);
+  const fileMenuProtected = fileMenuEntry === null ? false : entryProtected(fileMenuEntry);
+  const fileMenuPosition = fileMenu === null ? null : {
+    left: Math.max(8, Math.min(fileMenu.x, window.innerWidth - 200)),
+    top: Math.max(8, Math.min(fileMenu.y, window.innerHeight - (fileMenuEntry === null ? 96 : 188)))
+  };
+  const fileActionsDisabled = fileBusy || compiling || projectSaving;
   const searchBusy = searchScope === "project" && projectSearch.loading;
   const searchCount = searchBusy ? t2("texSearching") : activeSearchMatches.length === 0 ? searchQuery.length > 0 ? t2("texSearchNoMatches") : "" : t2("texSearchCount", {
     current: searchIndex >= 0 && searchIndex < activeSearchMatches.length ? searchIndex + 1 : 1,
@@ -59855,141 +60290,151 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         },
         /* @__PURE__ */ React2.createElement(CloseGlyph, null)
       )),
-      /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-side-scroll" }, leftTool === "files" && /* @__PURE__ */ React2.createElement(
-        SourceTreeBranch,
+      /* @__PURE__ */ React2.createElement(
+        "div",
         {
-          node: sourceTree,
-          depth: 0,
-          collapsed: collapsedDirs,
-          onToggleDirectory: toggleDirectory,
-          activePath: pathKey(activeFile?.path ?? ""),
-          openPaths: openFileKeys,
-          onOpenFile: handleTreeFileClick,
-          onPinFile: handleTreeFileDoubleClick,
-          openHint: t2("texFileOpenHint")
-        }
-      ), leftTool === "search" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-panel" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-scope", role: "group", "aria-label": t2("texSearchScope") }, /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-scope-btn",
-          "aria-pressed": searchScope === "file",
-          onClick: () => setSearchScope("file")
+          className: "dsh-texedit-side-scroll",
+          onContextMenu: leftTool === "files" ? (event) => openTreeContextMenu(event, null) : void 0
         },
-        t2("texSearchScopeFile")
-      ), /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-scope-btn",
-          "aria-pressed": searchScope === "project",
-          onClick: () => setSearchScope("project")
-        },
-        t2("texSearchScopeProject")
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-row" }, /* @__PURE__ */ React2.createElement(
-        "input",
-        {
-          ref: searchInputRef,
-          className: "dsh-texedit-side-input",
-          placeholder: searchScope === "project" ? t2("texSearchProjectPlaceholder") : t2("texSearchPlaceholder"),
-          "aria-label": searchScope === "project" ? t2("texSearchProjectPlaceholder") : t2("texSearchPlaceholder"),
-          value: searchQuery,
-          onChange: (event) => setSearchQuery2(event.target.value),
-          onKeyDown: (event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void moveSearchSelection(event.shiftKey ? -1 : 1);
-            } else if (event.key === "Escape") {
-              setLeftTool(null);
+        leftTool === "files" && /* @__PURE__ */ React2.createElement(
+          SourceTreeBranch,
+          {
+            node: sourceTree,
+            depth: 0,
+            collapsed: collapsedDirs,
+            onToggleDirectory: toggleDirectory,
+            activePath: pathKey(activeFile?.path ?? ""),
+            openPaths: openFileKeys,
+            onOpenFile: handleTreeFileClick,
+            onPinFile: handleTreeFileDoubleClick,
+            openHint: t2("texFileOpenHint"),
+            onOpenContextMenu: openTreeContextMenu
+          }
+        ),
+        leftTool === "search" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-panel" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-scope", role: "group", "aria-label": t2("texSearchScope") }, /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-scope-btn",
+            "aria-pressed": searchScope === "file",
+            onClick: () => setSearchScope("file")
+          },
+          t2("texSearchScopeFile")
+        ), /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-scope-btn",
+            "aria-pressed": searchScope === "project",
+            onClick: () => setSearchScope("project")
+          },
+          t2("texSearchScopeProject")
+        )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-row" }, /* @__PURE__ */ React2.createElement(
+          "input",
+          {
+            ref: searchInputRef,
+            className: "dsh-texedit-side-input",
+            placeholder: searchScope === "project" ? t2("texSearchProjectPlaceholder") : t2("texSearchPlaceholder"),
+            "aria-label": searchScope === "project" ? t2("texSearchProjectPlaceholder") : t2("texSearchPlaceholder"),
+            value: searchQuery,
+            onChange: (event) => setSearchQuery2(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void moveSearchSelection(event.shiftKey ? -1 : 1);
+              } else if (event.key === "Escape") {
+                setLeftTool(null);
+              }
             }
           }
-        }
-      ), /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-search-step",
-          disabled: activeSearchMatches.length === 0 || searchBusy,
-          "aria-label": t2("texSearchPrev"),
-          title: t2("texSearchPrev"),
-          onClick: () => {
-            void moveSearchSelection(-1);
+        ), /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-search-step",
+            disabled: activeSearchMatches.length === 0 || searchBusy,
+            "aria-label": t2("texSearchPrev"),
+            title: t2("texSearchPrev"),
+            onClick: () => {
+              void moveSearchSelection(-1);
+            }
+          },
+          "\u2191"
+        ), /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-search-step",
+            disabled: activeSearchMatches.length === 0 || searchBusy,
+            "aria-label": t2("texSearchNext"),
+            title: t2("texSearchNext"),
+            onClick: () => {
+              void moveSearchSelection(1);
+            }
+          },
+          "\u2193"
+        )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-info" }, /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-search-case" }, /* @__PURE__ */ React2.createElement(
+          "input",
+          {
+            type: "checkbox",
+            checked: searchCaseSensitive,
+            onChange: (event) => setSearchCaseSensitive(event.target.checked)
           }
-        },
-        "\u2191"
-      ), /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-search-step",
-          disabled: activeSearchMatches.length === 0 || searchBusy,
-          "aria-label": t2("texSearchNext"),
-          title: t2("texSearchNext"),
-          onClick: () => {
-            void moveSearchSelection(1);
+        ), /* @__PURE__ */ React2.createElement("span", null, t2("texSearchCase"))), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-count" }, searchCount)), /* @__PURE__ */ React2.createElement(
+          "input",
+          {
+            ref: replaceInputRef,
+            className: "dsh-texedit-side-input",
+            placeholder: t2("texReplacePlaceholder"),
+            "aria-label": t2("texReplacePlaceholder"),
+            value: replaceQuery,
+            onChange: (event) => setReplaceQuery(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                void replaceCurrentSearchMatch();
+              }
+            }
           }
-        },
-        "\u2193"
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-info" }, /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-search-case" }, /* @__PURE__ */ React2.createElement(
-        "input",
-        {
-          type: "checkbox",
-          checked: searchCaseSensitive,
-          onChange: (event) => setSearchCaseSensitive(event.target.checked)
-        }
-      ), /* @__PURE__ */ React2.createElement("span", null, t2("texSearchCase"))), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-count" }, searchCount)), /* @__PURE__ */ React2.createElement(
-        "input",
-        {
-          ref: replaceInputRef,
-          className: "dsh-texedit-side-input",
-          placeholder: t2("texReplacePlaceholder"),
-          "aria-label": t2("texReplacePlaceholder"),
-          value: replaceQuery,
-          onChange: (event) => setReplaceQuery(event.target.value),
-          onKeyDown: (event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
+        ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-actions" }, /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-side-action",
+            disabled: activeSearchMatches.length === 0 || searchBusy,
+            onClick: () => {
               void replaceCurrentSearchMatch();
             }
-          }
-        }
-      ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-actions" }, /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-side-action",
-          disabled: activeSearchMatches.length === 0 || searchBusy,
-          onClick: () => {
-            void replaceCurrentSearchMatch();
-          }
-        },
-        t2("texReplace")
-      ), /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-side-action",
-          disabled: activeSearchMatches.length === 0 || searchBusy,
-          onClick: () => {
-            void replaceAllSearchMatches();
-          }
-        },
-        t2("texReplaceAll")
-      )), searchScope === "project" && searchQuery.length > 0 && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-results" }, projectSearch.error && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-error" }, projectSearch.error), !searchBusy && !projectSearch.error && activeSearchMatches.length === 0 && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-empty" }, t2("texSearchNoMatches")), projectSearchMatches.map((match, index) => /* @__PURE__ */ React2.createElement(
-        "button",
-        {
-          type: "button",
-          key: `${match.file.path}:${match.from}`,
-          className: "dsh-texedit-search-result",
-          "data-active": index === searchIndex ? "true" : void 0,
-          title: `${match.file.relative}:${match.line}`,
-          onClick: () => {
-            void selectProjectSearchMatch(index);
-          }
-        },
-        /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-file" }, match.file.relative, ":", match.line),
-        /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-line" }, match.snippet)
-      )))), leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree"))))
+          },
+          t2("texReplace")
+        ), /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-side-action",
+            disabled: activeSearchMatches.length === 0 || searchBusy,
+            onClick: () => {
+              void replaceAllSearchMatches();
+            }
+          },
+          t2("texReplaceAll")
+        )), searchScope === "project" && searchQuery.length > 0 && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-results" }, projectSearch.error && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-error" }, projectSearch.error), !searchBusy && !projectSearch.error && activeSearchMatches.length === 0 && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-empty" }, t2("texSearchNoMatches")), projectSearchMatches.map((match, index) => /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            key: `${match.file.path}:${match.from}`,
+            className: "dsh-texedit-search-result",
+            "data-active": index === searchIndex ? "true" : void 0,
+            title: `${match.file.relative}:${match.line}`,
+            onClick: () => {
+              void selectProjectSearchMatch(index);
+            }
+          },
+          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-file" }, match.file.relative, ":", match.line),
+          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-line" }, match.snippet)
+        )))),
+        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
+      )
     ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabs", role: "tablist", "aria-label": t2("texSourceFiles") }, openFiles.map((file) => {
       const selected = pathKey(file.path) === pathKey(activeFile?.path);
       const tabDirty = pathKey(file.path) === pathKey(doc2.path) && dirty;
@@ -60090,7 +60535,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         vimEnabled,
         wrapLines,
         sourceStyle,
-        highlight,
         ariaLabel: t2("texEditorLabel", { file: doc2.relative }),
         onView: (api) => {
           cmApiRef.current = api;
@@ -60107,7 +60551,19 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           }
         }
       }
-    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline", title: status.text ? void 0 : t2("texAltClickHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.text || /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-alt-cap" }, t2("texAltCap")), " ", /* @__PURE__ */ React2.createElement("span", null, t2("texAltHint")))), lastSnapshot !== null && fileConflict === null && /* @__PURE__ */ React2.createElement(
+    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline", title: status.text ? void 0 : t2("texAltClickHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.text || /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-alt-cap" }, t2("texAltCap")), " ", /* @__PURE__ */ React2.createElement("span", null, t2("texAltHint")))), /* @__PURE__ */ React2.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsh-texedit-status-action",
+        title: t2("texCommentToggleHint"),
+        onMouseDown: (event) => event.preventDefault(),
+        onClick: () => {
+          cmApiRef.current?.toggleComment?.();
+        }
+      },
+      t2("texCommentToggle")
+    ), lastSnapshot !== null && fileConflict === null && /* @__PURE__ */ React2.createElement(
       "button",
       {
         type: "button",
@@ -60118,7 +60574,151 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       },
       "\u21B6 ",
       t2("texUndoExternal")
-    ), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail))))
+    ), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
+    fileMenu !== null && fileMenuPosition !== null && /* @__PURE__ */ React2.createElement(
+      "div",
+      {
+        ref: fileMenuRef,
+        className: "dsh-texedit-file-context-menu",
+        role: "menu",
+        "aria-label": t2("texFileActions"),
+        style: { left: fileMenuPosition.left, top: fileMenuPosition.top },
+        onContextMenu: (event) => event.preventDefault()
+      },
+      /* @__PURE__ */ React2.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          disabled: fileActionsDisabled,
+          onClick: () => {
+            setFileMenu(null);
+            openNewFileDialog(fileMenuDirectory);
+          }
+        },
+        t2("texNewFile")
+      ),
+      /* @__PURE__ */ React2.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          disabled: fileActionsDisabled,
+          onClick: () => {
+            setFileMenu(null);
+            openNewFolderDialog(fileMenuDirectory);
+          }
+        },
+        t2("texNewFolder")
+      ),
+      fileMenuEntry !== null && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-file-context-separator", role: "separator" }), /* @__PURE__ */ React2.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          disabled: fileActionsDisabled || fileMenuProtected,
+          title: fileMenuProtected ? t2("texFileRootProtected") : void 0,
+          onClick: () => {
+            const entry = fileMenuEntry;
+            setFileMenu(null);
+            openRenameDialog(entry);
+          }
+        },
+        t2("texRenameEntry")
+      ), /* @__PURE__ */ React2.createElement(
+        "button",
+        {
+          type: "button",
+          role: "menuitem",
+          disabled: fileActionsDisabled || fileMenuProtected,
+          title: fileMenuProtected ? t2("texFileRootProtected") : void 0,
+          onClick: () => {
+            const entry = fileMenuEntry;
+            setFileMenu(null);
+            openDeleteDialog(entry);
+          }
+        },
+        t2("texDeleteEntry")
+      ))
+    ),
+    fileDialog !== null && /* @__PURE__ */ React2.createElement(
+      "div",
+      {
+        className: "dsh-texedit-file-dialog-backdrop",
+        role: "presentation",
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget && !fileBusy) setFileDialog(null);
+        }
+      },
+      /* @__PURE__ */ React2.createElement(
+        "form",
+        {
+          className: "dsh-texedit-file-dialog",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": fileDialogTitle,
+          onKeyDown: (event) => {
+            if (event.key === "Escape" && !fileBusy) setFileDialog(null);
+          },
+          onSubmit: submitFileDialog
+        },
+        /* @__PURE__ */ React2.createElement("h2", { className: "dsh-texedit-file-dialog-title" }, fileDialogTitle),
+        (fileDialog.kind === "new-file" || fileDialog.kind === "new-folder") && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React2.createElement("span", null, t2("texFileLocation")), /* @__PURE__ */ React2.createElement(
+          "input",
+          {
+            className: "dsh-texedit-side-input",
+            value: fileDialog.location,
+            title: t2("texFileLocationHint"),
+            spellCheck: false,
+            onChange: (event) => setFileDialog((current) => current === null ? current : { ...current, location: event.target.value, error: "" })
+          }
+        )), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-hint" }, t2("texFileLocationHint")), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React2.createElement("span", null, fileDialog.kind === "new-file" ? t2("texFileName") : t2("texFolderName")), /* @__PURE__ */ React2.createElement(
+          "input",
+          {
+            className: "dsh-texedit-side-input",
+            value: fileDialog.name,
+            autoFocus: true,
+            spellCheck: false,
+            placeholder: fileDialog.kind === "new-file" ? t2("texFileNamePlaceholder") : t2("texFolderNamePlaceholder"),
+            onChange: (event) => setFileDialog((current) => current === null ? current : { ...current, name: event.target.value, error: "" })
+          }
+        ))),
+        fileDialog.kind === "rename" && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-path" }, fileDialogEntryRelative), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React2.createElement("span", null, fileDialog.entry.kind === "file" ? t2("texFileName") : t2("texFolderName")), /* @__PURE__ */ React2.createElement(
+          "input",
+          {
+            className: "dsh-texedit-side-input",
+            value: fileDialog.name,
+            autoFocus: true,
+            spellCheck: false,
+            onChange: (event) => setFileDialog((current) => current === null ? current : { ...current, name: event.target.value, error: "" })
+          }
+        ))),
+        fileDialog.kind === "delete" && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("p", null, t2(fileDialog.entry.kind === "directory" ? "texFileDeleteFolderConfirm" : "texFileDeleteConfirm", {
+          file: fileDialogEntryRelative,
+          folder: fileDialogEntryRelative
+        })), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-hint" }, t2("texFileDeleteHint"))),
+        fileDialog.error && /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-error", role: "alert" }, fileDialog.error),
+        /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-file-dialog-actions" }, /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-btn",
+            disabled: fileBusy,
+            autoFocus: fileDialog.kind === "delete",
+            onClick: () => setFileDialog(null)
+          },
+          t2("cancel")
+        ), /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "submit",
+            className: `dsh-texedit-btn ${fileDialog.kind === "delete" ? "dsh-texedit-btn-danger" : "dsh-texedit-btn-primary"}`,
+            disabled: fileBusy
+          },
+          fileDialogTitle
+        ))
+      )
+    )
   );
 }
 
@@ -61102,6 +61702,7 @@ function FastPdfLayout({
     }
     return {
       file: start.file,
+      column: start.column,
       source: { file: start.file.relative, line, endLine, ...anchor ? { anchor, anchorState: "ok" } : {} }
     };
   };
@@ -61120,7 +61721,7 @@ function FastPdfLayout({
       const point = pointerInPage(originPage, event);
       void inversePoint(pageNumber2, point.x, point.y).then((hit) => {
         if (hit !== null) {
-          setTexSyncTarget({ file: hit.file.path, line: hit.line, endLine: hit.line, nonce: Date.now() });
+          setTexSyncTarget({ file: hit.file.path, column: hit.column, line: hit.line, nonce: Date.now() });
         }
       });
       return;
@@ -61168,7 +61769,12 @@ function FastPdfLayout({
       if (texProject === null) return;
       void inverseRange(pageNumber, rects).then((mapped) => {
         if (mapped !== null) {
-          setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() });
+          setTexSyncTarget({
+            file: mapped.file.path,
+            column: mapped.column,
+            line: mapped.source.line,
+            nonce: Date.now()
+          });
         }
       });
       return;
@@ -61204,7 +61810,12 @@ function FastPdfLayout({
     }
     void inverseRange(draft.page, draft.rects).then((mapped) => {
       if (mapped !== null) {
-        setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() });
+        setTexSyncTarget({
+          file: mapped.file.path,
+          column: mapped.column,
+          line: mapped.source.line,
+          nonce: Date.now()
+        });
         setPending((previous) => previous !== null && previous.token === pendingToken ? { ...previous, source: mapped.source, sourceState: "mapped" } : previous);
       } else {
         setPending((previous) => previous !== null && previous.token === pendingToken ? { ...previous, source: null, sourceState: "unmapped" } : previous);
@@ -61400,6 +62011,13 @@ ${prompt2}` : prompt2);
     setTexProject(project);
     return project;
   };
+  const updateTexFileTree = (files, directories) => {
+    setTexProject((current) => current === null ? current : {
+      ...current,
+      files: Array.isArray(files) ? files : current.files,
+      directories: Array.isArray(directories) ? directories : current.directories ?? []
+    });
+  };
   const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO);
   const pages = pageWindow;
   const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }));
@@ -61414,6 +62032,7 @@ ${prompt2}` : prompt2);
       syncTarget: texSyncTarget,
       onForward: jumpToSourceLine,
       onSaveConfig: saveProjectSettings,
+      onFileTreeChange: updateTexFileTree,
       onCompiled: handleCompiledPdf,
       t: t2,
       style: {
@@ -62587,6 +63206,30 @@ var zh = {
   texCloseTab: "\u5173\u95ED {file} \u6807\u7B7E",
   texCloseTabHint: "\u5173\u95ED\u6807\u7B7E\uFF0C\u4E0D\u4F1A\u5220\u9664\u6E90\u7801\u6587\u4EF6",
   texFileOpenHint: "\u5355\u51FB\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u56FA\u5B9A\u5230\u6807\u7B7E\u680F",
+  texNewFile: "\u65B0\u5EFA\u6587\u4EF6",
+  texNewFolder: "\u65B0\u5EFA\u6587\u4EF6\u5939",
+  texFileActions: "\u6587\u4EF6\u64CD\u4F5C",
+  texRenameEntry: "\u91CD\u547D\u540D",
+  texDeleteEntry: "\u5220\u9664",
+  texFileLocation: "\u4F4D\u7F6E",
+  texFileLocationHint: "\u76F8\u5BF9\u9879\u76EE\u6839\u76EE\u5F55\uFF1B\u6839\u76EE\u5F55\u7528 .\uFF0C\u4F8B\u5982 sections \u6216 sections/sub",
+  texFileName: "\u6587\u4EF6\u540D",
+  texFolderName: "\u6587\u4EF6\u5939\u540D",
+  texFileNamePlaceholder: "\u4F8B\u5982 chapter.tex",
+  texFolderNamePlaceholder: "\u4F8B\u5982 figures",
+  texFileNameRequired: "\u8BF7\u8F93\u5165\u540D\u79F0\u3002",
+  texFileNameInvalid: "\u540D\u79F0\u4E0D\u80FD\u5305\u542B\u8DEF\u5F84\u5206\u9694\u7B26\uFF0C\u4E5F\u4E0D\u80FD\u4EE5\u70B9\u5F00\u5934\u6216\u7ED3\u5C3E\u3002",
+  texUnsupportedFileExtension: "\u4EC5\u652F\u6301 .tex\u3001.bib\u3001.sty\u3001.cls\u3001.bst\u3001.bbl \u6587\u4EF6\u3002",
+  texFileRootProtected: "\u4E3B\u6587\u6863\u53CA\u5176\u6240\u5728\u76EE\u5F55\u4E0D\u80FD\u5728\u8FD9\u91CC\u91CD\u547D\u540D\u6216\u5220\u9664\u3002",
+  texFileUnsaved: "\u8BF7\u5148\u4FDD\u5B58\u5F53\u524D\u6587\u4EF6\u7684\u4FEE\u6539\uFF0C\u518D\u8FDB\u884C\u6B64\u64CD\u4F5C\u3002",
+  texFileDeleteConfirm: "\u5C06\u201C{file}\u201D\u79FB\u5230\u9879\u76EE\u56DE\u6536\u76EE\u5F55\uFF1F",
+  texFileDeleteFolderConfirm: "\u5C06\u6587\u4EF6\u5939\u201C{folder}\u201D\u53CA\u5176\u4E2D\u7684\u5185\u5BB9\u79FB\u5230\u9879\u76EE\u56DE\u6536\u76EE\u5F55\uFF1F",
+  texFileDeleteHint: "\u5185\u5BB9\u4F1A\u79FB\u5230 .dsh-tex-edit/trash\uFF0C\u53EF\u5728\u78C1\u76D8\u4E2D\u627E\u56DE\u3002",
+  texFileCreated: "\u5DF2\u521B\u5EFA {file}",
+  texFolderCreated: "\u5DF2\u521B\u5EFA\u6587\u4EF6\u5939 {folder}",
+  texFileRenamed: "\u5DF2\u91CD\u547D\u540D\u4E3A {name}",
+  texFileDeleted: "\u5DF2\u79FB\u5230\u56DE\u6536\u76EE\u5F55\uFF1A{name}",
+  texFileOpFailed: "\u6587\u4EF6\u64CD\u4F5C\u5931\u8D25\uFF1A{message}",
   texPreviewTabHint: "\u4E34\u65F6\u9884\u89C8\uFF1B\u53CC\u51FB\u6807\u7B7E\u6216\u5F00\u59CB\u7F16\u8F91\u5373\u53EF\u56FA\u5B9A",
   texRailLabel: "\u6E90\u7801\u4FA7\u8FB9\u680F",
   texSearchTitle: "\u641C\u7D22\u4E0E\u66FF\u6362",
@@ -62614,9 +63257,12 @@ var zh = {
   texHelpSave: "\u4FDD\u5B58\u5F53\u524D\u6587\u4EF6",
   texHelpCompile: "\u7F16\u8BD1\u5E76\u5237\u65B0 PDF",
   texHelpSearch: "\u6253\u5F00\u641C\u7D22\u4E0E\u66FF\u6362\uFF0C\u53EF\u641C\u7D22\u6574\u4E2A\u9879\u76EE",
+  texHelpComment: "\u4E3A\u5F53\u524D\u884C\u6216\u9009\u4E2D\u7684\u884C\u6DFB\u52A0/\u79FB\u9664 % \u6CE8\u91CA",
+  texCommentToggle: "\u6CE8\u91CA",
+  texCommentToggleHint: "\u5207\u6362\u5F53\u524D\u884C\u6216\u9009\u4E2D\u884C\u7684 % \u6CE8\u91CA\uFF08Ctrl+Shift+/\uFF09",
   texHelpLocate: "\u6E90\u7801\u4E0E PDF \u53CC\u5411\u5B9A\u4F4D",
   texHelpVim: "Vim \u6A21\u5F0F\u4E0B\u4FDD\u5B58",
-  texHelpFileTree: "\u5728\u6587\u4EF6\u6811\u4E2D\u5355\u51FB\u6587\u4EF6\u53EF\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u5219\u56FA\u5B9A\u5230\u6807\u7B7E\u680F\uFF1B\u53CC\u51FB\u9884\u89C8\u6807\u7B7E\u6216\u5F00\u59CB\u7F16\u8F91\u4E5F\u4F1A\u56FA\u5B9A\u3002\u5173\u95ED\u6807\u7B7E\u4E0D\u4F1A\u5220\u9664\u6587\u4EF6\u3002",
+  texHelpFileTree: "\u5728\u6587\u4EF6\u6811\u4E2D\u5355\u51FB\u6587\u4EF6\u53EF\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u5219\u56FA\u5B9A\u5230\u6807\u7B7E\u680F\uFF1B\u53CC\u51FB\u9884\u89C8\u6807\u7B7E\u6216\u5F00\u59CB\u7F16\u8F91\u4E5F\u4F1A\u56FA\u5B9A\u3002\u5173\u95ED\u6807\u7B7E\u4E0D\u4F1A\u5220\u9664\u6587\u4EF6\u3002\u53F3\u952E\u70B9\u51FB\u6587\u4EF6\u6216\u6587\u4EF6\u5939\u53EF\u65B0\u5EFA\u3001\u91CD\u547D\u540D\u6216\u5220\u9664\uFF0C\u53F3\u952E\u70B9\u51FB\u7A7A\u767D\u5904\u53EF\u5728\u6839\u76EE\u5F55\u65B0\u5EFA\u3002",
   texEditorLabel: "{file} \u7684 LaTeX \u6E90\u7801",
   texLoading: "\u6B63\u5728\u8BFB\u53D6\u6E90\u7801\u2026",
   texOpening: "\u6B63\u5728\u6253\u5F00 {file}\u2026",
@@ -62845,6 +63491,30 @@ var en = {
   texCloseTab: "Close {file} tab",
   texCloseTabHint: "Close the tab without deleting the source file",
   texFileOpenHint: "Click to preview temporarily; double-click to keep the tab open",
+  texNewFile: "New file",
+  texNewFolder: "New folder",
+  texFileActions: "File actions",
+  texRenameEntry: "Rename",
+  texDeleteEntry: "Delete",
+  texFileLocation: "Location",
+  texFileLocationHint: "Relative to the project root; use . for the root, or sections or sections/sub",
+  texFileName: "File name",
+  texFolderName: "Folder name",
+  texFileNamePlaceholder: "For example, chapter.tex",
+  texFolderNamePlaceholder: "For example, figures",
+  texFileNameRequired: "Enter a name.",
+  texFileNameInvalid: "The name cannot contain path separators or start or end with a dot.",
+  texUnsupportedFileExtension: "Only .tex, .bib, .sty, .cls, .bst and .bbl files are supported.",
+  texFileRootProtected: "The main document and its parent folders cannot be renamed or deleted here.",
+  texFileUnsaved: "Save the current file before using this action.",
+  texFileDeleteConfirm: "Move \u201C{file}\u201D to the project recycle folder?",
+  texFileDeleteFolderConfirm: "Move the folder \u201C{folder}\u201D and its contents to the project recycle folder?",
+  texFileDeleteHint: "The contents move to .dsh-tex-edit/trash and can be recovered from disk.",
+  texFileCreated: "Created {file}",
+  texFolderCreated: "Created folder {folder}",
+  texFileRenamed: "Renamed to {name}",
+  texFileDeleted: "Moved to the recycle folder: {name}",
+  texFileOpFailed: "File operation failed: {message}",
   texPreviewTabHint: "Temporary preview; double-click the tab or start editing to keep it open",
   texRailLabel: "Source sidebar",
   texSearchTitle: "Search and replace",
@@ -62872,9 +63542,12 @@ var en = {
   texHelpSave: "Save the current file",
   texHelpCompile: "Compile and refresh the PDF",
   texHelpSearch: "Open search and replace, including whole-project search",
+  texHelpComment: "Add or remove % comments on the current or selected lines",
+  texCommentToggle: "Comment",
+  texCommentToggleHint: "Toggle % comments on the current or selected lines (Ctrl+Shift+/)",
   texHelpLocate: "Jump between source and PDF",
   texHelpVim: "Save in Vim mode",
-  texHelpFileTree: "Click a file in the tree to preview it temporarily, or double-click it to keep it as a tab. Double-click a preview tab or start editing to pin it. Closing a tab does not delete the file.",
+  texHelpFileTree: "Click a file in the tree to preview it temporarily, or double-click it to keep it as a tab. Double-click a preview tab or start editing to pin it. Closing a tab does not delete the file. Right-click a file or folder to create, rename or delete items; right-click empty space to create at the project root.",
   texEditorLabel: "LaTeX source for {file}",
   texLoading: "Loading source\u2026",
   texOpening: "Opening {file}\u2026",

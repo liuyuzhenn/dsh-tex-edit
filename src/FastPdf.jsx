@@ -955,6 +955,7 @@ function FastPdfLayout({
     } catch {}
     return {
       file: start.file,
+      column: start.column,
       source: { file: start.file.relative, line, endLine, ...(anchor ? { anchor, anchorState: 'ok' } : {}) },
     }
   }
@@ -977,7 +978,7 @@ function FastPdfLayout({
       const point = pointerInPage(originPage, event)
       void inversePoint(pageNumber, point.x, point.y).then((hit) => {
         if (hit !== null) {
-          setTexSyncTarget({ file: hit.file.path, line: hit.line, endLine: hit.line, nonce: Date.now() })
+          setTexSyncTarget({ file: hit.file.path, column: hit.column, line: hit.line, nonce: Date.now() })
         }
       })
       return
@@ -1029,7 +1030,10 @@ function FastPdfLayout({
       if (texProject === null) return
       void inverseRange(pageNumber, rects).then((mapped) => {
         if (mapped !== null) {
-          setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() })
+          setTexSyncTarget({
+            file: mapped.file.path, column: mapped.column, line: mapped.source.line,
+            nonce: Date.now(),
+          })
         }
       })
       return
@@ -1061,7 +1065,10 @@ function FastPdfLayout({
     }
     void inverseRange(draft.page, draft.rects).then((mapped) => {
       if (mapped !== null) {
-        setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() })
+        setTexSyncTarget({
+          file: mapped.file.path, column: mapped.column, line: mapped.source.line,
+          nonce: Date.now(),
+        })
         setPending(previous => previous !== null && previous.token === pendingToken
           ? { ...previous, source: mapped.source, sourceState: 'mapped' }
           : previous)
@@ -1269,6 +1276,14 @@ function FastPdfLayout({
     return project
   }
 
+  const updateTexFileTree = (files, directories) => {
+    setTexProject(current => current === null ? current : {
+      ...current,
+      files: Array.isArray(files) ? files : current.files,
+      directories: Array.isArray(directories) ? directories : (current.directories ?? []),
+    })
+  }
+
   const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO)
   const pages = pageWindow
   const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }))
@@ -1284,6 +1299,7 @@ function FastPdfLayout({
       syncTarget={texSyncTarget}
       onForward={jumpToSourceLine}
       onSaveConfig={saveProjectSettings}
+      onFileTreeChange={updateTexFileTree}
       onCompiled={handleCompiledPdf}
       t={t}
       style={{

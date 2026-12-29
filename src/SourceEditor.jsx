@@ -1,41 +1,14 @@
 import * as React from 'react'
-import { Compartment, EditorSelection, EditorState, StateEffect, StateField, Transaction } from '@codemirror/state'
+import { Compartment, EditorSelection, EditorState, Transaction } from '@codemirror/state'
 import {
-  Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter,
+  EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter,
   keymap, lineNumbers,
 } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, toggleComment as toggleCommentCommand } from '@codemirror/commands'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { stex } from '@codemirror/legacy-modes/mode/stex'
 import { tags as highlightTags } from '@lezer/highlight'
 import { Vim, vim } from '@replit/codemirror-vim'
-
-const setSyncHighlight = StateEffect.define()
-
-function buildHighlight(value, doc) {
-  if (!value || !Number.isInteger(value.line)) return Decoration.none
-  const start = Math.max(1, Math.min(doc.lines, value.line))
-  const end = Math.max(start, Math.min(doc.lines, value.endLine ?? start))
-  const ranges = []
-  for (let number = start; number <= end; number++) {
-    ranges.push(Decoration.line({ class: 'dsh-texedit-cm-sync' }).range(doc.line(number).from))
-  }
-  return Decoration.set(ranges, true)
-}
-
-// The sync range comes from the PDF inverse-sync flow. Line decorations keep
-// the gutter and text aligned while CodeMirror reflows at another font size.
-const syncHighlightField = StateField.define({
-  create: () => Decoration.none,
-  update(decorations, transaction) {
-    let next = decorations.map(transaction.changes)
-    for (const effect of transaction.effects) {
-      if (effect.is(setSyncHighlight)) next = buildHighlight(effect.value, transaction.state.doc)
-    }
-    return next
-  },
-  provide: field => EditorView.decorations.from(field),
-})
 
 const latexHighlight = HighlightStyle.define([
   { tag: highlightTags.tagName, color: 'var(--dsh-src-syntax-command)' },
@@ -49,7 +22,7 @@ const latexHighlight = HighlightStyle.define([
 ])
 
 const latexLanguage = StreamLanguage.define(stex)
-const codeStyleExtensions = [lineNumbers(), syntaxHighlighting(latexHighlight), latexLanguage]
+const codeStyleExtensions = [lineNumbers(), syntaxHighlighting(latexHighlight)]
 
 function insertSourceIndent(view) {
   const changes = view.state.changeByRange(range => ({
@@ -66,7 +39,7 @@ function insertSourceIndent(view) {
  * LaTeX syntax colors, line numbers and Vim keybindings without remounting.
  */
 export function SourceCodeEditor({
-  initialValue, initialLine, highlight, ariaLabel,
+  initialValue, initialLine, ariaLabel,
   vimEnabled, wrapLines, sourceStyle,
   onView, onChange, onCursor, onScroll, onAltClick, onSave,
 }) {
@@ -95,7 +68,9 @@ export function SourceCodeEditor({
         highlightActiveLine(),
         highlightActiveLineGutter(),
         EditorState.tabSize.of(2),
-        syncHighlightField,
+        // The LaTeX streaming mode also supplies the `%` comment metadata used
+        // by toggleComment. Keep it active in the plain-text appearance too.
+        latexLanguage,
         EditorView.contentAttributes.of({ 'aria-label': ariaLabel, spellcheck: 'false' }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -119,7 +94,11 @@ export function SourceCodeEditor({
             return true
           },
         }),
-        keymap.of([...defaultKeymap, ...historyKeymap, { key: 'Tab', run: insertSourceIndent }]),
+        keymap.of([
+          { key: 'Mod-/', run: toggleCommentCommand },
+          ...defaultKeymap, ...historyKeymap,
+          { key: 'Tab', run: insertSourceIndent },
+        ]),
       ],
     })
     Vim.defineEx('write', 'w', () => { callbacksRef.current.onSave?.() })
@@ -128,13 +107,22 @@ export function SourceCodeEditor({
       callbacksRef.current.onScroll?.(view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft)
     }
     view.scrollDOM.addEventListener('scroll', handleScroll, { passive: true })
+    const onCommentKeyDown = (event) => {
+      if (event.defaultPrevented || event.repeat || event.altKey || !(event.ctrlKey || event.metaKey)) return
+      if (event.code !== 'Slash' && event.code !== 'NumpadDivide' && event.key !== '/') return
+      if (!view.dom.contains(document.activeElement)) return
+      event.preventDefault()
+      event.stopPropagation()
+      toggleCommentCommand(view)
+    }
+    // Capture the shortcut before Vim or an in-page input handler can consume
+    // it. The command remains scoped to the editor while it owns focus.
+    window.addEventListener('keydown', onCommentKeyDown, true)
     const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1))
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: 'center' }) })
-    if (highlight) view.dispatch({ effects: setSyncHighlight.of(highlight) })
     callbacksRef.current.onView?.({
-      scrollToLine(line) {
-        const number = Math.max(1, Math.min(view.state.doc.lines, line))
-        view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(number).from, { y: 'center' }) })
+      toggleComment() {
+        return toggleCommentCommand(view)
       },
       scrollToTop() {
         view.scrollDOM.scrollTop = 0
@@ -187,17 +175,12 @@ export function SourceCodeEditor({
       viewRef.current = null
       callbacksRef.current.onView?.(null)
       view.scrollDOM.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('keydown', onCommentKeyDown, true)
       view.destroy()
     }
     // This component is remounted with key={doc.path} for each source file.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  React.useEffect(() => {
-    const view = viewRef.current
-    if (view === null) return
-    view.dispatch({ effects: setSyncHighlight.of(highlight ?? null) })
-  }, [highlight?.nonce])
 
   // The document is loaded asynchronously after this component mounts. Pull
   // that external value into CodeMirror without making it an undoable edit.

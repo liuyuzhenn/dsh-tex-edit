@@ -85,20 +85,58 @@ function cachedWorkbenchEntry(key) {
   return entry
 }
 
-function buildSourceTree(files) {
+function buildSourceTree(files, directories = []) {
   const root = { name: '', path: '', dirs: new Map(), files: [] }
-  for (const file of files) {
-    const parts = file.relative.split('/')
+  const ensureDirectory = (parts) => {
     let node = root
-    for (let index = 0; index < parts.length - 1; index++) {
+    for (let index = 0; index < parts.length; index++) {
       const name = parts[index]
-      const path = node.path === '' ? name : `${node.path}/${name}`
-      if (!node.dirs.has(name)) node.dirs.set(name, { name, path, dirs: new Map(), files: [] })
+      const directoryPath = node.path === '' ? name : `${node.path}/${name}`
+      if (!node.dirs.has(name)) {
+        node.dirs.set(name, { name, path: directoryPath, dirs: new Map(), files: [] })
+      }
       node = node.dirs.get(name)
     }
+    return node
+  }
+  for (const directory of directories) {
+    const parts = String(directory.relative ?? '').split('/').filter(Boolean)
+    if (parts.length > 0) ensureDirectory(parts)
+  }
+  for (const file of files) {
+    const parts = file.relative.split('/')
+    const node = ensureDirectory(parts.slice(0, -1))
     node.files.push(file)
   }
   return root
+}
+
+function projectEntryPath(projectDir, relative) {
+  const base = String(projectDir).replace(/[\\/]+$/, '')
+  if (!relative || relative === '.') return base
+  return `${base}/${String(relative).replace(/\\/g, '/')}`
+}
+
+function parentDirectoryOf(relative) {
+  const value = String(relative ?? '').replace(/\\/g, '/')
+  const slash = value.lastIndexOf('/')
+  return slash < 0 ? '.' : value.slice(0, slash)
+}
+
+function normalizeLocation(value) {
+  const raw = String(value ?? '').trim().replace(/\\/g, '/')
+  if (raw === '' || raw === '.') return '.'
+  return raw.replace(/^\.\/+/, '').replace(/\/+$/, '')
+}
+
+function remapRelativePath(relative, from, to, kind) {
+  const value = String(relative).replace(/\\/g, '/')
+  const oldPath = String(from).replace(/\\/g, '/')
+  const newPath = String(to).replace(/\\/g, '/')
+  if (kind === 'file') return value.toLowerCase() === oldPath.toLowerCase() ? newPath : value
+  if (value.toLowerCase() === oldPath.toLowerCase()) return newPath
+  if (value.toLowerCase().startsWith(`${oldPath.toLowerCase()}/`)) return `${newPath}${value.slice(oldPath.length)}`
+  return value
 }
 
 function findSourceMatches(text, query, caseSensitive) {
@@ -127,6 +165,7 @@ function CloseGlyph() {
 
 function SourceTreeBranch({
   node, depth, collapsed, onToggleDirectory, activePath, openPaths, onOpenFile, onPinFile, openHint,
+  onOpenContextMenu,
 }) {
   const directories = [...node.dirs.values()].sort((left, right) => left.name.localeCompare(right.name))
   return (
@@ -137,14 +176,18 @@ function SourceTreeBranch({
           <React.Fragment key={directory.path}>
             <button type="button" className="dsh-texedit-filetree-row" data-folder="true"
               aria-expanded={!closed} title={directory.path} style={{ paddingLeft: `${6 + depth * 12}px` }}
-              onClick={() => onToggleDirectory(directory.path)}>
+              onClick={() => onToggleDirectory(directory.path)}
+              onContextMenu={event => onOpenContextMenu(event, {
+                kind: 'directory', path: directory.path, relative: directory.path, name: directory.name,
+              })}>
               <span className="dsh-texedit-filetree-chevron" aria-hidden="true">{closed ? '▸' : '▾'}</span>
               <span className="dsh-texedit-filetree-name">{directory.name}</span>
             </button>
             {!closed && (
               <SourceTreeBranch node={directory} depth={depth + 1} collapsed={collapsed}
                 onToggleDirectory={onToggleDirectory} activePath={activePath} openPaths={openPaths}
-                onOpenFile={onOpenFile} onPinFile={onPinFile} openHint={openHint} />
+                onOpenFile={onOpenFile} onPinFile={onPinFile} openHint={openHint}
+                onOpenContextMenu={onOpenContextMenu} />
             )}
           </React.Fragment>
         )
@@ -157,7 +200,8 @@ function SourceTreeBranch({
             data-active={active ? 'true' : undefined} data-open={opened ? 'true' : undefined}
             title={openHint ? `${file.relative} — ${openHint}` : file.relative}
             style={{ paddingLeft: `${6 + depth * 12}px` }}
-            onClick={event => onOpenFile(file, event)} onDoubleClick={() => onPinFile?.(file)}>
+            onClick={event => onOpenFile(file, event)} onDoubleClick={() => onPinFile?.(file)}
+            onContextMenu={event => onOpenContextMenu(event, { kind: 'file', file })}>
             <span className="dsh-texedit-filetree-ext" data-ext={file.ext}>{file.ext || 'file'}</span>
             <span className="dsh-texedit-filetree-name">{file.name}</span>
           </button>
@@ -171,8 +215,10 @@ function SourceTreeBranch({
  * Editable LaTeX source pane. CodeMirror owns the source view, sync line
  * decorations, optional syntax colors/wrapping and optional Vim keybindings.
  */
-export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig, t, style }) {
-  const files = project.files
+export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig, onFileTreeChange, t, style }) {
+  const [localTree, setLocalTree] = useState(null)
+  const files = localTree?.files ?? project.files
+  const directories = localTree?.directories ?? project.directories ?? []
   const rootFile = files.find(file => pathKey(file.path) === pathKey(project.rootTex)) ?? files[0]
   const projectConfig = project.config ?? {
     version: 1, rootTex: rootFile?.relative ?? '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: true,
@@ -228,7 +274,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [activeFile, setActiveFile] = useState(initialView.active)
   const [status, setStatus] = useState({ kind: 'loading', text: t('texLoading') })
   const [compiling, setCompiling] = useState(false)
-  const [highlight, setHighlight] = useState(null)
   const [fontSize, setFontSize] = useState(loadSourceFontSize)
   const [sourceTheme, setSourceTheme] = useState(loadSourceTheme)
   const [sourceStyle, setSourceStyle] = useState(loadSourceStyle)
@@ -255,6 +300,8 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [lastSnapshot, setLastSnapshot] = useState(null)
   const [showConflictDiff, setShowConflictDiff] = useState(false)
   const [fileBusy, setFileBusy] = useState(false)
+  const [fileDialog, setFileDialog] = useState(null)
+  const [fileMenu, setFileMenu] = useState(null)
   const [cursor, setCursor] = useState(initialView.cursor)
   const lineHeight = sourceLineHeight(fontSize)
   const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId)
@@ -271,13 +318,21 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const treeActionRef = useRef(Promise.resolve())
   const settingsButtonRef = useRef(null)
   const settingsPanelRef = useRef(null)
+  const fileMenuRef = useRef(null)
   const loadSeq = useRef(0)
   const conflictRef = useRef(null)
   const restoringScrollRef = useRef(initialView.restore && initialView.scroll !== null)
   docRef.current = doc
   activeRef.current = activeFile
   conflictRef.current = fileConflict
-  const sourceTree = useMemo(() => buildSourceTree(files), [files])
+  const sourceTree = useMemo(() => buildSourceTree(files, directories), [files, directories])
+  const protectedFileKeys = useMemo(() => new Set(rootFile === undefined ? [] : [pathKey(rootFile.path)]), [rootFile?.path])
+  const protectedDirectoryPaths = useMemo(() => {
+    const parts = String(rootFile?.relative ?? '').split('/')
+    const protectedPaths = new Set()
+    for (let index = 1; index < parts.length; index++) protectedPaths.add(parts.slice(0, index).join('/'))
+    return protectedPaths
+  }, [rootFile?.relative])
   const sourceSearchMatches = useMemo(
     () => findSourceMatches(doc.content, searchQuery, searchCaseSensitive),
     [doc.content, searchQuery, searchCaseSensitive])
@@ -301,10 +356,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     cacheEditorView(path, { scroll: { top: Math.max(0, top), left: Math.max(0, left) } })
   }, [cacheEditorView])
 
-  const scrollToLine = useCallback((line) => {
-    cmApiRef.current?.scrollToLine(line)
-  }, [])
-
   const loadFile = useCallback(async (file, target, restore = null) => {
     const seq = ++loadSeq.current
     setStatus({ kind: 'loading', text: t('texOpening', { file: file.relative }) })
@@ -325,11 +376,12 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       setLastSnapshot(null)
       setStatus({ kind: 'idle', text: '' })
       if (target) {
-        setHighlight({ line: target.line, endLine: target.endLine, nonce: Date.now() })
-        setCursor({ line: target.line, column: 1 })
-        requestAnimationFrame(() => requestAnimationFrame(() => scrollToLine(target.line)))
+        const column = Number.isInteger(target.column) && target.column > 0 ? target.column : 1
+        setCursor({ line: target.line, column })
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          cmApiRef.current?.restorePosition?.(target.line, column, null)
+        }))
       } else if (restore !== null) {
-        setHighlight(null)
         setCursor(restore.cursor)
         requestAnimationFrame(() => requestAnimationFrame(() => {
           cmApiRef.current?.restorePosition?.(
@@ -340,7 +392,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           requestAnimationFrame(() => { restoringScrollRef.current = false })
         }))
       } else {
-        setHighlight(null)
         setCursor({ line: 1, column: 1 })
         cmApiRef.current?.scrollToTop()
         restoringScrollRef.current = false
@@ -352,7 +403,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       if (seq === loadSeq.current) setStatus({ kind: 'error', text: t('texLoadFailed', { message: String(error?.message ?? error) }) })
       return false
     }
-  }, [cacheEditorView, scrollToLine, t])
+  }, [cacheEditorView, t])
 
   const saveCurrent = useCallback(async () => {
     const snapshot = docRef.current
@@ -428,15 +479,17 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           const saved = await saveCurrent()
           if (!saved || cancelled) return
         }
-        await loadFile(targetFile, { line: syncTarget.line, endLine: syncTarget.endLine ?? syncTarget.line })
+        await loadFile(targetFile, { line: syncTarget.line, column: syncTarget.column })
       } else {
-        setHighlight({ line: syncTarget.line, endLine: syncTarget.endLine ?? syncTarget.line, nonce: syncTarget.nonce })
-        setCursor({ line: syncTarget.line, column: 1 })
-        requestAnimationFrame(() => requestAnimationFrame(() => scrollToLine(syncTarget.line)))
+        const column = Number.isInteger(syncTarget.column) && syncTarget.column > 0 ? syncTarget.column : 1
+        setCursor({ line: syncTarget.line, column })
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          cmApiRef.current?.restorePosition?.(syncTarget.line, column, null)
+        }))
       }
     })()
     return () => { cancelled = true }
-  }, [syncTarget, files, loadFile, saveCurrent, scrollToLine])
+  }, [syncTarget, files, loadFile, saveCurrent])
 
   const switchFile = async (file) => {
     if (pathKey(file.path) === pathKey(docRef.current.path)) return true
@@ -502,6 +555,248 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const pinSourceFile = async (file) => {
     pinPreviewTab(file)
     await switchFile(file)
+  }
+
+  const applyFileTree = (result) => {
+    const nextFiles = Array.isArray(result.files) ? result.files : files
+    const nextDirectories = Array.isArray(result.directories) ? result.directories : directories
+    setLocalTree({ files: nextFiles, directories: nextDirectories })
+    try { onFileTreeChange?.(nextFiles, nextDirectories) } catch {}
+    return { files: nextFiles, directories: nextDirectories }
+  }
+
+  const expandTreePath = (relative) => {
+    const parts = String(relative ?? '').split('/').filter(Boolean)
+    setCollapsedDirs(previous => {
+      const next = new Set(previous)
+      let current = ''
+      for (const part of parts) {
+        current = current === '' ? part : `${current}/${part}`
+        next.delete(current)
+      }
+      return next
+    })
+  }
+
+  const entryProtected = (entry) => entry.kind === 'file'
+    ? protectedFileKeys.has(pathKey(entry.file.path))
+    : protectedDirectoryPaths.has(entry.relative)
+
+  const activeFileInsideEntry = (entry) => {
+    const current = docRef.current
+    if (current.path === '' || current.content === current.saved) return false
+    const relative = String(current.relative ?? '').replace(/\\/g, '/').toLowerCase()
+    const target = String(entry.kind === 'file' ? entry.file.relative : entry.relative).replace(/\\/g, '/').toLowerCase()
+    if (entry.kind === 'file') return relative === target
+    return relative === target || relative.startsWith(`${target}/`)
+  }
+
+  const openNewFileDialog = (location = parentDirectoryOf(activeFile?.relative ?? '')) => {
+    setFileDialog({
+      kind: 'new-file',
+      location,
+      name: '',
+      error: '',
+    })
+  }
+
+  const openNewFolderDialog = (location = parentDirectoryOf(activeFile?.relative ?? '')) => {
+    setFileDialog({
+      kind: 'new-folder',
+      location,
+      name: '',
+      error: '',
+    })
+  }
+
+  const openRenameDialog = (entry) => {
+    if (entryProtected(entry)) {
+      setStatus({ kind: 'error', text: t('texFileRootProtected') })
+      return
+    }
+    setFileDialog({
+      kind: 'rename',
+      entry,
+      name: entry.kind === 'file' ? entry.file.name : entry.relative.split('/').at(-1),
+      error: '',
+    })
+  }
+
+  const openDeleteDialog = (entry) => {
+    if (entryProtected(entry)) {
+      setStatus({ kind: 'error', text: t('texFileRootProtected') })
+      return
+    }
+    setFileDialog({ kind: 'delete', entry, error: '' })
+  }
+
+  const openTreeContextMenu = (event, entry) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const rect = event.currentTarget.getBoundingClientRect()
+    const keyboard = event.clientX === 0 && event.clientY === 0
+    event.currentTarget.focus()
+    setFileMenu({
+      x: keyboard ? rect.left + 18 : event.clientX,
+      y: keyboard ? rect.bottom : event.clientY,
+      entry,
+    })
+  }
+
+  const dialogName = (dialog) => {
+    const folder = dialog.kind === 'new-folder'
+      || (dialog.kind === 'rename' && dialog.entry?.kind === 'directory')
+    let name = String(dialog.name ?? '').trim()
+    if (name.length === 0) throw new Error(t('texFileNameRequired'))
+    if (/[\\/]/.test(name) || name === '.' || name === '..'
+      || name.startsWith('.') || name.endsWith('.') || name.endsWith(' ')) {
+      throw new Error(t('texFileNameInvalid'))
+    }
+    if (!folder) {
+      if (!/\.[^./\\]+$/.test(name)) {
+        const original = dialog.entry?.file?.name ?? ''
+        const extension = original.includes('.') ? original.slice(original.lastIndexOf('.')) : '.tex'
+        name += extension
+      }
+      if (!/\.(tex|bib|sty|cls|bst|bbl)$/i.test(name)) throw new Error(t('texUnsupportedFileExtension'))
+    }
+    return name
+  }
+
+  const submitFileDialog = async (event) => {
+    event?.preventDefault()
+    if (fileDialog === null || fileBusy || compiling || projectSaving) return
+    setFileBusy(true)
+    setFileDialog(current => current === null ? current : { ...current, error: '' })
+    let clearDialog = false
+    try {
+      if (fileDialog.kind === 'new-file' || fileDialog.kind === 'new-folder') {
+        const name = dialogName(fileDialog)
+        const location = normalizeLocation(fileDialog.location)
+        if (fileDialog.kind === 'new-file' && docRef.current.content !== docRef.current.saved) {
+          const saved = await saveCurrent()
+          if (!saved) throw new Error(t('texFileUnsaved'))
+        }
+        const result = await bridgePost('/file-create', {
+          projectDir: project.projectDir,
+          parent: location,
+          name,
+          kind: fileDialog.kind === 'new-file' ? 'file' : 'directory',
+        })
+        applyFileTree(result)
+        expandTreePath(result.entry.relative)
+        clearDialog = true
+        if (fileDialog.kind === 'new-file') {
+          const opened = await loadFile(result.entry, null)
+          if (opened) setStatus({ kind: 'ok', text: t('texFileCreated', { file: result.entry.relative }) })
+        } else {
+          setStatus({ kind: 'ok', text: t('texFolderCreated', { folder: result.entry.relative }) })
+        }
+      } else if (fileDialog.kind === 'rename') {
+        const entry = fileDialog.entry
+        if (entryProtected(entry)) throw new Error(t('texFileRootProtected'))
+        if (activeFileInsideEntry(entry)) throw new Error(t('texFileUnsaved'))
+        const name = dialogName(fileDialog)
+        const result = await bridgePost('/file-rename', {
+          projectDir: project.projectDir,
+          path: entry.kind === 'file' ? entry.file.path : projectEntryPath(project.projectDir, entry.relative),
+          name,
+        })
+        applyFileTree(result)
+        const oldRelative = entry.kind === 'file' ? entry.file.relative : entry.relative
+        const newRelative = result.entry.relative
+        const oldFiles = openFiles
+        setOpenFiles(previous => previous.map(file => {
+          const nextRelative = remapRelativePath(file.relative, oldRelative, newRelative, entry.kind)
+          if (nextRelative === file.relative) return file
+          const next = result.files.find(item => pathKey(item.relative) === pathKey(nextRelative))
+          return next === undefined ? file : { ...next, ...(file.preview === true ? { preview: true } : {}) }
+        }))
+        const cached = cachedWorkbenchEntry(stateKey)
+        for (const file of oldFiles) {
+          const nextRelative = remapRelativePath(file.relative, oldRelative, newRelative, entry.kind)
+          if (nextRelative === file.relative) continue
+          const next = result.files.find(item => pathKey(item.relative) === pathKey(nextRelative))
+          if (next === undefined) continue
+          const oldKey = pathKey(file.path)
+          const nextKey = pathKey(next.path)
+          if (cached.views[oldKey] !== undefined && cached.views[nextKey] === undefined) {
+            cached.views[nextKey] = cached.views[oldKey]
+            delete cached.views[oldKey]
+          }
+        }
+        const currentActive = activeRef.current
+        if (currentActive !== null) {
+          const nextRelative = remapRelativePath(currentActive.relative, oldRelative, newRelative, entry.kind)
+          if (nextRelative !== currentActive.relative) {
+            const next = result.files.find(item => pathKey(item.relative) === pathKey(nextRelative))
+            if (next !== undefined) {
+              const previousPath = currentActive.path
+              setActiveFile(next)
+              activeRef.current = next
+              setDoc(current => {
+                if (pathKey(current.path) !== pathKey(previousPath)) return current
+                const updated = { ...current, path: next.path, relative: next.relative }
+                docRef.current = updated
+                return updated
+              })
+            }
+          }
+        }
+        if (entry.kind === 'directory') {
+          setCollapsedDirs(previous => new Set([...previous].map(path => remapRelativePath(path, oldRelative, newRelative, 'directory'))))
+        }
+        clearDialog = true
+        setStatus({ kind: 'ok', text: t('texFileRenamed', { name: result.entry.name }) })
+      } else if (fileDialog.kind === 'delete') {
+        const entry = fileDialog.entry
+        if (entryProtected(entry)) throw new Error(t('texFileRootProtected'))
+        if (activeFileInsideEntry(entry)) throw new Error(t('texFileUnsaved'))
+        const target = entry.kind === 'file' ? entry.file.relative : entry.relative
+        const targetLower = target.replace(/\\/g, '/').toLowerCase()
+        const within = file => {
+          const relative = String(file.relative).replace(/\\/g, '/').toLowerCase()
+          return entry.kind === 'file' ? relative === targetLower : relative === targetLower || relative.startsWith(`${targetLower}/`)
+        }
+        const oldFiles = openFiles
+        const oldIndex = oldFiles.findIndex(file => pathKey(file.path) === pathKey(docRef.current.path))
+        const activeRemoved = oldFiles.some(file => within(file) && pathKey(file.path) === pathKey(docRef.current.path))
+        const result = await bridgePost('/file-delete', {
+          projectDir: project.projectDir,
+          path: entry.kind === 'file' ? entry.file.path : projectEntryPath(project.projectDir, entry.relative),
+        })
+        applyFileTree(result)
+        if (entry.kind === 'directory') {
+          setCollapsedDirs(previous => new Set([...previous].filter(path => {
+            const lower = path.toLowerCase()
+            return lower !== targetLower && !lower.startsWith(`${targetLower}/`)
+          })))
+        }
+        const cached = cachedWorkbenchEntry(stateKey)
+        let remaining = oldFiles.filter(file => !within(file))
+        if (remaining.length === 0) {
+          const fallback = result.files.find(file => pathKey(file.path) === pathKey(project.rootTex)) ?? result.files[0]
+          if (fallback !== undefined) remaining = [fallback]
+        }
+        if (remaining.length === 1 && remaining[0].preview === true) {
+          remaining = [{ ...remaining[0], preview: false }]
+        }
+        for (const file of oldFiles) if (within(file)) delete cached.views[pathKey(file.path)]
+        setOpenFiles(remaining)
+        if (activeRemoved) {
+          const next = remaining[Math.min(Math.max(oldIndex, 0), remaining.length - 1)]
+          if (next !== undefined) await loadFile(next, null)
+        }
+        clearDialog = true
+        setStatus({ kind: 'ok', text: t('texFileDeleted', { name: target }) })
+      }
+    } catch (error) {
+      const message = String(error?.message ?? error)
+      setFileDialog(current => current === null ? current : { ...current, error: message })
+    } finally {
+      if (clearDialog) setFileDialog(null)
+      setFileBusy(false)
+    }
   }
 
   const cancelTreeFileClick = () => {
@@ -710,6 +1005,10 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   }, [projectConfig.outputDir])
 
   useEffect(() => {
+    setLocalTree(null)
+  }, [project.files, project.directories])
+
+  useEffect(() => {
     if (doc.path === '') return undefined
     let stopped = false
     let checking = false
@@ -889,6 +1188,42 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   }, [settingsOpen])
 
   useEffect(() => {
+    if (fileMenu === null) return undefined
+    const menu = fileMenuRef.current
+    const closeOnPointer = (event) => {
+      if (menu?.contains(event.target)) return
+      setFileMenu(null)
+    }
+    const close = () => setFileMenu(null)
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setFileMenu(null)
+    }
+    window.addEventListener('pointerdown', closeOnPointer, true)
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('blur', close)
+    window.addEventListener('resize', close)
+    window.addEventListener('scroll', close, true)
+    const frame = requestAnimationFrame(() => {
+      menu?.querySelector('button:not(:disabled)')?.focus()
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointerdown', closeOnPointer, true)
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close, true)
+    }
+  }, [fileMenu])
+
+  useEffect(() => {
+    if (leftTool !== 'files') setFileMenu(null)
+  }, [leftTool])
+
+  useEffect(() => {
     const onKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
@@ -1059,6 +1394,26 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const sidePanelTitle = leftTool === 'files'
     ? t('texFileTree')
     : leftTool === 'search' ? t('texSearchTitle') : leftTool === 'help' ? t('texHelpTitle') : ''
+  const fileDialogTitle = fileDialog === null
+    ? ''
+    : fileDialog.kind === 'new-file' ? t('texNewFile')
+      : fileDialog.kind === 'new-folder' ? t('texNewFolder')
+        : fileDialog.kind === 'rename' ? t('texRenameEntry') : t('texDeleteEntry')
+  const fileDialogEntryRelative = fileDialog?.entry?.kind === 'file'
+    ? fileDialog.entry.file.relative
+    : fileDialog?.entry?.relative ?? ''
+  const fileMenuEntry = fileMenu?.entry ?? null
+  const fileMenuDirectory = fileMenuEntry === null
+    ? '.'
+    : fileMenuEntry.kind === 'directory'
+      ? fileMenuEntry.relative
+      : parentDirectoryOf(fileMenuEntry.file.relative)
+  const fileMenuProtected = fileMenuEntry === null ? false : entryProtected(fileMenuEntry)
+  const fileMenuPosition = fileMenu === null ? null : {
+    left: Math.max(8, Math.min(fileMenu.x, window.innerWidth - 200)),
+    top: Math.max(8, Math.min(fileMenu.y, window.innerHeight - (fileMenuEntry === null ? 96 : 188))),
+  }
+  const fileActionsDisabled = fileBusy || compiling || projectSaving
   const searchBusy = searchScope === 'project' && projectSearch.loading
   const searchCount = searchBusy
     ? t('texSearching')
@@ -1302,12 +1657,16 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                   onClick={() => setLeftTool(null)}><CloseGlyph /></button>
               )}
             </div>
-            <div className="dsh-texedit-side-scroll">
+            <div className="dsh-texedit-side-scroll"
+              onContextMenu={leftTool === 'files'
+                ? event => openTreeContextMenu(event, null)
+                : undefined}>
               {leftTool === 'files' && (
                 <SourceTreeBranch node={sourceTree} depth={0} collapsed={collapsedDirs}
                   onToggleDirectory={toggleDirectory} activePath={pathKey(activeFile?.path ?? '')}
                   openPaths={openFileKeys} onOpenFile={handleTreeFileClick}
-                  onPinFile={handleTreeFileDoubleClick} openHint={t('texFileOpenHint')} />
+                  onPinFile={handleTreeFileDoubleClick} openHint={t('texFileOpenHint')}
+                  onOpenContextMenu={openTreeContextMenu} />
               )}
               {leftTool === 'search' && (
                 <div className="dsh-texedit-search-panel">
@@ -1384,9 +1743,10 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                   <p>{t('texHelpIntro')}</p>
                   <ul className="dsh-texedit-help-list">
                     <li><kbd>Ctrl+S</kbd><span>{t('texHelpSave')}</span></li>
-                    <li><kbd>Ctrl+Shift+S</kbd><span>{t('texHelpCompile')}</span></li>
-                    <li><kbd>Ctrl+F</kbd><span>{t('texHelpSearch')}</span></li>
-                    <li><kbd>{t('texAltCap')}</kbd><span>{t('texHelpLocate')}</span></li>
+<li><kbd>Ctrl+Shift+S</kbd><span>{t('texHelpCompile')}</span></li>
+<li><kbd>Ctrl+F</kbd><span>{t('texHelpSearch')}</span></li>
+<li><kbd>Ctrl+Shift+/</kbd><span>{t('texHelpComment')}</span></li>
+<li><kbd>{t('texAltCap')}</kbd><span>{t('texHelpLocate')}</span></li>
                     <li><kbd>:w</kbd><span>{t('texHelpVim')}</span></li>
                   </ul>
                   <p className="dsh-texedit-help-note">{t('texHelpFileTree')}</p>
@@ -1470,7 +1830,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       <div className="dsh-texedit-code-main">
         <SourceCodeEditor key={doc.path} initialValue={doc.content} initialLine={cursor.line}
           vimEnabled={vimEnabled} wrapLines={wrapLines} sourceStyle={sourceStyle}
-          highlight={highlight} ariaLabel={t('texEditorLabel', { file: doc.relative })}
+          ariaLabel={t('texEditorLabel', { file: doc.relative })}
           onView={api => { cmApiRef.current = api }}
           onChange={value => setDoc(current => current.content === value ? current : { ...current, content: value })}
           onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
@@ -1493,6 +1853,12 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               </>
             )}
           </span>
+          <button type="button" className="dsh-texedit-status-action"
+            title={t('texCommentToggleHint')}
+            onMouseDown={event => event.preventDefault()}
+            onClick={() => { cmApiRef.current?.toggleComment?.() }}>
+            {t('texCommentToggle')}
+          </button>
           {lastSnapshot !== null && fileConflict === null && (
             <button type="button" className="dsh-texedit-status-action" disabled={fileBusy}
               title={t('texUndoExternalHint')} onClick={() => void restoreLastSnapshot()}>
@@ -1505,6 +1871,101 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       </div>
         </div>
       </div>
+      {fileMenu !== null && fileMenuPosition !== null && (
+        <div ref={fileMenuRef} className="dsh-texedit-file-context-menu" role="menu"
+          aria-label={t('texFileActions')} style={{ left: fileMenuPosition.left, top: fileMenuPosition.top }}
+          onContextMenu={event => event.preventDefault()}>
+          <button type="button" role="menuitem" disabled={fileActionsDisabled}
+            onClick={() => {
+              setFileMenu(null)
+              openNewFileDialog(fileMenuDirectory)
+            }}>{t('texNewFile')}</button>
+          <button type="button" role="menuitem" disabled={fileActionsDisabled}
+            onClick={() => {
+              setFileMenu(null)
+              openNewFolderDialog(fileMenuDirectory)
+            }}>{t('texNewFolder')}</button>
+          {fileMenuEntry !== null && (
+            <>
+              <div className="dsh-texedit-file-context-separator" role="separator" />
+              <button type="button" role="menuitem" disabled={fileActionsDisabled || fileMenuProtected}
+                title={fileMenuProtected ? t('texFileRootProtected') : undefined}
+                onClick={() => {
+                  const entry = fileMenuEntry
+                  setFileMenu(null)
+                  openRenameDialog(entry)
+                }}>{t('texRenameEntry')}</button>
+              <button type="button" role="menuitem" disabled={fileActionsDisabled || fileMenuProtected}
+                title={fileMenuProtected ? t('texFileRootProtected') : undefined}
+                onClick={() => {
+                  const entry = fileMenuEntry
+                  setFileMenu(null)
+                  openDeleteDialog(entry)
+                }}>{t('texDeleteEntry')}</button>
+            </>
+          )}
+        </div>
+      )}
+      {fileDialog !== null && (
+        <div className="dsh-texedit-file-dialog-backdrop" role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !fileBusy) setFileDialog(null)
+          }}>
+          <form className="dsh-texedit-file-dialog" role="dialog" aria-modal="true"
+            aria-label={fileDialogTitle}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !fileBusy) setFileDialog(null)
+            }}
+            onSubmit={submitFileDialog}>
+            <h2 className="dsh-texedit-file-dialog-title">{fileDialogTitle}</h2>
+            {(fileDialog.kind === 'new-file' || fileDialog.kind === 'new-folder') && (
+              <>
+                <label className="dsh-texedit-file-dialog-field">
+                  <span>{t('texFileLocation')}</span>
+                  <input className="dsh-texedit-side-input" value={fileDialog.location}
+                    title={t('texFileLocationHint')} spellCheck={false}
+                    onChange={event => setFileDialog(current => current === null
+                      ? current : { ...current, location: event.target.value, error: '' })} />
+                </label>
+                <p className="dsh-texedit-file-dialog-hint">{t('texFileLocationHint')}</p>
+                <label className="dsh-texedit-file-dialog-field">
+                  <span>{fileDialog.kind === 'new-file' ? t('texFileName') : t('texFolderName')}</span>
+                  <input className="dsh-texedit-side-input" value={fileDialog.name} autoFocus spellCheck={false}
+                    placeholder={fileDialog.kind === 'new-file' ? t('texFileNamePlaceholder') : t('texFolderNamePlaceholder')}
+                    onChange={event => setFileDialog(current => current === null
+                      ? current : { ...current, name: event.target.value, error: '' })} />
+                </label>
+              </>
+            )}
+            {fileDialog.kind === 'rename' && (
+              <>
+                <p className="dsh-texedit-file-dialog-path">{fileDialogEntryRelative}</p>
+                <label className="dsh-texedit-file-dialog-field">
+                  <span>{fileDialog.entry.kind === 'file' ? t('texFileName') : t('texFolderName')}</span>
+                  <input className="dsh-texedit-side-input" value={fileDialog.name} autoFocus spellCheck={false}
+                    onChange={event => setFileDialog(current => current === null
+                      ? current : { ...current, name: event.target.value, error: '' })} />
+                </label>
+              </>
+            )}
+            {fileDialog.kind === 'delete' && (
+              <>
+                <p>{t(fileDialog.entry.kind === 'directory' ? 'texFileDeleteFolderConfirm' : 'texFileDeleteConfirm', {
+                  file: fileDialogEntryRelative, folder: fileDialogEntryRelative,
+                })}</p>
+                <p className="dsh-texedit-file-dialog-hint">{t('texFileDeleteHint')}</p>
+              </>
+            )}
+            {fileDialog.error && <p className="dsh-texedit-file-dialog-error" role="alert">{fileDialog.error}</p>}
+            <div className="dsh-texedit-file-dialog-actions">
+              <button type="button" className="dsh-texedit-btn" disabled={fileBusy}
+                autoFocus={fileDialog.kind === 'delete'} onClick={() => setFileDialog(null)}>{t('cancel')}</button>
+              <button type="submit" className={`dsh-texedit-btn ${fileDialog.kind === 'delete' ? 'dsh-texedit-btn-danger' : 'dsh-texedit-btn-primary'}`}
+                disabled={fileBusy}>{fileDialogTitle}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   )
 }

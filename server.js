@@ -20,6 +20,7 @@ import { readReview } from './src/reviewStore.js'
 
 const ALLOWED_ROOTS = new Set()
 const SOURCE_RE = /\.(tex|bib|sty|cls|bst|bbl)$/i
+const RESERVED_SOURCE_DIRS = new Set(['node_modules', 'build', 'out', 'dist'])
 const PROJECT_CONFIG_FILE = '.dsh-tex-edit.json'
 const COMPILERS = new Set(['auto', 'xelatex', 'lualatex', 'pdflatex'])
 const DEFAULT_PROJECT_CONFIG = Object.freeze({
@@ -108,7 +109,7 @@ async function listSources(rootDir) {
       if (entry.name.startsWith('.')) continue
       const full = path.join(dir, entry.name)
       if (entry.isDirectory()) {
-        if (/^(node_modules|build|out|dist)$/i.test(entry.name)) continue
+        if (RESERVED_SOURCE_DIRS.has(entry.name.toLowerCase())) continue
         await walk(full, depth + 1)
       } else if (entry.isFile() && SOURCE_RE.test(entry.name)) {
         result.push({
@@ -122,6 +123,29 @@ async function listSources(rootDir) {
   }
   await walk(rootDir, 0)
   result.sort((a, b) => (a.relative === 'main.tex' ? -1 : b.relative === 'main.tex' ? 1 : a.relative.localeCompare(b.relative)))
+  return result
+}
+
+async function listDirectories(rootDir) {
+  const result = []
+  async function walk(dir, depth) {
+    if (depth > 4 || result.length > 500) return
+    let entries
+    try { entries = await fs.readdir(dir, { withFileTypes: true }) } catch { return }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')
+        || RESERVED_SOURCE_DIRS.has(entry.name.toLowerCase())) continue
+      const full = path.join(dir, entry.name)
+      result.push({
+        path: full,
+        relative: posixRelative(rootDir, full),
+        name: entry.name,
+      })
+      await walk(full, depth + 1)
+    }
+  }
+  await walk(rootDir, 0)
+  result.sort((a, b) => a.relative.localeCompare(b.relative))
   return result
 }
 
@@ -159,6 +183,121 @@ function withinDirectory(root, target) {
 
 function posixRelative(root, target) {
   return path.relative(root, target).split(path.sep).join('/') || '.'
+}
+
+function requireTrackedProject(value) {
+  const projectDir = absolute(value, 'projectDir')
+  if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+  return projectDir
+}
+
+function validateEntryName(name) {
+  if (typeof name !== 'string') throw new Error('Missing file or folder name')
+  const value = name.trim()
+  if (value.length === 0) throw new Error('The file or folder name cannot be empty')
+  if (value !== name) throw new Error('The file or folder name cannot start or end with spaces')
+  if (value === '.' || value === '..' || value.startsWith('.')) throw new Error('The file or folder name cannot start with a dot')
+  if (value.length > 180) throw new Error('The file or folder name is too long')
+  if (/[<>:"/\\|?*\u0000-\u001f]/.test(value)) throw new Error('The file or folder name contains unsupported characters')
+  if (/[. ]$/.test(value)) throw new Error('The file or folder name cannot end with a dot or space')
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(value)) throw new Error('That file or folder name is reserved by Windows')
+  return value
+}
+
+async function projectRealPath(projectDir) {
+  return await fs.realpath(projectDir)
+}
+
+async function resolveSourceParent(projectDir, value) {
+  if (value !== undefined && typeof value !== 'string') throw new Error('Invalid folder')
+  const raw = (value ?? '.').trim().replace(/\\/g, '/')
+  if (raw === '' || raw === '.') {
+    const realProject = await projectRealPath(projectDir)
+    return { path: projectDir, relative: '.', real: realProject }
+  }
+  if (path.isAbsolute(raw) || /^[a-z]:/i.test(raw)) throw new Error('Folder must be relative to the project')
+  const segments = raw.split('/').filter(Boolean)
+  for (const segment of segments) {
+    if (segment === '.' || segment === '..' || segment.startsWith('.')) throw new Error('Invalid folder')
+    if (RESERVED_SOURCE_DIRS.has(segment.toLowerCase())) throw new Error('That folder is reserved by the build')
+  }
+  const parent = path.resolve(projectDir, ...segments)
+  if (!withinDirectory(projectDir, parent) || samePath(parent, projectDir)) throw new Error('Folder is outside this project')
+  let stat
+  try { stat = await fs.lstat(parent) } catch { throw new Error('The target folder does not exist') }
+  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('The target folder is not a regular directory')
+  const [realProject, realParent] = await Promise.all([projectRealPath(projectDir), fs.realpath(parent)])
+  if (!withinDirectory(realProject, realParent)) throw new Error('Folder is outside this project')
+  return { path: parent, relative: posixRelative(projectDir, parent), real: realParent }
+}
+
+async function resolveExistingEntry(projectDir, value) {
+  const source = absolute(value)
+  if (!withinDirectory(projectDir, source) || samePath(source, projectDir)) throw new Error('The item is outside this project')
+  const relative = posixRelative(projectDir, source)
+  if (relative.split('/').some(part => part.startsWith('.') || RESERVED_SOURCE_DIRS.has(part.toLowerCase()))) {
+    throw new Error('Hidden files and build folders cannot be changed from the file tree')
+  }
+  let stat
+  try { stat = await fs.lstat(source) } catch { throw new Error('The file or folder no longer exists') }
+  if (stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory())) throw new Error('Only regular files and folders can be changed')
+  if (stat.isFile() && !SOURCE_RE.test(source)) throw new Error('That file type is not supported by the source editor')
+  const [realProject, realSource] = await Promise.all([projectRealPath(projectDir), fs.realpath(source)])
+  if (!withinDirectory(realProject, realSource)) throw new Error('The item is outside this project')
+  return { path: source, stat, relative, name: path.basename(source) }
+}
+
+async function protectedRoot(projectDir) {
+  const settings = await loadProjectSettings(projectDir, null)
+  return settings?.rootTex ?? null
+}
+
+function containsProtectedRoot(root, target) {
+  return root !== null && (samePath(root, target) || isUnder(target, root))
+}
+
+function projectTree(projectDir) {
+  return Promise.all([listSources(projectDir), listDirectories(projectDir)])
+    .then(([files, directories]) => ({ files, directories }))
+}
+
+function sourceEntry(projectDir, full) {
+  return {
+    path: full,
+    relative: posixRelative(projectDir, full),
+    name: path.basename(full),
+    ext: path.extname(full).slice(1).toLowerCase(),
+  }
+}
+
+async function renameRegularEntry(source, target) {
+  const resolvedSource = path.resolve(source)
+  const resolvedTarget = path.resolve(target)
+  if (resolvedSource === resolvedTarget) return
+  const caseOnly = (process.platform === 'win32' || process.platform === 'darwin')
+    && resolvedSource.toLowerCase() === resolvedTarget.toLowerCase()
+  if (caseOnly) {
+    const temporary = path.join(path.dirname(resolvedSource), `.rename-${randomBytes(6).toString('hex')}`)
+    await fs.rename(resolvedSource, temporary)
+    try {
+      await fs.rename(temporary, resolvedTarget)
+    } catch (error) {
+      try { await fs.rename(temporary, resolvedSource) } catch {}
+      throw error
+    }
+    return
+  }
+  if (await exists(resolvedTarget)) throw new Error('A file or folder with that name already exists')
+  await fs.rename(resolvedSource, resolvedTarget)
+}
+
+async function moveEntryToTrash(projectDir, source) {
+  const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+  const run = path.join(projectDir, '.dsh-tex-edit', 'trash', `${stamp}-${randomBytes(4).toString('hex')}`)
+  const destination = path.join(run, path.relative(projectDir, source))
+  await fs.mkdir(path.dirname(destination), { recursive: true })
+  await fs.rename(source, destination)
+  return posixRelative(projectDir, destination)
 }
 
 async function loadProjectSettings(projectDir, fallbackRoot) {
@@ -412,6 +551,10 @@ async function inspectTexProject(pdfPath) {
   }
   let synctexMtimeMs = null
   try { synctexMtimeMs = (await fs.stat(inversePdfPath.replace(/\.pdf$/i, '.synctex.gz'))).mtimeMs } catch {}
+  const [files, directories] = await Promise.all([
+    listSources(projectDir),
+    listDirectories(projectDir),
+  ])
 
   return {
     ok: true,
@@ -424,7 +567,8 @@ async function inspectTexProject(pdfPath) {
     syncSource,
     synctexPath: inversePdfPath.replace(/\.pdf$/i, '.synctex.gz'),
     synctexMtimeMs,
-    files: await listSources(projectDir),
+    files,
+    directories,
     config,
     configPath: settings.configFile,
     configExists: settings.configExists,
@@ -656,6 +800,72 @@ async function handle(req, res, state) {
       const project = await inspectTexProject(pdfPath)
       if (project === null) throw new Error('Project sources are no longer available')
       reply(200, project)
+      return
+    }
+    if (req.url === '/file-create' && req.method === 'POST') {
+      const projectDir = requireTrackedProject(body.projectDir)
+      const parent = await resolveSourceParent(projectDir, body.parent)
+      const name = validateEntryName(body.name)
+      const kind = body.kind
+      if (kind !== 'file' && kind !== 'directory') throw new Error('Unsupported file operation kind')
+      const target = path.join(parent.path, name)
+      if (!withinDirectory(projectDir, target)) throw new Error('Target is outside this project')
+      if (kind === 'directory') {
+        if (RESERVED_SOURCE_DIRS.has(name.toLowerCase())) throw new Error('That folder is reserved by the build')
+        if (await exists(target)) throw new Error('A file or folder with that name already exists')
+        try {
+          await fs.mkdir(target)
+        } catch (error) {
+          if (error?.code === 'EEXIST') throw new Error('A file or folder with that name already exists')
+          throw error
+        }
+        const tree = await projectTree(projectDir)
+        reply(200, { ok: true, ...tree, entry: { path: target, relative: posixRelative(projectDir, target), name } })
+        return
+      }
+      if (!SOURCE_RE.test(target)) {
+        throw new Error('Supported source extensions are .tex, .bib, .sty, .cls, .bst and .bbl')
+      }
+      try {
+        await fs.writeFile(target, '', { encoding: 'utf8', flag: 'wx' })
+      } catch (error) {
+        if (error?.code === 'EEXIST') throw new Error('A file or folder with that name already exists')
+        throw error
+      }
+      const tree = await projectTree(projectDir)
+      reply(200, { ok: true, ...tree, entry: sourceEntry(projectDir, target) })
+      return
+    }
+    if (req.url === '/file-rename' && req.method === 'POST') {
+      const projectDir = requireTrackedProject(body.projectDir)
+      const entry = await resolveExistingEntry(projectDir, body.path)
+      const name = validateEntryName(body.name)
+      const target = path.join(path.dirname(entry.path), name)
+      if (!withinDirectory(projectDir, target)) throw new Error('Target is outside this project')
+      const root = await protectedRoot(projectDir)
+      if (containsProtectedRoot(root, entry.path)) throw new Error('The main document and its parent folders cannot be renamed here')
+      if (entry.stat.isDirectory() && RESERVED_SOURCE_DIRS.has(name.toLowerCase())) {
+        throw new Error('That folder name is reserved by the build')
+      }
+      if (entry.stat.isFile() && !SOURCE_RE.test(target)) {
+        throw new Error('Supported source extensions are .tex, .bib, .sty, .cls, .bst and .bbl')
+      }
+      await renameRegularEntry(entry.path, target)
+      const tree = await projectTree(projectDir)
+      const renamed = entry.stat.isFile()
+        ? sourceEntry(projectDir, target)
+        : { path: target, relative: posixRelative(projectDir, target), name }
+      reply(200, { ok: true, ...tree, entry: renamed })
+      return
+    }
+    if (req.url === '/file-delete' && req.method === 'POST') {
+      const projectDir = requireTrackedProject(body.projectDir)
+      const entry = await resolveExistingEntry(projectDir, body.path)
+      const root = await protectedRoot(projectDir)
+      if (containsProtectedRoot(root, entry.path)) throw new Error('The main document and its parent folders cannot be deleted here')
+      const trash = await moveEntryToTrash(projectDir, entry.path)
+      const tree = await projectTree(projectDir)
+      reply(200, { ok: true, ...tree, trash })
       return
     }
     if (req.url === '/annotations' && req.method === 'POST') {
