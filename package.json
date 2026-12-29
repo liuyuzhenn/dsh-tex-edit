@@ -20,9 +20,6 @@
   "bugs": {
     "url": "https://github.com/liuyuzhenn/dsh-tex-edit/issues"
   },
-  "engines": {
-    "dsh": "^0.4.0-rc.1"
-  },
   "scripts": {
     "build": "node build.mjs",
     "prepack": "npm run build"
