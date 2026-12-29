@@ -70454,8 +70454,8 @@ function makeLayout(sizes, viewportWidth, zoomPreference) {
   let y = PAGE_INSET;
   for (let index = 0; index < total; index++) {
     offsets[index] = y;
-    heights[index] = sizes[index].height * zoom;
-    widths[index] = sizes[index].width * zoom;
+    heights[index] = Math.floor(sizes[index].height * zoom);
+    widths[index] = Math.floor(sizes[index].width * zoom);
     y += heights[index] + PAGE_GAP;
   }
   return {

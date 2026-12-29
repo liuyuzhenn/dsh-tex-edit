@@ -185,8 +185,12 @@ function makeLayout(sizes, viewportWidth, zoomPreference) {
   let y = PAGE_INSET
   for (let index = 0; index < total; index++) {
     offsets[index] = y
-    heights[index] = sizes[index].height * zoom
-    widths[index] = sizes[index].width * zoom
+    // PDF.js sizes page elements with CSS round(down, scale * pageSize, var(--scale-round-x/y)),
+    // which is 1px here. Mirror that rounding so page heights used by the annotation
+    // overlay match the real DOM page heights; otherwise the fractional loss accumulates
+    // over pages and every annotation on later pages drifts downward.
+    heights[index] = Math.floor(sizes[index].height * zoom)
+    widths[index] = Math.floor(sizes[index].width * zoom)
     y += heights[index] + PAGE_GAP
   }
   return {
