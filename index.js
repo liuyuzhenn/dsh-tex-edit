@@ -1,5 +1,8 @@
 /** Host half: a loopback-only TeX project bridge. Presentation lives in the Client module. */
 import { startPdfEditBridge } from './server.js'
+import { annotationTool, compileTool } from './src/hostTools.js'
+
+export const inject = ['tools']
 
 function bridgeOrigins(ctx) {
   const origins = new Set()
@@ -23,6 +26,8 @@ function bridgeOrigins(ctx) {
 export function apply(ctx) {
   let disposed = false
   let server = null
+  ctx.effect(() => ctx.tools.register(annotationTool))
+  ctx.effect(() => ctx.tools.register(compileTool))
   void startPdfEditBridge({ allowedOrigins: bridgeOrigins(ctx) }).then((started) => {
     if (disposed) {
       started.close()

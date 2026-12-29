@@ -6,13 +6,30 @@
 import { createServer } from 'node:http'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { spawn } from 'node:child_process'
+import { TextDecoder } from 'node:util'
 import fs from 'node:fs/promises'
 import fsSync from 'node:fs'
 import path from 'node:path'
 import { BRIDGE_PORTS } from './src/bridgeConstants.js'
+import {
+  acceptPendingReviews, decideProjectReview, readProjectAnnotations, reanchorProjectAnnotations, rememberAnnotationProject,
+  writeProjectAnnotations,
+} from './src/annotationStore.js'
+import { restoreFileSnapshot, saveFileSnapshot } from './src/fileSnapshots.js'
+import { readReview } from './src/reviewStore.js'
 
 const ALLOWED_ROOTS = new Set()
 const SOURCE_RE = /\.(tex|bib|sty|cls|bst|bbl)$/i
+const PROJECT_CONFIG_FILE = '.dsh-tex-edit.json'
+const COMPILERS = new Set(['auto', 'xelatex', 'lualatex', 'pdflatex'])
+const DEFAULT_PROJECT_CONFIG = Object.freeze({
+  version: 1, rootTex: '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: false,
+})
+// The Windows SyncTeX CLI writes its report in the console ANSI codepage.
+// On this Chinese Windows installation that is GBK even though the .synctex
+// data and DSH paths are Unicode. Decode it explicitly so CJK source paths
+// can be matched to the project's files.
+const SYNCTEX_ENCODING = process.platform === 'win32' ? 'gbk' : 'utf-8'
 
 function json(res, status, value, allowedOrigin = null) {
   const body = JSON.stringify(value)
@@ -130,28 +147,276 @@ async function findRootTex(pdfPath) {
   return null
 }
 
-function locateExecutable(name) {
-  const extensions = process.platform === 'win32' ? ['.exe', '.cmd', ''] : ['']
-  const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)
-  dirs.push('C:\\texlive\\2023\\bin\\windows', 'C:\\texlive\\2024\\bin\\windows', 'C:\\texlive\\2025\\bin\\windows')
-  for (const dir of dirs) {
-    for (const ext of extensions) {
-      const candidate = path.join(dir, name + ext)
-      if (fsSync.existsSync(candidate)) return candidate
-    }
-  }
-  throw new Error(`Cannot find ${name}. Ensure TeX Live is on PATH.`)
+function samePath(left, right) {
+  const a = path.resolve(left)
+  const b = path.resolve(right)
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
-function run(exe, args, cwd, timeoutMs, onProgress) {
+function withinDirectory(root, target) {
+  const relative = path.relative(root, target)
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
+}
+
+function posixRelative(root, target) {
+  return path.relative(root, target).split(path.sep).join('/') || '.'
+}
+
+async function loadProjectSettings(projectDir, fallbackRoot) {
+  const configFile = path.join(projectDir, PROJECT_CONFIG_FILE)
+  let raw = null
+  let configExists = false
+  let configError = null
+  try {
+    raw = JSON.parse(await fs.readFile(configFile, 'utf8'))
+    configExists = true
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+      raw = null
+      configError = 'invalid'
+    }
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      configExists = true
+      configError = 'unreadable'
+    }
+  }
+
+  let rootTex = null
+  if (typeof raw?.rootTex === 'string' && raw.rootTex.trim().length > 0 && !path.isAbsolute(raw.rootTex)) {
+    const candidate = path.resolve(projectDir, raw.rootTex)
+    try {
+      if (withinDirectory(projectDir, candidate) && candidate !== projectDir
+        && /\.tex$/i.test(candidate) && fsSync.statSync(candidate).isFile()) rootTex = candidate
+    } catch {}
+  }
+  if (rootTex === null && fallbackRoot !== null && withinDirectory(projectDir, fallbackRoot)) rootTex = path.resolve(fallbackRoot)
+  if (rootTex === null) return null
+
+  let outputDir = '.'
+  if (typeof raw?.outputDir === 'string' && raw.outputDir.trim().length > 0 && !path.isAbsolute(raw.outputDir.trim())) {
+    const candidate = path.resolve(projectDir, raw.outputDir.trim())
+    if (withinDirectory(projectDir, candidate)) outputDir = posixRelative(projectDir, candidate)
+  }
+  const compiler = typeof raw?.compiler === 'string' && COMPILERS.has(raw.compiler) ? raw.compiler : DEFAULT_PROJECT_CONFIG.compiler
+  const texVersion = typeof raw?.texVersion === 'string' && raw.texVersion.trim().length > 0 && raw.texVersion.trim().length <= 160
+    ? raw.texVersion.trim() : DEFAULT_PROJECT_CONFIG.texVersion
+
+  return {
+    configFile,
+    configExists,
+    configError,
+    rootTex,
+    config: {
+      version: 1,
+      rootTex: posixRelative(projectDir, rootTex),
+      compiler,
+      texVersion,
+      outputDir,
+      haltOnError: raw?.haltOnError !== false,
+      reviewChanges: raw?.reviewChanges === true,
+    },
+  }
+}
+
+function executableExtensions() {
+  return process.platform === 'win32' ? ['.exe', '.cmd', ''] : ['']
+}
+
+function executableIn(directory, name) {
+  for (const ext of executableExtensions()) {
+    const candidate = path.join(directory, name + ext)
+    try { if (fsSync.statSync(candidate).isFile()) return candidate } catch {}
+  }
+  return null
+}
+
+function discoverTexInstallations() {
+  const directories = []
+  const seen = new Set()
+  const add = (directory) => {
+    if (typeof directory !== 'string' || directory.length === 0) return
+    const resolved = path.resolve(directory)
+    const key = process.platform === 'win32' ? resolved.toLowerCase() : resolved
+    if (seen.has(key)) return
+    seen.add(key)
+    directories.push(resolved)
+  }
+  for (const directory of (process.env.PATH ?? '').split(path.delimiter).filter(Boolean)) add(directory)
+  if (process.platform === 'win32') {
+    try {
+      const texlive = 'C:\\texlive'
+      for (const entry of fsSync.readdirSync(texlive, { withFileTypes: true })) {
+        if (entry.isDirectory()) add(path.join(texlive, entry.name, 'bin', 'windows'))
+      }
+    } catch {}
+  }
+
+  const installations = []
+  for (const directory of directories) {
+    if (executableIn(directory, 'latexmk') === null || executableIn(directory, 'synctex') === null) continue
+    const match = /[\\/]texlive[\\/]([^\\/]+)[\\/]bin(?:[\\/]|$)/i.exec(directory)
+    let id
+    let label
+    if (match !== null) {
+      id = `texlive-${match[1].toLowerCase()}`
+      label = `TeX Live ${match[1]}`
+    } else {
+      id = process.platform === 'win32' ? directory.toLowerCase() : directory
+      label = path.basename(directory)
+    }
+    installations.push({ id, label, path: directory })
+  }
+  return installations
+}
+
+function resolveTexInstallation(requested) {
+  const installations = discoverTexInstallations()
+  let active = requested !== 'auto' ? installations.find(item => item.id === requested) ?? null : installations[0] ?? null
+  let fallbackFrom = null
+  if (requested !== 'auto' && active === null) {
+    fallbackFrom = requested
+    active = installations[0] ?? null
+  }
+  return { installations, active, fallbackFrom }
+}
+
+function texExecutable(active, name) {
+  if (active === null) {
+    throw new Error('No TeX Live installation was detected. Ensure latexmk, a TeX engine and synctex are available.')
+  }
+  const executable = executableIn(active.path, name)
+  if (executable === null) throw new Error(`Cannot find ${name} in ${active.path}.`)
+  return executable
+}
+
+function environmentWithTex(active) {
+  const environment = { ...process.env }
+  const pathKey = Object.keys(environment).find(key => key.toLowerCase() === 'path') ?? 'PATH'
+  environment[pathKey] = `${active.path}${path.delimiter}${environment[pathKey] ?? ''}`
+  return environment
+}
+
+function activeCompilerFor(rootTex, configured) {
+  if (configured !== 'auto') return configured
+  try {
+    const text = fsSync.readFileSync(rootTex, 'utf8')
+    const magic = /^[ \t]*%+[ \t]*!TEX[ \t]+(?:TS-)?program[ \t]*=[ \t]*(xelatex|lualatex|pdflatex)\b/im.exec(text)
+    if (magic !== null) return magic[1].toLowerCase()
+  } catch {}
+  return 'xelatex'
+}
+
+async function inspectTexProject(pdfPath) {
+  const discoveredRoot = await findRootTex(pdfPath)
+  let projectDir = discoveredRoot === null ? null : path.dirname(discoveredRoot)
+  if (projectDir === null) {
+    for (const candidate of [path.dirname(pdfPath), path.dirname(path.dirname(pdfPath))]) {
+      try {
+        if (fsSync.statSync(path.join(candidate, PROJECT_CONFIG_FILE)).isFile()) {
+          projectDir = candidate
+          break
+        }
+      } catch {}
+    }
+  }
+  if (projectDir === null) return null
+  const settings = await loadProjectSettings(projectDir, discoveredRoot)
+  if (settings === null) return null
+  ALLOWED_ROOTS.add(projectDir)
+  rememberAnnotationProject(projectDir, pdfPath, settings.rootTex)
+
+  const tex = resolveTexInstallation(settings.config.texVersion)
+  const config = { ...settings.config, texVersion: tex.fallbackFrom === null && tex.active !== null ? settings.config.texVersion : 'auto' }
+  const compiler = activeCompilerFor(settings.rootTex, config.compiler)
+  const buildDir = path.resolve(projectDir, config.outputDir)
+  const outputStem = path.basename(settings.rootTex).replace(/\.tex$/i, '')
+  const expectedPdf = path.join(buildDir, `${outputStem}.pdf`)
+  const expectedSynctex = path.join(buildDir, `${outputStem}.synctex.gz`)
+  const actualSynctex = pdfPath.replace(/\.pdf$/i, '.synctex.gz')
+  let inversePdfPath = expectedPdf
+  let syncSource = 'missing'
+  if (await exists(actualSynctex)) {
+    inversePdfPath = pdfPath
+    syncSource = 'opened'
+  } else if (await exists(expectedSynctex)) {
+    syncSource = 'configured'
+  } else {
+    const legacyPdf = path.join(path.dirname(settings.rootTex), `${outputStem}.pdf`)
+    const legacySynctex = legacyPdf.replace(/\.pdf$/i, '.synctex.gz')
+    if (await exists(legacySynctex)) {
+      inversePdfPath = legacyPdf
+      syncSource = 'root'
+    }
+  }
+  let synctexMtimeMs = null
+  try { synctexMtimeMs = (await fs.stat(inversePdfPath.replace(/\.pdf$/i, '.synctex.gz'))).mtimeMs } catch {}
+
+  return {
+    ok: true,
+    projectDir,
+    pdfPath,
+    rootTex: settings.rootTex,
+    expectedPdf,
+    expectedSynctexPath: expectedSynctex,
+    inversePdfPath,
+    syncSource,
+    synctexPath: inversePdfPath.replace(/\.pdf$/i, '.synctex.gz'),
+    synctexMtimeMs,
+    files: await listSources(projectDir),
+    config,
+    configPath: settings.configFile,
+    configExists: settings.configExists,
+    configError: settings.configError,
+    autoRootTex: discoveredRoot,
+    compiler,
+    texInstallations: tex.installations,
+    activeTex: tex.active,
+    texFallbackFrom: tex.fallbackFrom,
+  }
+}
+
+function validateProjectConfig(value, projectDir) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid project settings')
+  if (typeof value.rootTex !== 'string' || value.rootTex.trim().length === 0 || path.isAbsolute(value.rootTex)) {
+    throw new Error('Main document must be a relative .tex path inside the project')
+  }
+  const rootTex = path.resolve(projectDir, value.rootTex.trim())
+  let rootIsFile = false
+  try { rootIsFile = fsSync.statSync(rootTex).isFile() } catch {}
+  if (!withinDirectory(projectDir, rootTex) || rootTex === projectDir || !/\.tex$/i.test(rootTex) || !rootIsFile) {
+    throw new Error('Main document must be an existing .tex file inside the project')
+  }
+  if (typeof value.compiler !== 'string' || !COMPILERS.has(value.compiler)) throw new Error('Unsupported compiler')
+  if (typeof value.texVersion !== 'string' || value.texVersion.trim().length === 0 || value.texVersion.length > 160) throw new Error('Invalid TeX version')
+  if (typeof value.outputDir !== 'string' || path.isAbsolute(value.outputDir.trim())) throw new Error('Output directory must be relative to the project')
+  const buildDir = path.resolve(projectDir, value.outputDir.trim() || '.')
+  if (!withinDirectory(projectDir, buildDir)) throw new Error('Output directory must stay inside the project')
+  let existing = null
+  try { existing = fsSync.statSync(buildDir) } catch {}
+  if (existing !== null && !existing.isDirectory()) throw new Error('Output path is not a directory')
+  if (existing === null) fsSync.mkdirSync(buildDir, { recursive: true })
+  return {
+    version: 1,
+    rootTex: posixRelative(projectDir, rootTex),
+    compiler: value.compiler,
+    texVersion: value.texVersion.trim(),
+    outputDir: posixRelative(projectDir, buildDir),
+    haltOnError: value.haltOnError !== false,
+    reviewChanges: value.reviewChanges === true,
+  }
+}
+
+function run(exe, args, cwd, timeoutMs, onProgress, encoding = 'utf-8', environment = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(exe, args, { cwd, windowsHide: true, env: process.env })
+    const child = spawn(exe, args, { cwd, windowsHide: true, env: environment })
     const output = []
+    const decoder = new TextDecoder(encoding)
     let size = 0
     let finished = false
     const append = (chunk) => {
       if (size > 120000) return
-      const text = chunk.toString('utf8')
+      const text = decoder.decode(chunk, { stream: true })
+      if (text.length === 0) return
       size += text.length
       output.push(text)
       onProgress?.()
@@ -174,6 +439,8 @@ function run(exe, args, cwd, timeoutMs, onProgress) {
       if (finished) return
       finished = true
       clearTimeout(timer)
+      const tail = decoder.decode()
+      if (tail.length > 0) output.push(tail)
       resolve({ code, output: output.join('').slice(-30000) })
     })
   })
@@ -217,6 +484,36 @@ function parseInverse(output) {
   return results.filter(item => Number.isInteger(item.line) && item.line > 0 && typeof item.input === 'string')
 }
 
+/** Shared compile operation for both the toolbar button and the restricted AI tool. */
+export async function compileTexProject(projectDir, rootTex) {
+  projectDir = path.resolve(projectDir)
+  rootTex = path.resolve(rootTex)
+  if (!/\.tex$/i.test(rootTex) || !allowedRead(rootTex)) throw new Error('rootTex is outside the inspected project')
+  if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+  const settings = await loadProjectSettings(projectDir, rootTex)
+  if (settings === null || !samePath(settings.rootTex, rootTex)) throw new Error('Project root changed; reopen the project settings')
+  const dir = path.dirname(rootTex)
+  const tex = resolveTexInstallation(settings.config.texVersion)
+  const active = tex.active
+  const compiler = activeCompilerFor(rootTex, settings.config.compiler)
+  const latexmk = texExecutable(active, 'latexmk')
+  texExecutable(active, compiler)
+  const buildDir = path.resolve(projectDir, settings.config.outputDir)
+  fsSync.mkdirSync(buildDir, { recursive: true })
+  const args = [`-${compiler}`, '-synctex=1', '-interaction=nonstopmode', '-file-line-error']
+  if (settings.config.haltOnError) args.push('-halt-on-error')
+  if (!samePath(buildDir, dir)) args.push(`-outdir=${buildDir}`)
+  args.push(path.basename(rootTex))
+  const result = await run(latexmk, args, dir, 180000, undefined, 'utf-8', environmentWithTex(active))
+  const expectedPdf = path.join(buildDir, `${path.basename(rootTex).replace(/\.tex$/i, '')}.pdf`)
+  let pdfMtimeMs = null
+  try { pdfMtimeMs = (await fs.stat(expectedPdf)).mtimeMs } catch {}
+  return {
+    ok: result.code === 0, exitCode: result.code, output: result.output,
+    pdfPath: expectedPdf, pdfMtimeMs, compiler, texVersion: active?.id ?? null,
+  }
+}
+
 async function handle(req, res, state) {
   const requestOrigin = req.headers.origin
   const allowedOrigin = isAllowedOrigin(requestOrigin, state.allowedOrigins) ? requestOrigin : null
@@ -237,7 +534,7 @@ async function handle(req, res, state) {
       return
     }
     if (req.url === '/health' && req.method === 'GET') {
-      reply(200, { ok: true, service: 'dsh-tex-edit-bridge', version: 3 })
+      reply(200, { ok: true, service: 'dsh-tex-edit-bridge', version: 7 })
       return
     }
     // A browser may read the per-launch token only from the DSH origin.
@@ -258,27 +555,57 @@ async function handle(req, res, state) {
     if (req.url === '/project' && req.method === 'POST') {
       const pdfPath = absolute(body.pdfPath, 'pdfPath')
       if (!/\.pdf$/i.test(pdfPath)) throw new Error('Expected a .pdf path')
-      const rootTex = await findRootTex(pdfPath)
-      if (rootTex === null) {
+      const project = await inspectTexProject(pdfPath)
+      if (project === null) {
         reply(200, { ok: true, tex: null })
         return
       }
-      const projectDir = path.dirname(rootTex)
-      ALLOWED_ROOTS.add(projectDir)
-      const files = await listSources(projectDir)
-      const expectedPdf = path.join(projectDir, path.basename(rootTex).replace(/\.tex$/i, '.pdf'))
-      const synctexPath = expectedPdf.replace(/\.pdf$/i, '.synctex.gz')
-      let synctexMtimeMs = null
-      try { synctexMtimeMs = (await fs.stat(synctexPath)).mtimeMs } catch {}
-      reply(200, {
-        ok: true,
-        projectDir,
-        rootTex,
-        expectedPdf,
-        synctexPath,
-        synctexMtimeMs,
-        files,
-      })
+      reply(200, project)
+      return
+    }
+    if (req.url === '/project-config' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      const pdfPath = absolute(body.pdfPath, 'pdfPath')
+      if (!/\.pdf$/i.test(pdfPath) || !withinDirectory(projectDir, pdfPath)) throw new Error('pdfPath is outside this project')
+      const config = validateProjectConfig(body.config, projectDir)
+      await fs.writeFile(path.join(projectDir, PROJECT_CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`, 'utf8')
+      if (!config.reviewChanges) await acceptPendingReviews(projectDir)
+      const project = await inspectTexProject(pdfPath)
+      if (project === null) throw new Error('Project sources are no longer available')
+      reply(200, project)
+      return
+    }
+    if (req.url === '/annotations' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      reply(200, { ok: true, ...(await readProjectAnnotations(projectDir)) })
+      return
+    }
+    if (req.url === '/annotations-save' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      if (!Array.isArray(body.annotations)) throw new Error('annotations must be an array')
+      reply(200, { ok: true, ...(await writeProjectAnnotations(projectDir, body.annotations)) })
+      return
+    }
+    if (req.url === '/annotations-reanchor' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      if (!Array.isArray(body.annotations)) throw new Error('annotations must be an array')
+      reply(200, { ok: true, ...(await reanchorProjectAnnotations(projectDir, body.annotations)) })
+      return
+    }
+    if (req.url === '/review-get' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      reply(200, { ok: true, review: await readReview(projectDir, body.id) })
+      return
+    }
+    if (req.url === '/review-decide' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      reply(200, { ok: true, ...(await decideProjectReview(projectDir, body.id, body.decision, body.note)) })
       return
     }
     if (req.url === '/read' && req.method === 'POST') {
@@ -289,13 +616,44 @@ async function handle(req, res, state) {
       reply(200, { ok: true, path: target, content: text, mtimeMs: stat.mtimeMs, size: stat.size })
       return
     }
+    if (req.url === '/file-state' && req.method === 'POST') {
+      const target = absolute(body.path, 'path')
+      if (!allowedRead(target)) throw new Error('Only project source files opened by /project can be inspected')
+      const stat = await fs.stat(target)
+      reply(200, { ok: true, path: target, mtimeMs: stat.mtimeMs, size: stat.size })
+      return
+    }
     if (req.url === '/save' && req.method === 'POST') {
       const target = absolute(body.path)
       if (!allowedWrite(target)) throw new Error('Only project source files opened by /project can be written')
       if (typeof body.content !== 'string') throw new Error('Missing content')
+      let diskContent = null
+      try { diskContent = await fs.readFile(target, 'utf8') } catch {}
+      if (body.force !== true && typeof body.expectedContent === 'string' && diskContent !== null
+        && diskContent !== body.expectedContent) {
+        const stat = await fs.stat(target)
+        reply(409, {
+          ok: false, conflict: true, error: 'File changed on disk',
+          path: target, mtimeMs: stat.mtimeMs, content: diskContent,
+        })
+        return
+      }
       await fs.writeFile(target, body.content, 'utf8')
       const stat = await fs.stat(target)
       reply(200, { ok: true, path: target, mtimeMs: stat.mtimeMs, size: stat.size })
+      return
+    }
+    if (req.url === '/snapshot-save' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      const snapshot = await saveFileSnapshot(projectDir, absolute(body.path, 'path'), body.content, body.reason, body.annotationId)
+      reply(200, { ok: true, snapshot })
+      return
+    }
+    if (req.url === '/snapshot-restore' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      reply(200, { ok: true, ...(await restoreFileSnapshot(projectDir, body.id)) })
       return
     }
     if (req.url === '/pdf' && req.method === 'POST') {
@@ -320,16 +678,9 @@ async function handle(req, res, state) {
     if (req.url === '/compile' && req.method === 'POST') {
       const rootTex = absolute(body.rootTex, 'rootTex')
       if (!/\.tex$/i.test(rootTex) || !allowedRead(rootTex)) throw new Error('rootTex is outside an inspected project')
-      const dir = path.dirname(rootTex)
-      const latexmk = locateExecutable('latexmk')
-      const result = await run(latexmk, [
-        '-xelatex', '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-halt-on-error',
-        path.basename(rootTex),
-      ], dir, 180000)
-      const expectedPdf = rootTex.replace(/\.tex$/i, '.pdf')
-      let pdfMtimeMs = null
-      try { pdfMtimeMs = (await fs.stat(expectedPdf)).mtimeMs } catch {}
-      reply(200, { ok: result.code === 0, exitCode: result.code, output: result.output, pdfPath: expectedPdf, pdfMtimeMs })
+      const projectDir = absolute(body.projectDir ?? path.dirname(rootTex), 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      reply(200, { ok: true, ...(await compileTexProject(projectDir, rootTex)) })
       return
     }
     if (req.url === '/forward' && req.method === 'POST') {
@@ -338,10 +689,11 @@ async function handle(req, res, state) {
       const file = absolute(body.file, 'file')
       const line = Math.max(1, Math.floor(Number(body.line) || 1))
       const column = Math.max(0, Math.floor(Number(body.column) || 0))
-      const synctex = locateExecutable('synctex')
-      const dir = path.dirname(rootTex)
-      const pdf = rootTex.replace(/\.tex$/i, '.pdf')
-      const result = await run(synctex, ['view', '-i', `${line}:${column}:${file}`, '-o', pdf], dir, 15000)
+      const pdf = body.pdfPath ? absolute(body.pdfPath, 'pdfPath') : rootTex.replace(/\.tex$/i, '.pdf')
+      if (![...ALLOWED_ROOTS].some(root => isUnder(root, pdf)) || !/\.pdf$/i.test(pdf)) throw new Error('pdfPath is outside an inspected project')
+      const tex = resolveTexInstallation(typeof body.texVersion === 'string' ? body.texVersion : 'auto')
+      const synctex = texExecutable(tex.active, 'synctex')
+      const result = await run(synctex, ['view', '-i', `${line}:${column}:${file}`, '-o', pdf], path.dirname(pdf), 15000, undefined, SYNCTEX_ENCODING)
       reply(200, { ok: result.code === 0, boxes: parseForward(result.output), output: result.code === 0 ? undefined : result.output })
       return
     }
@@ -354,8 +706,9 @@ async function handle(req, res, state) {
       const x = Number(body.x)
       const y = Number(body.y)
       if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('Invalid PDF point')
-      const synctex = locateExecutable('synctex')
-      const result = await run(synctex, ['edit', '-o', `${page}:${x.toFixed(3)}:${y.toFixed(3)}:${pdf}`], path.dirname(pdf), 15000)
+      const tex = resolveTexInstallation(typeof body.texVersion === 'string' ? body.texVersion : 'auto')
+      const synctex = texExecutable(tex.active, 'synctex')
+      const result = await run(synctex, ['edit', '-o', `${page}:${x.toFixed(3)}:${y.toFixed(3)}:${pdf}`], path.dirname(pdf), 15000, undefined, SYNCTEX_ENCODING)
       reply(200, { ok: result.code === 0, hits: parseInverse(result.output), output: result.code === 0 ? undefined : result.output })
       return
     }

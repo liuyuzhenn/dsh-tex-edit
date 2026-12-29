@@ -11,21 +11,54 @@ import {
 } from './engine.js'
 import {
   buildAgentPrompt,
-  buildReviewReport,
   copyPlainText,
   createAnnotationId,
   loadAnnotations,
+  normalizeAnnotationList,
   saveAnnotations,
   sortAnnotationList,
   storageKeyFor,
 } from './annotations.js'
 import { bridgePost, fetchCompiledPdf } from './texBridge.js'
 import { TexWorkbench } from './TexWorkbench.jsx'
+import { makeSourceAnchor } from './sourceAnchors.js'
+import { ReviewBox } from './ReviewBox.jsx'
 
 const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 const PAGE_GAP = 12
 const PAGE_INSET = 12
 const HORIZONTAL_INSET = 24
+const PANEL_MARGIN = 8
+const PANEL_POSITION_KEY = 'dsh-tex-edit:annotation-panel-position:v1'
+const PANEL_SIZE_KEY = 'dsh-tex-edit:annotation-panel-size:v1'
+const PANEL_MIN_WIDTH = 240
+const PANEL_MIN_HEIGHT = 180
+
+function panelRatio(value) {
+  const number = Number(value)
+  return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : 0
+}
+
+function loadPanelPosition() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PANEL_POSITION_KEY) ?? 'null')
+    return { x: panelRatio(parsed?.x), y: panelRatio(parsed?.y) }
+  } catch {
+    return { x: 0, y: 0 }
+  }
+}
+
+function loadPanelSize() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PANEL_SIZE_KEY) ?? 'null')
+    const width = Number(parsed?.width)
+    const height = Number(parsed?.height)
+    if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+      return { width: Math.max(PANEL_MIN_WIDTH, width), height: Math.max(PANEL_MIN_HEIGHT, height) }
+    }
+  } catch {}
+  return null
+}
 
 function messageOf(error) {
   return error instanceof Error ? error.message : String(error)
@@ -334,6 +367,11 @@ function FastPdfLayout({
   const [toast, setToast] = useState('')
   const [storageFailed, setStorageFailed] = useState(false)
   const [lastDeleted, setLastDeleted] = useState(null)
+  const [reviewBusyId, setReviewBusyId] = useState(null)
+  const [excludedAiIds, setExcludedAiIds] = useState(() => new Set())
+  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState(false)
+  const annotationsRef = useRef(annotations)
+  const annotationSyncRef = useRef({ projectDir: null, ready: false, lastSerialized: null, saving: false })
   const toastTimerRef = useRef(null)
   const mainRef = useRef(null)
   const [texProject, setTexProject] = useState(null)
@@ -344,6 +382,7 @@ function FastPdfLayout({
   const [texShare, setTexShare] = useState(0.42)
   const [texSyncTarget, setTexSyncTarget] = useState(null)
   const [texPulse, setTexPulse] = useState(null)
+  annotationsRef.current = annotations
   const splitDragRef = useRef(null)
   const pulseTimerRef = useRef(null)
 
@@ -364,6 +403,79 @@ function FastPdfLayout({
   useEffect(() => {
     setStorageFailed(!saveAnnotations(storageKey, annotations))
   }, [annotations, storageKey])
+
+  useEffect(() => {
+    if (texProject === null) return undefined
+    let cancelled = false
+    const sync = annotationSyncRef.current
+    sync.projectDir = texProject.projectDir
+    sync.ready = false
+    sync.lastSerialized = null
+    void (async () => {
+      try {
+        const host = await bridgePost('/annotations', { projectDir: texProject.projectDir })
+        if (cancelled) return
+        if (host.exists) {
+          const normalized = normalizeAnnotationList(host.annotations, total)
+          sync.lastSerialized = JSON.stringify(normalized)
+          sync.ready = true
+          if (sync.lastSerialized !== JSON.stringify(annotationsRef.current)) setAnnotations(normalized)
+        } else {
+          const local = annotationsRef.current
+          if (local.length > 0) {
+            await bridgePost('/annotations-save', { projectDir: texProject.projectDir, annotations: local })
+            if (cancelled) return
+          }
+          sync.lastSerialized = JSON.stringify(local)
+          sync.ready = true
+        }
+      } catch {
+        if (!cancelled) sync.ready = false
+      }
+    })()
+    return () => { cancelled = true }
+  }, [texProject?.projectDir, total])
+
+  useEffect(() => {
+    if (texProject === null) return
+    const sync = annotationSyncRef.current
+    const projectDir = texProject.projectDir
+    if (!sync.ready || sync.projectDir !== projectDir) return
+    const serialized = JSON.stringify(annotations)
+    if (serialized === sync.lastSerialized) return
+    sync.lastSerialized = serialized
+    sync.saving = true
+    void bridgePost('/annotations-save', { projectDir, annotations })
+      .catch(() => { if (sync.lastSerialized === serialized) sync.lastSerialized = null })
+      .finally(() => { if (sync.projectDir === projectDir) sync.saving = false })
+  }, [annotations, texProject?.projectDir])
+
+  useEffect(() => {
+    if (texProject === null) return undefined
+    const projectDir = texProject.projectDir
+    let cancelled = false
+    let timer
+    const poll = async () => {
+      const sync = annotationSyncRef.current
+      if (!cancelled && sync.ready && !sync.saving && sync.projectDir === projectDir) {
+        try {
+          const host = await bridgePost('/annotations', { projectDir })
+          if (cancelled) return
+          if (host.exists) {
+            const normalized = normalizeAnnotationList(host.annotations, total)
+            const serialized = JSON.stringify(normalized)
+            if (serialized !== sync.lastSerialized) {
+              sync.lastSerialized = serialized
+              if (serialized !== JSON.stringify(annotationsRef.current)) setAnnotations(normalized)
+            }
+          }
+        } catch {}
+      }
+      if (!cancelled) timer = setTimeout(poll, 1400)
+    }
+    timer = setTimeout(poll, 900)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [texProject?.projectDir, total])
 
   const revealAnnotation = useCallback((id) => {
     setActiveAnnotation(id)
@@ -629,7 +741,8 @@ function FastPdfLayout({
     if (size === undefined) return null
     try {
       const response = await bridgePost('/inverse', {
-        pdfPath: texProject.expectedPdf ?? documentLabel,
+        pdfPath: texProject.inversePdfPath ?? texProject.expectedPdf ?? documentLabel,
+        texVersion: texProject.config?.texVersion ?? 'auto',
         page: pageNumber,
         x: xPercent / 100 * size.width * 0.75,
         y: yPercent / 100 * size.height * 0.75,
@@ -655,11 +768,20 @@ function FastPdfLayout({
     }
     const line = Math.min(start.line, end.line)
     const endLine = Math.max(start.line, end.line)
-    return { file: start.file, source: { file: start.file.relative, line, endLine } }
+    let anchor = null
+    try {
+      const data = await bridgePost('/read', { path: start.file.path })
+      anchor = makeSourceAnchor(data.content, line, endLine)
+    } catch {}
+    return {
+      file: start.file,
+      source: { file: start.file.relative, line, endLine, ...(anchor ? { anchor, anchorState: 'ok' } : {}) },
+    }
   }
 
   const handleTextMouseUp = (event) => {
     if (event.button !== 0) return
+    const altLocate = event.altKey
     const origin = event.target instanceof Element ? event.target : null
     const originPage = origin?.closest('[data-texview-page]') ?? null
     if (origin === null || originPage === null) return
@@ -669,7 +791,7 @@ function FastPdfLayout({
       : null
     if (range === null) {
       // Plain clicks never navigate; Alt+click is the explicit PDF → source gesture.
-      if (texProject === null || !event.altKey) return
+      if (texProject === null || !altLocate) return
       const pageNumber = Number(originPage.getAttribute('data-texview-page'))
       const point = pointerInPage(originPage, event)
       void inversePoint(pageNumber, point.x, point.y).then((hit) => {
@@ -684,7 +806,7 @@ function FastPdfLayout({
     const startPage = pageOf(range.startContainer) ?? null
     const endPage = pageOf(range.endContainer) ?? null
     if (startPage === null || startPage !== endPage) {
-      if (selectEnabled) showToast(t('samePageOnly'))
+      if (selectEnabled && !altLocate) showToast(t('samePageOnly'))
       return
     }
     const pageNumber = Number(startPage.getAttribute('data-texview-page'))
@@ -723,17 +845,17 @@ function FastPdfLayout({
       : fullQuote
     let pendingToken = null
     let accepted = false
-    if (selectEnabled) {
+    if (selectEnabled && !altLocate) {
       pendingToken = createAnnotationId()
       accepted = proposeAnnotation({
         token: pendingToken, kind: 'text', page: pageNumber, rects, quote, source: null, sourceState: 'locating',
       })
       if (!accepted) window.getSelection()?.removeAllRanges()
     }
-    // While Select is off, only Alt+drag navigates; an ordinary drag is just
-    // native text selection/copying. With Select on, locating is part of the
-    // annotation flow and therefore stays automatic.
-    if (!selectEnabled && !event.altKey) return
+    // Alt always means source navigation, even while Select is on; it must
+    // never create an annotation draft. A non-Alt drag is a draft only in
+    // Select mode and is native text selection/copying otherwise.
+    if (!selectEnabled && !altLocate) return
     void inverseRange(pageNumber, rects).then((mapped) => {
       if (mapped !== null) {
         setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() })
@@ -762,6 +884,7 @@ function FastPdfLayout({
       quote: pending.quote ?? '',
       source: pending.source ?? null,
       comment,
+      status: 'open',
       createdAt: now,
       updatedAt: now,
     }
@@ -785,6 +908,50 @@ function FastPdfLayout({
       : annotation))
   }
 
+  const updateAnnotationStatus = (id, status) => {
+    if (status !== 'open' && status !== 'resolved') return
+    setAnnotations(previous => previous.map(annotation => annotation.id === id
+      ? {
+          ...annotation, status, reviewDecision: undefined, reviewNote: undefined,
+          updatedAt: new Date().toISOString(),
+        }
+      : annotation))
+  }
+
+  const decideReview = async (id, decision, note) => {
+    if (texProject === null || reviewBusyId !== null) return
+    const annotation = annotations.find(item => item.id === id)
+    if (annotation === undefined) return
+    const number = annotations.indexOf(annotation) + 1
+    setReviewBusyId(id)
+    try {
+      const result = await bridgePost('/review-decide', {
+        projectDir: texProject.projectDir, id, decision, note,
+      })
+      const normalized = normalizeAnnotationList([result.annotation], total)[0] ?? result.annotation
+      setAnnotations(previous => previous.map(item => item.id === id ? normalized : item))
+      if (decision === 'adjust') {
+        const location = annotation.source ? `（${annotation.source.file}:${annotation.source.line}）` : ''
+        const prompt = `请在当前 AI 修改的基础上继续调整第 ${number} 条批注${location}。不要回退当前已保留的修改。\n调整要求：${note}\n请先用 tex_edit_annotations 读取该批注的 reviewChanges 和 reviewNote，按当前项目设置继续处理。`
+        if (inputActions?.setDraft && composerDraft.trim().length === 0 && composerPhase === 'plain') {
+          inputActions.setDraft(prompt)
+          showToast(t('reviewAdjustFilled'))
+        } else {
+          const copied = await copyPlainText(prompt)
+          showToast(t(copied ? 'reviewAdjustCopied' : 'copyFailed'))
+        }
+      } else if (decision === 'accept') {
+        showToast(t('reviewAccepted'))
+      } else {
+        showToast(t('reviewRejected'))
+      }
+    } catch (error) {
+      showToast(t('reviewSaveFailed', { message: String(error?.message ?? error) }))
+    } finally {
+      setReviewBusyId(null)
+    }
+  }
+
   const deleteAnnotation = (id) => {
     const target = annotations.find(annotation => annotation.id === id)
     if (target === undefined) return
@@ -802,15 +969,21 @@ function FastPdfLayout({
     showToast(t('deleteUndone'))
   }
 
-  const copyReviewReport = async () => {
-    if (annotations.length === 0) return
-    const copied = await copyPlainText(buildReviewReport(annotations, labels, documentLabel))
-    showToast(copied ? t('reportCopied') : t('copyFailed'))
-  }
-
   const sendReviewToAi = async () => {
     if (annotations.length === 0) return
-    const prompt = buildAgentPrompt(annotations, labels, documentLabel)
+    const selected = annotations.filter(annotation =>
+      annotation.status !== 'resolved' && !excludedAiIds.has(annotation.id))
+    if (selected.length === 0) {
+      showToast(t(annotations.some(annotation => annotation.status !== 'resolved')
+        ? 'aiPromptNoSelection'
+        : 'aiPromptNoPending'))
+      return
+    }
+    const prompt = buildAgentPrompt(selected)
+    if (prompt.length === 0) {
+      showToast(t('aiPromptNoPending'))
+      return
+    }
     // Only replace an EMPTY, unlocked composer. insertText() replaces the live
     // selection, so using it on an existing draft could delete selected text.
     if (inputActions !== undefined && typeof inputActions.setDraft === 'function'
@@ -827,11 +1000,21 @@ function FastPdfLayout({
       : t('copyFailed'))
   }
 
+  const toggleAiSelection = (id) => {
+    setExcludedAiIds(previous => {
+      const next = new Set(previous)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   const jumpToSourceLine = async (file, line) => {
     if (texProject === null) return
     try {
       const response = await bridgePost('/forward', {
         rootTex: texProject.rootTex, file, line: Math.max(1, line), column: 1,
+        pdfPath: texProject.expectedPdf, texVersion: texProject.config?.texVersion ?? 'auto',
       })
       const box = response.boxes?.[0]
       if (box === undefined) return
@@ -866,9 +1049,27 @@ function FastPdfLayout({
       const bytes = await fetchCompiledPdf(result.pdfPath)
       onPdfCompiled?.(bytes)
       setTexProjectNonce(value => value + 1)
+      try {
+        const relocated = await bridgePost('/annotations-reanchor', {
+          projectDir: texProject.projectDir,
+          annotations: annotationsRef.current,
+        })
+        if (relocated.changed) setAnnotations(normalizeAnnotationList(relocated.annotations, total))
+      } catch {}
     } catch (error) {
       showToast(t('texPdfRefreshFailed', { message: String(error?.message ?? error) }))
     }
+  }
+
+  const saveProjectSettings = async (config) => {
+    if (texProject === null) return null
+    const project = await bridgePost('/project-config', {
+      projectDir: texProject.projectDir,
+      pdfPath: documentLabel,
+      config,
+    })
+    setTexProject(project)
+    return project
   }
 
   const devicePixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), MAX_DEVICE_PIXEL_RATIO)
@@ -877,6 +1078,10 @@ function FastPdfLayout({
     for (let index = range.first; index <= range.last; index++) pages.push(index)
   }
   const numberedAnnotations = annotations.map((annotation, index) => ({ ...annotation, number: index + 1 }))
+  const visibleNumberedAnnotations = showResolvedAnnotations
+    ? numberedAnnotations
+    : numberedAnnotations.filter(annotation => annotation.status !== 'resolved')
+  const visibleAnnotationCount = visibleNumberedAnnotations.length
   const workbenchActive = texProject !== null && texOpen
   const texPane = workbenchActive ? (
     <TexWorkbench
@@ -884,6 +1089,7 @@ function FastPdfLayout({
       project={texProject}
       syncTarget={texSyncTarget}
       onForward={jumpToSourceLine}
+      onSaveConfig={saveProjectSettings}
       onCompiled={handleCompiledPdf}
       t={t}
       style={{
@@ -969,7 +1175,7 @@ function FastPdfLayout({
         <span className="dsh-texview-tool-group-separator" role="separator" aria-orientation="vertical"
           aria-label={t('toolbarGroupSeparator')} />
         <button type="button" className="dsh-texedit-tool" aria-pressed={annotationsOpen}
-          title={t('annotationsHint')} aria-label={t('annotationsWithCount', { count: annotations.length })}
+          title={t('annotationsHint')} aria-label={t('annotationsWithCount', { count: visibleAnnotationCount })}
           onClick={toggleAnnotations}>
           <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M2.5 3.2h11v7.2H7.1L4.3 12.9v-2.5H2.5z" stroke="currentColor" strokeWidth="1.35"
@@ -977,7 +1183,7 @@ function FastPdfLayout({
             <path d="M4.8 5.7h6.4M4.8 7.9h4.2" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
           </svg>
           <span>{t('annotations')}</span>
-          <span className="dsh-texedit-count" aria-hidden="true">{annotations.length}</span>
+          <span className="dsh-texedit-count" aria-hidden="true">{visibleAnnotationCount}</span>
         </button>
         <button type="button" className="dsh-texedit-tool" aria-pressed={selectEnabled}
           title={selectEnabled ? t('selectOnHint') : t('selectOffHint')}
@@ -1044,11 +1250,18 @@ function FastPdfLayout({
             revealTarget={annotationReveal}
             onGoToPage={goToPage}
             onUpdate={updateAnnotationComment}
+            onStatus={updateAnnotationStatus}
+            onReviewDecision={decideReview}
+            reviewBusyId={reviewBusyId}
+            projectDir={texProject?.projectDir}
             onDelete={deleteAnnotation}
             onUndoDelete={undoDelete}
             canUndoDelete={lastDeleted !== null}
-            onCopyReport={copyReviewReport}
             onSendToAi={sendReviewToAi}
+            excludedAiIds={excludedAiIds}
+            onToggleAiSelection={toggleAiSelection}
+            showResolved={showResolvedAnnotations}
+            onToggleResolved={() => setShowResolvedAnnotations(value => !value)}
             labels={labels}
             toast={toast}
             storageFailed={storageFailed}
@@ -1073,7 +1286,7 @@ function FastPdfLayout({
                   zoom={layout.zoom}
                   workerFailure={workerFailure}
                   goToPage={goToPage}
-                  marks={numberedAnnotations.filter(annotation => annotation.page === index + 1)}
+                  marks={visibleNumberedAnnotations.filter(annotation => annotation.page === index + 1)}
                   showMarks={highlightsVisible}
                   pending={pending !== null && pending.page === index + 1 ? pending : null}
                   sourcePulse={texPulse !== null && texPulse.page === index + 1 ? texPulse : null}
@@ -1099,11 +1312,18 @@ function FastPdfLayout({
             revealTarget={annotationReveal}
             onGoToPage={goToPage}
             onUpdate={updateAnnotationComment}
+            onStatus={updateAnnotationStatus}
+            onReviewDecision={decideReview}
+            reviewBusyId={reviewBusyId}
+            projectDir={texProject.projectDir}
             onDelete={deleteAnnotation}
             onUndoDelete={undoDelete}
             canUndoDelete={lastDeleted !== null}
-            onCopyReport={copyReviewReport}
             onSendToAi={sendReviewToAi}
+            excludedAiIds={excludedAiIds}
+            onToggleAiSelection={toggleAiSelection}
+            showResolved={showResolvedAnnotations}
+            onToggleResolved={() => setShowResolvedAnnotations(value => !value)}
             labels={labels}
             toast={toast}
             storageFailed={storageFailed}
@@ -1135,17 +1355,46 @@ function AnnotationPanel({
   revealTarget,
   onGoToPage,
   onUpdate,
+  onStatus,
+  onReviewDecision,
+  reviewBusyId,
+  projectDir,
   onDelete,
   onUndoDelete,
   canUndoDelete,
-  onCopyReport,
   onSendToAi,
+  excludedAiIds,
+  onToggleAiSelection,
+  showResolved,
+  onToggleResolved,
   labels,
   toast,
   storageFailed,
   t,
 }) {
   const cardRefs = useRef(new Map())
+  const panelRef = useRef(null)
+  const panelDragRef = useRef(null)
+  const [panelPosition, setPanelPosition] = useState(loadPanelPosition)
+  const [panelSize, setPanelSize] = useState(loadPanelSize)
+  const [panelBounds, setPanelBounds] = useState({ x: 0, y: 0 })
+  const selectableAnnotations = annotations.filter(annotation =>
+    annotation.status !== 'resolved' && !annotation.reviewId)
+  const selectedAnnotations = selectableAnnotations.filter(annotation => !excludedAiIds.has(annotation.id))
+  const resolvedCount = annotations.filter(annotation => annotation.status === 'resolved').length
+  const visibleAnnotationEntries = annotations
+    .map((annotation, index) => ({ annotation, index }))
+    .filter(({ annotation }) => showResolved || annotation.status !== 'resolved')
+  const fillTitle = selectedAnnotations.length > 0
+    ? t('sendToAiHint')
+    : selectableAnnotations.length > 0
+      ? t('aiPromptNoSelection')
+      : annotations.some(annotation => annotation.reviewId) ? t('aiPromptReviewPending') : t('aiPromptNoPending')
+  const panelStyle = overlay ? {
+    left: `${PANEL_MARGIN + panelPosition.x * panelBounds.x}px`,
+    top: `${PANEL_MARGIN + panelPosition.y * panelBounds.y}px`,
+    ...(panelSize ? { width: `${panelSize.width}px`, height: `${panelSize.height}px` } : {}),
+  } : undefined
   const draftKeyDown = (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault()
@@ -1163,26 +1412,117 @@ function AnnotationPanel({
     })
     return () => cancelAnimationFrame(frame)
   }, [revealTarget])
+  useLayoutEffect(() => {
+    if (!overlay) return undefined
+    const panel = panelRef.current
+    const parent = panel?.parentElement
+    if (!panel || !parent) return undefined
+    const updateBounds = () => {
+      const inlineWidth = Number.parseFloat(panel.style.width)
+      const inlineHeight = Number.parseFloat(panel.style.height)
+      if (Number.isFinite(inlineWidth) && Number.isFinite(inlineHeight)
+        && inlineWidth > 0 && inlineHeight > 0) {
+        setPanelSize(previous => previous !== null
+          && Math.round(previous.width) === Math.round(inlineWidth)
+          && Math.round(previous.height) === Math.round(inlineHeight)
+          ? previous
+          : { width: Math.round(inlineWidth), height: Math.round(inlineHeight) })
+      }
+      const next = {
+        x: Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2),
+        y: Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2),
+      }
+      setPanelBounds(previous => previous.x === next.x && previous.y === next.y ? previous : next)
+    }
+    updateBounds()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateBounds)
+    observer?.observe(panel)
+    observer?.observe(parent)
+    window.addEventListener('resize', updateBounds)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', updateBounds)
+    }
+  }, [overlay])
+  useEffect(() => {
+    if (!overlay || panelSize === null) return
+    try { window.localStorage.setItem(PANEL_SIZE_KEY, JSON.stringify(panelSize)) } catch {}
+  }, [overlay, panelSize])
+  const beginPanelDrag = (event) => {
+    if (!overlay || event.button !== 0) return
+    const panel = panelRef.current
+    const parent = panel?.parentElement
+    if (!panel || !parent) return
+    if (event.target instanceof Element && event.target.closest('button, input, textarea, select, a')) return
+    const panelRect = panel.getBoundingClientRect()
+    const parentRect = parent.getBoundingClientRect()
+    const maxX = Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2)
+    const maxY = Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2)
+    panelDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startLeft: panelRect.left - parentRect.left,
+      startTop: panelRect.top - parentRect.top,
+      maxX,
+      maxY,
+      ratio: panelPosition,
+    }
+    event.preventDefault()
+    try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
+  }
+  const movePanelDrag = (event) => {
+    const drag = panelDragRef.current
+    if (drag === null || drag.pointerId !== event.pointerId) return
+    const left = Math.max(PANEL_MARGIN, Math.min(PANEL_MARGIN + drag.maxX, drag.startLeft + event.clientX - drag.startX))
+    const top = Math.max(PANEL_MARGIN, Math.min(PANEL_MARGIN + drag.maxY, drag.startTop + event.clientY - drag.startY))
+    const next = {
+      x: drag.maxX > 0 ? (left - PANEL_MARGIN) / drag.maxX : 0,
+      y: drag.maxY > 0 ? (top - PANEL_MARGIN) / drag.maxY : 0,
+    }
+    drag.ratio = next
+    setPanelPosition(previous => previous.x === next.x && previous.y === next.y ? previous : next)
+  }
+  const endPanelDrag = (event) => {
+    const drag = panelDragRef.current
+    if (drag === null || drag.pointerId !== event.pointerId) return
+    panelDragRef.current = null
+    try { event.currentTarget.releasePointerCapture(event.pointerId) } catch {}
+    try { window.localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(drag.ratio)) } catch {}
+  }
   return (
-    <aside className={`dsh-texedit-panel${overlay ? ' dsh-texedit-panel-overlay' : ''}`} aria-label={t('annotations')}>
-      <div className="dsh-texedit-panel-head">
-        <span className="dsh-texedit-panel-title">{t('annotationsTitle', { count: annotations.length })}</span>
+    <aside ref={panelRef} className={`dsh-texedit-panel${overlay ? ' dsh-texedit-panel-overlay' : ''}`}
+      style={panelStyle} aria-label={t('annotations')}>
+      <div className="dsh-texedit-panel-head" title={overlay ? t('panelDragHint') : undefined}
+        onPointerDown={beginPanelDrag} onPointerMove={movePanelDrag}
+        onPointerUp={endPanelDrag} onPointerCancel={endPanelDrag}>
+        <span className="dsh-texedit-panel-title">{t('annotationsTitle', { count: visibleAnnotationEntries.length })}</span>
+        {resolvedCount > 0 && (
+          <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={showResolved}
+            onClick={onToggleResolved}>
+            {showResolved ? t('hideResolved') : t('showResolved')}
+          </button>
+        )}
       </div>
       <div className="dsh-texedit-panel-actions">
-        <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary" disabled={annotations.length === 0}
-          title={t('sendToAiHint')} onClick={onSendToAi}>{t('sendToAi')}</button>
-        <button type="button" className="dsh-texedit-btn" disabled={annotations.length === 0}
-          title={t('copyReportHint')} onClick={onCopyReport}>{t('copyReport')}</button>
+        <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn"
+          disabled={selectedAnnotations.length === 0} title={fillTitle}
+          aria-label={t('sendToAiCount', { count: selectedAnnotations.length })}
+          onClick={onSendToAi}>
+          {t('sendToAi')}
+          {selectedAnnotations.length > 0 && (
+            <span className="dsh-texedit-fill-count" aria-hidden="true">{selectedAnnotations.length}</span>
+          )}
+        </button>
         {canUndoDelete && (
           <button type="button" className="dsh-texedit-btn" onClick={onUndoDelete}>{t('undoDelete')}</button>
         )}
       </div>
       {storageFailed && <div className="dsh-texedit-warning" role="alert">{t('storageFailed')}</div>}
       {pending !== null && (
-        <div className="dsh-texedit-card" data-draft="true">
+        <div className="dsh-texedit-card" data-draft="true" data-kind={pending.kind}>
           <div className="dsh-texedit-card-head">
             <span className="dsh-texedit-badge" aria-hidden="true">＋</span>
-            <span className="dsh-texedit-kind">{pending.kind === 'text' ? t('textAnnotation') : t('regionAnnotation')}</span>
             <span className="dsh-texedit-where">{pagePositionLabel(pending.page, labels, t)}</span>
           </div>
           {pending.sourceState === 'locating' && <div className="dsh-texedit-source-ref" data-state="locating">{t('texLocating')}</div>}
@@ -1210,28 +1550,62 @@ function AnnotationPanel({
         </div>
       )}
       {toast.length > 0 && <div className="dsh-texedit-toast" role="status">{toast}</div>}
-      {annotations.length === 0 && pending === null && (
-        <p className="dsh-texedit-empty">{t('emptyAnnotations')}</p>
+      {visibleAnnotationEntries.length === 0 && pending === null && (
+        <p className="dsh-texedit-empty">{annotations.length === 0 ? t('emptyAnnotations') : t('emptyPendingAnnotations')}</p>
       )}
-      {annotations.map((annotation, index) => (
+      {visibleAnnotationEntries.map(({ annotation, index }) => (
         <div className="dsh-texedit-card" key={annotation.id}
           ref={(node) => {
             if (node === null) cardRefs.current.delete(annotation.id)
             else cardRefs.current.set(annotation.id, node)
           }}
           data-active={activeAnnotation === annotation.id ? 'true' : undefined}
+          data-status={annotation.status ?? 'open'}
+          data-kind={annotation.kind}
           aria-current={activeAnnotation === annotation.id ? 'true' : undefined}>
           <div className="dsh-texedit-card-head">
+            {annotation.status !== 'resolved' && !annotation.reviewId && (
+              <input type="checkbox" className="dsh-texedit-ai-select"
+                checked={!excludedAiIds.has(annotation.id)}
+                aria-label={t('aiSelectAnnotation', { number: index + 1 })}
+                title={t('aiSelectAnnotation', { number: index + 1 })}
+                onChange={() => onToggleAiSelection(annotation.id)} />
+            )}
             <button type="button" className="dsh-texedit-card-title" title={t('goToAnnotationHint')}
               onClick={() => { onActive(annotation.id); onGoToPage(annotation.page) }}>
               <span className="dsh-texedit-badge">{index + 1}</span>
-              <span className="dsh-texedit-kind">{annotation.kind === 'text' ? t('textAnnotation') : t('regionAnnotation')}</span>
               <span className="dsh-texedit-where">{pagePositionLabel(annotation.page, labels, t)}</span>
             </button>
-            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger"
-              aria-label={t('deleteAnnotationNumbered', { number: index + 1 })} title={t('deleteAnnotation')}
-              onClick={() => onDelete(annotation.id)}>{t('delete')}</button>
+            {!annotation.reviewId && (
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger"
+                aria-label={t('deleteAnnotationNumbered', { number: index + 1 })} title={t('deleteAnnotation')}
+                onClick={() => onDelete(annotation.id)}>{t('delete')}</button>
+            )}
           </div>
+          <div className="dsh-texedit-status-row">
+            {annotation.status === 'working' || annotation.status === 'review' ? (
+              <span className="dsh-texedit-ai-status" data-status={annotation.status}
+                title={t('annotationAiStateHint')}>
+                {annotation.status === 'working' ? t('annotationStatusWorking') : t('annotationStatusReview')}
+              </span>
+            ) : (
+              <div className="dsh-texedit-status-switch" role="group"
+                aria-label={t('annotationStatusAria', { number: index + 1 })}>
+                <button type="button" className="dsh-texedit-status-choice"
+                  aria-pressed={(annotation.status ?? 'open') === 'open'}
+                  onClick={() => { if (annotation.status !== 'open') onStatus(annotation.id, 'open') }}>
+                  {t('annotationStatusOpen')}
+                </button>
+                <button type="button" className="dsh-texedit-status-choice"
+                  aria-pressed={annotation.status === 'resolved'}
+                  onClick={() => { if (annotation.status !== 'resolved') onStatus(annotation.id, 'resolved') }}>
+                  {t('annotationStatusResolved')}
+                </button>
+              </div>
+            )}
+          </div>
+          <ReviewBox annotation={annotation} projectDir={projectDir} t={t}
+            busy={reviewBusyId === annotation.id} onDecision={onReviewDecision} />
           {annotation.source && (
             <div className="dsh-texedit-source-ref">
               {t('texSourceRef', { file: annotation.source.file, line: annotation.source.line,
@@ -1241,12 +1615,47 @@ function AnnotationPanel({
           {annotation.quote.length > 0 && (
             <blockquote className="dsh-texedit-quote">{annotation.quote}</blockquote>
           )}
-          <textarea className="dsh-texedit-comment" rows={3} value={annotation.comment}
-            aria-label={t('commentNumbered', { number: index + 1 })} placeholder={t('commentPlaceholder')}
-            onChange={event => onUpdate(annotation.id, event.target.value)} />
+          {annotation.source?.anchorState === 'stale' && (
+            <div className="dsh-texedit-anchor-warning">{t('texAnchorStale')}</div>
+          )}
+          {annotation.agentReply && (
+            <div className="dsh-texedit-agent-reply">
+              <div className="dsh-texedit-agent-label">{t('agentReplyLabel')}</div>
+              <div>{annotation.agentReply}</div>
+            </div>
+          )}
+          {annotation.reviewNote && (
+            <div className="dsh-texedit-agent-reply">
+              <div className="dsh-texedit-agent-label">{t('reviewNoteLabel')}</div>
+              <div>{annotation.reviewNote}</div>
+            </div>
+          )}
+          {Array.isArray(annotation.changes) && annotation.changes.length > 0 && (
+            <div className="dsh-texedit-agent-changes">
+              <div className="dsh-texedit-agent-label">{t('agentChangesLabel')}</div>
+              {annotation.changes.map((change, changeIndex) => (
+                <div key={changeIndex}>
+                  <code>{change.file}{change.line ? `:${change.line}${change.endLine && change.endLine !== change.line ? `–${change.endLine}` : ''}` : ''}</code>
+                  <span> · {change.summary}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {annotation.reviewId ? (
+            annotation.comment.length > 0 && (
+              <div className="dsh-texedit-agent-reply">
+                <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
+                <div>{annotation.comment}</div>
+              </div>
+            )
+          ) : (
+            <textarea className="dsh-texedit-comment" rows={3} value={annotation.comment}
+              aria-label={t('commentNumbered', { number: index + 1 })} placeholder={t('commentPlaceholder')}
+              onChange={event => onUpdate(annotation.id, event.target.value)} />
+          )}
         </div>
       ))}
-      {annotations.length > 0 && <span className="dsh-texedit-hint">{t('autosaveHint')}</span>}
+      {visibleAnnotationEntries.length > 0 && <span className="dsh-texedit-hint">{t('autosaveHint')}</span>}
     </aside>
   )
 }
@@ -1475,6 +1884,7 @@ function FastPdfPage({
               aria-label={t('openAnnotationPin', { number: mark.number })}
               title={t('openAnnotationPin', { number: mark.number })}
               data-active={activeAnnotation === mark.id ? 'true' : undefined}
+              data-status={mark.status ?? 'open'}
               style={{ left: `${rect.x}%`, top: `${rect.y}%` }}
               onMouseUp={event => event.stopPropagation()}
               onClick={(event) => {

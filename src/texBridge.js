@@ -72,7 +72,12 @@ export async function bridgePost(route, payload) {
   })
   let data
   try { data = await response.json() } catch { throw new Error(`TeX bridge returned HTTP ${response.status}`) }
-  if (!response.ok || data?.ok === false) throw new Error(data?.error ?? `TeX bridge HTTP ${response.status}`)
+  if (!response.ok || data?.ok === false) {
+    const error = new Error(data?.error ?? `TeX bridge HTTP ${response.status}`)
+    error.status = response.status
+    error.data = data
+    throw error
+  }
   return data
 }
 

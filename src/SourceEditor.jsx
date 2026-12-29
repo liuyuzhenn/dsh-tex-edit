@@ -137,6 +137,33 @@ export function SourceCodeEditor({
       },
       focus() { view.focus() },
       requestMeasure() { view.requestMeasure() },
+      selectRange(from, to) {
+        const length = view.state.doc.length
+        const start = Math.max(0, Math.min(length, from))
+        const end = Math.max(start, Math.min(length, to))
+        view.dispatch({
+          selection: { anchor: start, head: end },
+          effects: EditorView.scrollIntoView(start, { y: 'center' }),
+        })
+      },
+      replaceRange(from, to, insert) {
+        const length = view.state.doc.length
+        const start = Math.max(0, Math.min(length, from))
+        const end = Math.max(start, Math.min(length, to))
+        view.dispatch({
+          changes: { from: start, to: end, insert },
+          selection: { anchor: start + insert.length },
+          effects: EditorView.scrollIntoView(start, { y: 'center' }),
+          userEvent: 'input.replace',
+        })
+      },
+      replaceAllRanges(ranges, insert) {
+        if (!Array.isArray(ranges) || ranges.length === 0) return
+        view.dispatch({
+          changes: ranges.map(range => ({ from: range.from, to: range.to, insert })).sort((left, right) => left.from - right.from),
+          userEvent: 'input.replace',
+        })
+      },
     })
     return () => {
       viewRef.current = null
