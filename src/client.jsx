@@ -4,6 +4,7 @@ import { ANNOTATION_CSS } from './annotationStyles.js'
 import { FastPdfBody } from './FastPdf.jsx'
 import { RENDERER_ID } from './engine.js'
 import { zh, en } from './locales.js'
+import { sessionFileOf } from './previewFile.js'
 
 const LOCALE_NAMESPACE = 'texEditReview'
 
@@ -12,7 +13,7 @@ const LOCALE_NAMESPACE = 'texEditReview'
  * its keyed body in the document-preview slot.
  */
 export default {
-  inject: ['slots', 'documentPreviews', 'locale'],
+  inject: ['slots', 'documentPreviews', 'locale', 'remote', 'remote:workspaceFiles'],
   apply(ctx) {
     ctx.effect(
       () => ctx.locale.register(LOCALE_NAMESPACE, {
@@ -36,7 +37,9 @@ export default {
       binaryExtensions: ['pdf'],
       priority: 'extension',
       title: () => t('rendererTitle'),
-      loading: 'bytes-complete',
+      // Own the read lifecycle so DSH's auto-refresh never clears the body
+      // content and never unmounts the source workbench with it.
+      loading: 'renderer',
       wrap: false,
     }), 'dsh-tex-edit: preview definition')
 
@@ -44,6 +47,15 @@ export default {
       name: 'sidebar.right.tab.document',
       key: RENDERER_ID,
       locale: LOCALE_NAMESPACE,
+      inject: () => ({
+        readPdfBytes: (address, signal) => {
+          const file = sessionFileOf(address)
+          const location = file.hostId === undefined
+            ? { path: file.path }
+            : { path: file.path, hostId: file.hostId }
+          return ctx.remote.workspaceFiles.readBytes(file.sessionId, location, {}, signal)
+        },
+      }),
     }, FastPdfBody)), 'dsh-tex-edit: preview body')
   },
 }

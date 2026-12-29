@@ -185,6 +185,16 @@ export const CSS_TEXT = `
   min-height: 0;
 }
 
+/* Keep the PDF pane on its own compositor layer while a document replacement
+   churns its page canvases, so that churn does not invalidate the source pane
+   beside it. The class exists only for that transition, so normal text
+   rasterization resumes immediately afterwards. */
+.dsh-texview-main.dsh-texview-refreshing > .dsh-texview-scroller-shell {
+  contain: layout paint;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
 .dsh-texview-notice {
   display: flex;
   flex: none;
@@ -301,6 +311,53 @@ export const CSS_TEXT = `
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--dsw-alias-bg-base);
+}
+
+.dsh-texview-snapshot {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dsh-texview-snapshot:empty {
+  display: none;
+}
+
+.dsh-texview-snapshot canvas {
+  position: absolute;
+  display: block;
+}
+
+.dsh-texview-refresh-error {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-state-error-primary);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 4px 18px color-mix(in srgb, #000 14%, transparent);
+}
+
+.dsh-texview-refresh-error span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texview-refresh-error button {
+  flex: none;
 }
 
 /* PDF.js PDFViewer markup: the same page/text-layer contract DSH's PDF body uses. */

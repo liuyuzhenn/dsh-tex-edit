@@ -223,6 +223,16 @@ var CSS_TEXT = `
   min-height: 0;
 }
 
+/* Keep the PDF pane on its own compositor layer while a document replacement
+   churns its page canvases, so that churn does not invalidate the source pane
+   beside it. The class exists only for that transition, so normal text
+   rasterization resumes immediately afterwards. */
+.dsh-texview-main.dsh-texview-refreshing > .dsh-texview-scroller-shell {
+  contain: layout paint;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
 .dsh-texview-notice {
   display: flex;
   flex: none;
@@ -339,6 +349,53 @@ var CSS_TEXT = `
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--dsw-alias-bg-base);
+}
+
+.dsh-texview-snapshot {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dsh-texview-snapshot:empty {
+  display: none;
+}
+
+.dsh-texview-snapshot canvas {
+  position: absolute;
+  display: block;
+}
+
+.dsh-texview-refresh-error {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-state-error-primary);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 4px 18px color-mix(in srgb, #000 14%, transparent);
+}
+
+.dsh-texview-refresh-error span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texview-refresh-error button {
+  flex: none;
 }
 
 /* PDF.js PDFViewer markup: the same page/text-layer contract DSH's PDF body uses. */
@@ -70368,7 +70425,18 @@ function loadPanelSize() {
   return null;
 }
 function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
+  if (error instanceof Error) return error.message;
+  if (error !== null && typeof error === "object" && typeof error.message === "string") return error.message;
+  return String(error);
+}
+function sameBytes(left, right) {
+  if (left === right) return true;
+  if (!(left instanceof Uint8Array) || !(right instanceof Uint8Array)) return false;
+  if (left.byteLength !== right.byteLength) return false;
+  for (let index = 0; index < left.byteLength; index++) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
 }
 var pathKey2 = (value) => String(value).replace(/\\/g, "/").toLowerCase();
 function withWorkerFailure(promise, failure) {
@@ -70468,50 +70536,146 @@ function makeLayout(sizes, viewportWidth, zoomPreference) {
     contentWidth: Math.max(viewportWidth, maxWidth * zoom + HORIZONTAL_INSET)
   };
 }
+function capturePdfSnapshot(layer2, scroller, host) {
+  if (layer2 === null || host === null) return false;
+  layer2.replaceChildren();
+  const shell = scroller.parentElement;
+  if (shell === null) return false;
+  const shellRect = shell.getBoundingClientRect();
+  const view = scroller.getBoundingClientRect();
+  let captured = 0;
+  for (const page of host.querySelectorAll(".page[data-page-number]")) {
+    const pageRect = page.getBoundingClientRect();
+    if (pageRect.bottom <= view.top || pageRect.top >= view.bottom) continue;
+    for (const canvas of page.querySelectorAll(".canvasWrapper canvas")) {
+      if (!(canvas instanceof HTMLCanvasElement) || canvas.width === 0 || canvas.height === 0) continue;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.right <= view.left || rect.left >= view.right || rect.bottom <= view.top || rect.top >= view.bottom) continue;
+      const copy = document.createElement("canvas");
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const context = copy.getContext("2d");
+      if (context === null) continue;
+      context.drawImage(canvas, 0, 0);
+      copy.style.left = `${rect.left - shellRect.left}px`;
+      copy.style.top = `${rect.top - shellRect.top}px`;
+      copy.style.width = `${rect.width}px`;
+      copy.style.height = `${rect.height}px`;
+      layer2.append(copy);
+      captured += 1;
+    }
+  }
+  return captured > 0;
+}
+function setPdfRefreshing(scroller, active) {
+  const main = scroller?.closest?.(".dsh-texview-main");
+  if (main === null || main === void 0) return;
+  main.classList.toggle("dsh-texview-refreshing", active);
+}
 function LoadingState({ label, error, onRetry, retryLabel }) {
   return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-status", "data-error": error ? "" : void 0, role: error ? "alert" : "status" }, /* @__PURE__ */ React4.createElement("span", null, label), error && onRetry && /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, retryLabel));
 }
 function FastPdfBody(props) {
   const { content: content2 } = props;
-  const data = content2.kind === "bytes" ? content2.data : void 0;
   const t2 = props.t;
   const inputState = typeof props.useInput === "function" ? props.useInput((state) => state) : void 0;
   const composerDraft = inputState?.draft ?? "";
   const composerPhase = inputState?.phase ?? "plain";
   const fileMeta = typeof props.useResource === "function" ? props.useResource(props.resourceAddress) : void 0;
-  const documentLabel = fileMeta?.value?.absolutePath ?? String(props.resourceAddress ?? "PDF");
+  const resolvedPathRef = useRef3({ address: props.resourceAddress, path: "" });
+  if (resolvedPathRef.current.address !== props.resourceAddress) {
+    resolvedPathRef.current = { address: props.resourceAddress, path: "" };
+  }
+  const resolvedPath = typeof fileMeta?.value?.absolutePath === "string" && fileMeta.value.absolutePath.length > 0 ? fileMeta.value.absolutePath : "";
+  if (resolvedPath !== "") resolvedPathRef.current.path = resolvedPath;
+  const documentLabel = resolvedPathRef.current.path || resolvedPath || String(props.resourceAddress ?? "PDF");
   const [attempt, setAttempt] = useState3(0);
   const [compiledData, setCompiledData] = useState3(null);
+  const [remoteBytes, setRemoteBytes] = useState3(null);
+  const [remoteFailure, setRemoteFailure] = useState3(void 0);
   const [session, setSession] = useState3({ status: "loading" });
   const openedRef = useRef3(null);
+  const compiledRef = useRef3(null);
+  const compileSeqRef = useRef3(0);
+  const readPdfBytesRef = useRef3(props.readPdfBytes);
+  readPdfBytesRef.current = props.readPdfBytes;
+  const request2 = content2.kind === "renderer" ? content2 : void 0;
+  const revision = request2?.revision;
+  const directData = content2.kind === "bytes" ? content2.data : void 0;
+  const data = directData !== void 0 ? directData : request2 !== void 0 ? remoteBytes ?? void 0 : void 0;
   const activeData = compiledData ?? data;
   useEffect4(() => {
+    if (request2 !== void 0) return void 0;
+    compiledRef.current = null;
     setCompiledData(null);
-  }, [data]);
+    return void 0;
+  }, [directData, request2]);
+  useEffect4(() => {
+    if (revision === void 0) return void 0;
+    let cancelled = false;
+    const controller = new AbortController();
+    const compileSeq = compileSeqRef.current;
+    const read = readPdfBytesRef.current;
+    setRemoteFailure(void 0);
+    if (typeof read !== "function") {
+      setRemoteFailure(new Error(t2("pdfReadUnavailable")));
+      request2?.failed?.();
+      return void 0;
+    }
+    Promise.resolve().then(() => read(props.resourceAddress, controller.signal)).then((result) => {
+      if (cancelled) return;
+      if (result === null || typeof result !== "object" || result.ok !== true || result.value === null || typeof result.value !== "object" || !(result.value.data instanceof Uint8Array)) {
+        setRemoteFailure(result?.error ?? new Error("PDF read failed"));
+        request2?.failed?.();
+        return;
+      }
+      const value = result.value;
+      const next = value.data;
+      const compiled = compiledRef.current;
+      if (compiled !== null && sameBytes(compiled, next)) {
+      } else if (compiled !== null && compileSeq !== compileSeqRef.current) {
+      } else {
+        compiledRef.current = null;
+        setCompiledData(null);
+      }
+      setRemoteFailure(void 0);
+      setRemoteBytes((previous) => previous !== null && sameBytes(previous, next) ? previous : next);
+      request2?.loaded?.(value.version ?? value.absolutePath ?? "");
+    }, (error) => {
+      if (cancelled) return;
+      setRemoteFailure(error);
+      request2?.failed?.();
+    });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [revision, props.resourceAddress]);
   useEffect4(() => {
     if (activeData === void 0) {
       const opened2 = openedRef.current;
       openedRef.current = null;
       if (opened2 !== null) void opened2.dispose();
-      setSession({ status: "unsupported" });
+      setSession({ status: "loading" });
       return void 0;
     }
     let cancelled = false;
     let opened;
+    const reportOpenFailure = (error) => {
+      if (cancelled) return;
+      setSession((current) => current.status === "ready" ? { ...current, refreshError: error } : { status: "failed", error });
+    };
     try {
       opened = openPdf(activeData);
     } catch (error) {
-      setSession({ status: "failed", error });
+      reportOpenFailure(error);
       return void 0;
     }
     setSession((current) => current.status === "ready" ? current : { status: "loading" });
     opened.failure.then((error) => {
       if (cancelled) return;
-      const current = openedRef.current;
-      openedRef.current = null;
-      if (current !== null) void current.dispose();
       void opened.dispose();
-      setSession({ status: "failed", error });
+      reportOpenFailure(error);
     });
     opened.document.then((document2) => {
       if (cancelled) {
@@ -70523,11 +70687,8 @@ function FastPdfBody(props) {
       if (previous !== null && previous !== opened) void previous.dispose();
       setSession({ status: "ready", document: document2, failure: opened.failure });
     }, (error) => {
-      const current = openedRef.current;
-      openedRef.current = null;
-      if (current !== null && current !== opened) void current.dispose();
       void opened.dispose();
-      if (!cancelled) setSession({ status: "failed", error });
+      reportOpenFailure(error);
     });
     return () => {
       cancelled = true;
@@ -70539,7 +70700,30 @@ function FastPdfBody(props) {
     openedRef.current = null;
     if (opened !== null) void opened.dispose();
   }, []);
-  if (session.status === "unsupported") {
+  const onPdfCompiled = useCallback2((bytes) => {
+    compileSeqRef.current += 1;
+    compiledRef.current = bytes;
+    setCompiledData(bytes);
+  }, []);
+  const retryPdf = useCallback2(() => {
+    if (request2 !== void 0) request2.reload();
+    else setAttempt((value) => value + 1);
+  }, [request2]);
+  if (activeData === void 0) {
+    if (request2 !== void 0 && remoteFailure !== void 0) {
+      return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(
+        LoadingState,
+        {
+          label: t2("failed", { message: messageOf(remoteFailure) }),
+          error: true,
+          onRetry: () => request2.reload(),
+          retryLabel: t2("retry")
+        }
+      ));
+    }
+    if (request2 !== void 0) {
+      return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label: t2("loading") }));
+    }
     return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label: t2("unsupported") }));
   }
   if (session.status === "failed") {
@@ -70559,7 +70743,9 @@ function FastPdfBody(props) {
       composerDraft,
       composerPhase,
       documentLabel,
-      onPdfCompiled: (bytes) => setCompiledData(bytes),
+      onPdfCompiled,
+      refreshError: session.refreshError,
+      onRetry: retryPdf,
       scrollportRef: props.scrollportRef,
       t: t2
     }
@@ -70574,6 +70760,8 @@ function FastPdfDocumentView({
   composerPhase,
   documentLabel,
   onPdfCompiled,
+  refreshError,
+  onRetry,
   scrollportRef,
   t: t2
 }) {
@@ -70604,7 +70792,7 @@ function FastPdfDocumentView({
       alive = false;
     };
   }, [pdfDocument, workerFailure, attempt]);
-  if (failure !== void 0) {
+  if (failure !== void 0 && readyView === null) {
     return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(
       LoadingState,
       {
@@ -70632,6 +70820,8 @@ function FastPdfDocumentView({
       composerPhase,
       documentLabel,
       onPdfCompiled,
+      refreshError: failure ?? refreshError,
+      onRetry,
       scrollportRef,
       t: t2
     }
@@ -70648,6 +70838,8 @@ function FastPdfLayout({
   composerPhase,
   documentLabel,
   onPdfCompiled,
+  refreshError,
+  onRetry,
   scrollportRef,
   t: t2
 }) {
@@ -70677,6 +70869,8 @@ function FastPdfLayout({
   const [selectionAction, setSelectionAction] = useState3(null);
   const scrollerRef = useRef3(null);
   const pdfHostRef = useRef3(null);
+  const pdfSnapshotRef = useRef3(null);
+  const pdfSnapshotTimerRef = useRef3(null);
   const pdfViewerRef = useRef3(null);
   const outlineRef = useRef3(null);
   const currentPageRef = useRef3(1);
@@ -70755,6 +70949,54 @@ function FastPdfLayout({
     clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(""), 2600);
   }, []);
+  const clearPdfSnapshot = useCallback2(() => {
+    if (pdfSnapshotTimerRef.current !== null) {
+      clearTimeout(pdfSnapshotTimerRef.current);
+      pdfSnapshotTimerRef.current = null;
+    }
+    pdfSnapshotRef.current?.replaceChildren();
+    setPdfRefreshing(scrollerRef.current, false);
+  }, []);
+  const watchPdfSnapshot = useCallback2(() => {
+    if (pdfSnapshotTimerRef.current !== null) {
+      clearTimeout(pdfSnapshotTimerRef.current);
+      pdfSnapshotTimerRef.current = null;
+    }
+    const layer2 = pdfSnapshotRef.current;
+    if (layer2 === null || layer2.childElementCount === 0) return;
+    const started = performance.now();
+    const check = () => {
+      const current = pdfSnapshotRef.current;
+      if (current === null || current.childElementCount === 0) {
+        pdfSnapshotTimerRef.current = null;
+        return;
+      }
+      const scroller = scrollerRef.current;
+      const host = pdfHostRef.current;
+      let ready = false;
+      if (scroller !== null && host !== null) {
+        const view = scroller.getBoundingClientRect();
+        ready = [...host.querySelectorAll(".page[data-page-number][data-loaded]")].some((page) => {
+          const rect = page.getBoundingClientRect();
+          return rect.bottom > view.top && rect.top < view.bottom && rect.right > view.left && rect.left < view.right && (page.querySelector(".canvasWrapper canvas")?.width ?? 0) > 0;
+        });
+      }
+      if (ready) {
+        pdfSnapshotTimerRef.current = setTimeout(() => {
+          pdfSnapshotTimerRef.current = null;
+          clearPdfSnapshot();
+        }, 60);
+        return;
+      }
+      if (performance.now() - started > 2500) {
+        pdfSnapshotTimerRef.current = null;
+        clearPdfSnapshot();
+        return;
+      }
+      pdfSnapshotTimerRef.current = setTimeout(check, 50);
+    };
+    pdfSnapshotTimerRef.current = setTimeout(check, 0);
+  }, [clearPdfSnapshot]);
   useEffect4(() => () => {
     clearTimeout(toastTimerRef.current);
     clearTimeout(pulseTimerRef.current);
@@ -70878,7 +71120,7 @@ function FastPdfLayout({
     let alive = true;
     setTexProject(null);
     setTexProjectError("");
-    if (!/\.pdf$/i.test(documentLabel)) return;
+    if (!/\.pdf$/i.test(documentLabel) || /^dsh-resource:/i.test(documentLabel)) return;
     bridgePost("/project", { pdfPath: documentLabel }).then((project) => {
       if (!alive) return;
       if (project.tex !== null && project.rootTex) {
@@ -70980,6 +71222,7 @@ function FastPdfLayout({
         lastReadingAnchorRef.current = captureReadingAnchor(scrollerNode, layoutRef.current);
       }
       updateView();
+      watchPdfSnapshot();
     };
     scrollerNode.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -71027,17 +71270,21 @@ function FastPdfLayout({
       } catch {
       }
       pdfHostRef.current?.replaceChildren();
+      clearPdfSnapshot();
     };
-  }, [scrollerNode, updateView]);
+  }, [scrollerNode, updateView, watchPdfSnapshot, clearPdfSnapshot]);
   useEffect4(() => {
     const viewer = pdfViewerRef.current;
     if (viewer === null || viewerDocumentRef.current === pdfDocument) return;
     if (lastReadingAnchorRef.current !== null) {
       reloadReadingAnchorRef.current = lastReadingAnchorRef.current;
     }
+    const captured = capturePdfSnapshot(pdfSnapshotRef.current, scrollerNode, pdfHostRef.current);
+    setPdfRefreshing(scrollerNode, captured);
     viewerDocumentRef.current = pdfDocument;
     viewer.setDocument(pdfDocument);
-  }, [pdfDocument]);
+    watchPdfSnapshot();
+  }, [pdfDocument, scrollerNode, watchPdfSnapshot]);
   useEffect4(() => {
     if (scrollerNode === null) return;
     const onWheel = (event) => {
@@ -71806,7 +72053,7 @@ ${prompt2}` : prompt2);
         onOpenAnnotation: revealAnnotation,
         t: t2
       }
-    ))), annotationsOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
+    )), /* @__PURE__ */ React4.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" }), refreshError !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-refresh-error", role: "alert" }, /* @__PURE__ */ React4.createElement("span", null, t2("failed", { message: messageOf(refreshError) })), /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, t2("retry")))), annotationsOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
       AnnotationPanel,
       {
         overlay: true,
@@ -72356,6 +72603,7 @@ var zh = {
   failed: "\u65E0\u6CD5\u663E\u793A PDF\uFF1A{message}",
   password: "\u8FD9\u4E2A PDF \u9700\u8981\u5BC6\u7801\uFF0C\u8BF7\u4ECE\u201C\u6253\u5F00\u65B9\u5F0F\u201D\u5207\u6362\u5230\u5185\u7F6E PDF \u9605\u8BFB\u5668\u3002",
   unsupported: "\u5FEB\u901F PDF \u9605\u8BFB\u5668\u9700\u8981\u5B8C\u6574\u6587\u4EF6\u5185\u5BB9\u3002",
+  pdfReadUnavailable: "\u65E0\u6CD5\u8BFB\u53D6 PDF \u6587\u4EF6\u5185\u5BB9\u3002",
   retry: "\u91CD\u8BD5",
   outline: "\u76EE\u5F55",
   closeOutline: "\u6536\u8D77\u76EE\u5F55",
@@ -72642,6 +72890,7 @@ var en = {
   failed: "Cannot display PDF: {message}",
   password: "This PDF requires a password. Choose the built-in PDF viewer from \u201COpen with\u201D.",
   unsupported: "The fast PDF reader requires the complete file contents.",
+  pdfReadUnavailable: "Cannot read the PDF file contents.",
   retry: "Retry",
   outline: "Contents",
   closeOutline: "Hide contents",
@@ -72920,10 +73169,51 @@ var en = {
   texAltClickHint: "Hold Alt and click a source line to jump to its PDF position; hold Alt and click PDF text to locate its source. Ordinary clicks or moving the caret do not jump. Drag across PDF text to add a comment."
 };
 
+// src/previewFile.js
+var FILE_ADDRESS_PREFIX = "dsh-resource://file/";
+function sessionFileOf(address) {
+  if (typeof address !== "string" || !address.startsWith(FILE_ADDRESS_PREFIX)) {
+    throw new Error(`dsh-tex-edit: not a session file address "${String(address)}"`);
+  }
+  const suffix = address.slice(FILE_ADDRESS_PREFIX.length);
+  const end = suffix.search(/[?#]/);
+  const [scope, sessionId, ...segments] = (end === -1 ? suffix : suffix.slice(0, end)).split("/");
+  if (scope !== "session" || !sessionId || segments.length === 0) {
+    throw new Error(`dsh-tex-edit: not a session file address "${address}"`);
+  }
+  let hostId;
+  if (end !== -1 && suffix[end] === "?") {
+    const hash = suffix.indexOf("#", end + 1);
+    const query = suffix.slice(end + 1, hash === -1 ? void 0 : hash);
+    for (const part of query.split("&")) {
+      if (!part.startsWith("host=")) continue;
+      try {
+        const decoded = decodeURIComponent(part.slice(5));
+        if (decoded.length > 0) hostId = decoded;
+      } catch {
+      }
+      break;
+    }
+  }
+  let decodedSession;
+  try {
+    decodedSession = decodeURIComponent(sessionId);
+  } catch {
+    throw new Error(`dsh-tex-edit: malformed session file address "${address}"`);
+  }
+  let path;
+  try {
+    path = segments.map(decodeURIComponent).join("/");
+  } catch {
+    throw new Error(`dsh-tex-edit: malformed session file address "${address}"`);
+  }
+  return hostId === void 0 ? { sessionId: decodedSession, path } : { sessionId: decodedSession, path, hostId };
+}
+
 // src/client.jsx
 var LOCALE_NAMESPACE = "texEditReview";
 var client_default = {
-  inject: ["slots", "documentPreviews", "locale"],
+  inject: ["slots", "documentPreviews", "locale", "remote", "remote:workspaceFiles"],
   apply(ctx) {
     ctx.effect(
       () => ctx.locale.register(LOCALE_NAMESPACE, {
@@ -72954,13 +73244,22 @@ ${ANNOTATION_CSS}`;
       binaryExtensions: ["pdf"],
       priority: "extension",
       title: () => t2("rendererTitle"),
-      loading: "bytes-complete",
+      // Own the read lifecycle so DSH's auto-refresh never clears the body
+      // content and never unmounts the source workbench with it.
+      loading: "renderer",
       wrap: false
     }), "dsh-tex-edit: preview definition");
     ctx.effect(() => ctx.slots.inject("sidebar.right.tab.document", () => ctx.slots.register({
       name: "sidebar.right.tab.document",
       key: RENDERER_ID,
-      locale: LOCALE_NAMESPACE
+      locale: LOCALE_NAMESPACE,
+      inject: () => ({
+        readPdfBytes: (address, signal2) => {
+          const file = sessionFileOf(address);
+          const location2 = file.hostId === void 0 ? { path: file.path } : { path: file.path, hostId: file.hostId };
+          return ctx.remote.workspaceFiles.readBytes(file.sessionId, location2, {}, signal2);
+        }
+      })
     }, FastPdfBody)), "dsh-tex-edit: preview body");
   }
 };

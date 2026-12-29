@@ -78,7 +78,19 @@ function loadPanelSize() {
 }
 
 function messageOf(error) {
-  return error instanceof Error ? error.message : String(error)
+  if (error instanceof Error) return error.message
+  if (error !== null && typeof error === 'object' && typeof error.message === 'string') return error.message
+  return String(error)
+}
+
+function sameBytes(left, right) {
+  if (left === right) return true
+  if (!(left instanceof Uint8Array) || !(right instanceof Uint8Array)) return false
+  if (left.byteLength !== right.byteLength) return false
+  for (let index = 0; index < left.byteLength; index++) {
+    if (left[index] !== right[index]) return false
+  }
+  return true
 }
 
 const pathKey = value => String(value).replace(/\\/g, '/').toLowerCase()
@@ -204,6 +216,51 @@ function makeLayout(sizes, viewportWidth, zoomPreference) {
   }
 }
 
+/**
+ * Keep the currently visible raster pages above a viewer reset while a
+ * replacement PDF is opened. PDFViewer.setDocument clears its pages
+ * immediately; these short-lived canvas copies avoid a blank viewport until
+ * the new visible pages report data-loaded.
+ */
+function capturePdfSnapshot(layer, scroller, host) {
+  if (layer === null || host === null) return false
+  layer.replaceChildren()
+  const shell = scroller.parentElement
+  if (shell === null) return false
+  const shellRect = shell.getBoundingClientRect()
+  const view = scroller.getBoundingClientRect()
+  let captured = 0
+  for (const page of host.querySelectorAll('.page[data-page-number]')) {
+    const pageRect = page.getBoundingClientRect()
+    if (pageRect.bottom <= view.top || pageRect.top >= view.bottom) continue
+    for (const canvas of page.querySelectorAll('.canvasWrapper canvas')) {
+      if (!(canvas instanceof HTMLCanvasElement) || canvas.width === 0 || canvas.height === 0) continue
+      const rect = canvas.getBoundingClientRect()
+      if (rect.right <= view.left || rect.left >= view.right
+        || rect.bottom <= view.top || rect.top >= view.bottom) continue
+      const copy = document.createElement('canvas')
+      copy.width = canvas.width
+      copy.height = canvas.height
+      const context = copy.getContext('2d')
+      if (context === null) continue
+      context.drawImage(canvas, 0, 0)
+      copy.style.left = `${rect.left - shellRect.left}px`
+      copy.style.top = `${rect.top - shellRect.top}px`
+      copy.style.width = `${rect.width}px`
+      copy.style.height = `${rect.height}px`
+      layer.append(copy)
+      captured += 1
+    }
+  }
+  return captured > 0
+}
+
+function setPdfRefreshing(scroller, active) {
+  const main = scroller?.closest?.('.dsh-texview-main')
+  if (main === null || main === undefined) return
+  main.classList.toggle('dsh-texview-refreshing', active)
+}
+
 function LoadingState({ label, error, onRetry, retryLabel }) {
   return (
     <div className="dsh-texview-status" data-error={error ? '' : undefined} role={error ? 'alert' : 'status'}>
@@ -221,35 +278,122 @@ function LoadingState({ label, error, onRetry, retryLabel }) {
  */
 export function FastPdfBody(props) {
   const { content } = props
-  const data = content.kind === 'bytes' ? content.data : undefined
   const t = props.t
   const inputState = typeof props.useInput === 'function' ? props.useInput(state => state) : undefined
   const composerDraft = inputState?.draft ?? ''
   const composerPhase = inputState?.phase ?? 'plain'
   const fileMeta = typeof props.useResource === 'function' ? props.useResource(props.resourceAddress) : undefined
-  const documentLabel = fileMeta?.value?.absolutePath ?? String(props.resourceAddress ?? 'PDF')
+  // Keep the last real filesystem path for this resource. A transient resource
+  // refresh (status loading with no value) must not change the project path,
+  // because FastPdfLayout re-detects the TeX project whenever it changes and
+  // clears the source workbench first.
+  const resolvedPathRef = useRef({ address: props.resourceAddress, path: '' })
+  if (resolvedPathRef.current.address !== props.resourceAddress) {
+    resolvedPathRef.current = { address: props.resourceAddress, path: '' }
+  }
+  const resolvedPath = typeof fileMeta?.value?.absolutePath === 'string' && fileMeta.value.absolutePath.length > 0
+    ? fileMeta.value.absolutePath
+    : ''
+  if (resolvedPath !== '') resolvedPathRef.current.path = resolvedPath
+  const documentLabel = resolvedPathRef.current.path || resolvedPath || String(props.resourceAddress ?? 'PDF')
   const [attempt, setAttempt] = useState(0)
   const [compiledData, setCompiledData] = useState(null)
+  const [remoteBytes, setRemoteBytes] = useState(null)
+  const [remoteFailure, setRemoteFailure] = useState(undefined)
   const [session, setSession] = useState({ status: 'loading' })
   const openedRef = useRef(null)
+  const compiledRef = useRef(null)
+  const compileSeqRef = useRef(0)
+  const readPdfBytesRef = useRef(props.readPdfBytes)
+  readPdfBytesRef.current = props.readPdfBytes
+  const request = content.kind === 'renderer' ? content : undefined
+  const revision = request?.revision
+  const directData = content.kind === 'bytes' ? content.data : undefined
+  const data = directData !== undefined ? directData : request !== undefined ? remoteBytes ?? undefined : undefined
   const activeData = compiledData ?? data
 
-  useEffect(() => { setCompiledData(null) }, [data])
+  useEffect(() => {
+    if (request !== undefined) return undefined
+    // Direct byte content has no renderer-owned read; a newer payload replaces
+    // the last locally compiled result just as it always has.
+    compiledRef.current = null
+    setCompiledData(null)
+    return undefined
+  }, [directData, request])
+
+  useEffect(() => {
+    if (revision === undefined) return undefined
+    let cancelled = false
+    const controller = new AbortController()
+    const compileSeq = compileSeqRef.current
+    const read = readPdfBytesRef.current
+    setRemoteFailure(undefined)
+    if (typeof read !== 'function') {
+      setRemoteFailure(new Error(t('pdfReadUnavailable')))
+      request?.failed?.()
+      return undefined
+    }
+    Promise.resolve()
+      .then(() => read(props.resourceAddress, controller.signal))
+      .then((result) => {
+        if (cancelled) return
+        if (result === null || typeof result !== 'object' || result.ok !== true
+          || result.value === null || typeof result.value !== 'object'
+          || !(result.value.data instanceof Uint8Array)) {
+          setRemoteFailure(result?.error ?? new Error('PDF read failed'))
+          request?.failed?.()
+          return
+        }
+        const value = result.value
+        const next = value.data
+        const compiled = compiledRef.current
+        if (compiled !== null && sameBytes(compiled, next)) {
+          // The compiled PDF is already on screen. Keep that exact buffer so
+          // the host's refresh does not open the same document a second time.
+        } else if (compiled !== null && compileSeq !== compileSeqRef.current) {
+          // A compile landed while this read was in flight; its bytes win and
+          // the next host revision reconciles with the file watcher.
+        } else {
+          compiledRef.current = null
+          setCompiledData(null)
+        }
+        setRemoteFailure(undefined)
+        setRemoteBytes(previous => previous !== null && sameBytes(previous, next) ? previous : next)
+        request?.loaded?.(value.version ?? value.absolutePath ?? '')
+      }, (error) => {
+        if (cancelled) return
+        setRemoteFailure(error)
+        request?.failed?.()
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [revision, props.resourceAddress])
 
   useEffect(() => {
     if (activeData === undefined) {
       const opened = openedRef.current
       openedRef.current = null
       if (opened !== null) void opened.dispose()
-      setSession({ status: 'unsupported' })
+      setSession({ status: 'loading' })
       return undefined
     }
     let cancelled = false
     let opened
+    const reportOpenFailure = (error) => {
+      if (cancelled) return
+      // A watcher can observe a PDF while LaTeX is still replacing it. Keep
+      // the last good document and the source workbench alive; only the PDF
+      // pane reports the failed replacement and offers a retry.
+      setSession(current => current.status === 'ready'
+        ? { ...current, refreshError: error }
+        : { status: 'failed', error })
+    }
     try {
       opened = openPdf(activeData)
     } catch (error) {
-      setSession({ status: 'failed', error })
+      reportOpenFailure(error)
       return undefined
     }
     // Keep a ready preview mounted while replacement bytes open. Otherwise a
@@ -257,11 +401,8 @@ export function FastPdfBody(props) {
     setSession(current => current.status === 'ready' ? current : { status: 'loading' })
     opened.failure.then((error) => {
       if (cancelled) return
-      const current = openedRef.current
-      openedRef.current = null
-      if (current !== null) void current.dispose()
       void opened.dispose()
-      setSession({ status: 'failed', error })
+      reportOpenFailure(error)
     })
     opened.document.then((document) => {
       if (cancelled) {
@@ -273,11 +414,8 @@ export function FastPdfBody(props) {
       if (previous !== null && previous !== opened) void previous.dispose()
       setSession({ status: 'ready', document, failure: opened.failure })
     }, (error) => {
-      const current = openedRef.current
-      openedRef.current = null
-      if (current !== null && current !== opened) void current.dispose()
       void opened.dispose()
-      if (!cancelled) setSession({ status: 'failed', error })
+      reportOpenFailure(error)
     })
     return () => {
       cancelled = true
@@ -290,7 +428,31 @@ export function FastPdfBody(props) {
     if (opened !== null) void opened.dispose()
   }, [])
 
-  if (session.status === 'unsupported') {
+  const onPdfCompiled = useCallback((bytes) => {
+    compileSeqRef.current += 1
+    compiledRef.current = bytes
+    setCompiledData(bytes)
+  }, [])
+  const retryPdf = useCallback(() => {
+    // Renderer-owned content must be read again: retrying openPdf on the same
+    // truncated byte array can never recover a file that has since finished
+    // writing. Direct byte callers retain the local reopen fallback.
+    if (request !== undefined) request.reload()
+    else setAttempt(value => value + 1)
+  }, [request])
+
+  if (activeData === undefined) {
+    if (request !== undefined && remoteFailure !== undefined) {
+      return (
+        <div className="dsh-texview-root">
+          <LoadingState label={t('failed', { message: messageOf(remoteFailure) })} error
+            onRetry={() => request.reload()} retryLabel={t('retry')} />
+        </div>
+      )
+    }
+    if (request !== undefined) {
+      return <div className="dsh-texview-root"><LoadingState label={t('loading')} /></div>
+    }
     return <div className="dsh-texview-root"><LoadingState label={t('unsupported')} /></div>
   }
   if (session.status === 'failed') {
@@ -315,7 +477,9 @@ export function FastPdfBody(props) {
       composerDraft={composerDraft}
       composerPhase={composerPhase}
       documentLabel={documentLabel}
-      onPdfCompiled={bytes => setCompiledData(bytes)}
+      onPdfCompiled={onPdfCompiled}
+      refreshError={session.refreshError}
+      onRetry={retryPdf}
       scrollportRef={props.scrollportRef}
       t={t}
     />
@@ -324,7 +488,7 @@ export function FastPdfBody(props) {
 
 function FastPdfDocumentView({
   document: pdfDocument, workerFailure, storageKey, inputActions, composerDraft, composerPhase, documentLabel, onPdfCompiled,
-  scrollportRef, t,
+  refreshError, onRetry, scrollportRef, t,
 }) {
   const [failure, setFailure] = useState(undefined)
   const [attempt, setAttempt] = useState(0)
@@ -353,7 +517,7 @@ function FastPdfDocumentView({
     return () => { alive = false }
   }, [pdfDocument, workerFailure, attempt])
 
-  if (failure !== undefined) {
+  if (failure !== undefined && readyView === null) {
     return (
       <div className="dsh-texview-root">
         <LoadingState label={t('failed', { message: messageOf(failure) })} error
@@ -381,6 +545,8 @@ function FastPdfDocumentView({
       composerPhase={composerPhase}
       documentLabel={documentLabel}
       onPdfCompiled={onPdfCompiled}
+      refreshError={failure ?? refreshError}
+      onRetry={onRetry}
       scrollportRef={scrollportRef}
       t={t}
     />
@@ -389,7 +555,7 @@ function FastPdfDocumentView({
 
 function FastPdfLayout({
   document: pdfDocument, sizes, outline, labels, storageKey, inputActions, composerDraft,
-  composerPhase, documentLabel, onPdfCompiled, scrollportRef, t,
+  composerPhase, documentLabel, onPdfCompiled, refreshError, onRetry, scrollportRef, t,
 }) {
   const total = sizes.length
   const initialUiRef = useRef(null)
@@ -421,6 +587,8 @@ function FastPdfLayout({
   const [selectionAction, setSelectionAction] = useState(null)
   const scrollerRef = useRef(null)
   const pdfHostRef = useRef(null)
+  const pdfSnapshotRef = useRef(null)
+  const pdfSnapshotTimerRef = useRef(null)
   const pdfViewerRef = useRef(null)
   const outlineRef = useRef(null)
   const currentPageRef = useRef(1)
@@ -495,6 +663,56 @@ function FastPdfLayout({
     clearTimeout(toastTimerRef.current)
     toastTimerRef.current = setTimeout(() => setToast(''), 2600)
   }, [])
+  const clearPdfSnapshot = useCallback(() => {
+    if (pdfSnapshotTimerRef.current !== null) {
+      clearTimeout(pdfSnapshotTimerRef.current)
+      pdfSnapshotTimerRef.current = null
+    }
+    pdfSnapshotRef.current?.replaceChildren()
+    setPdfRefreshing(scrollerRef.current, false)
+  }, [])
+  const watchPdfSnapshot = useCallback(() => {
+    if (pdfSnapshotTimerRef.current !== null) {
+      clearTimeout(pdfSnapshotTimerRef.current)
+      pdfSnapshotTimerRef.current = null
+    }
+    const layer = pdfSnapshotRef.current
+    if (layer === null || layer.childElementCount === 0) return
+    const started = performance.now()
+    const check = () => {
+      const current = pdfSnapshotRef.current
+      if (current === null || current.childElementCount === 0) {
+        pdfSnapshotTimerRef.current = null
+        return
+      }
+      const scroller = scrollerRef.current
+      const host = pdfHostRef.current
+      let ready = false
+      if (scroller !== null && host !== null) {
+        const view = scroller.getBoundingClientRect()
+        ready = [...host.querySelectorAll('.page[data-page-number][data-loaded]')].some(page => {
+          const rect = page.getBoundingClientRect()
+          return rect.bottom > view.top && rect.top < view.bottom
+            && rect.right > view.left && rect.left < view.right
+            && (page.querySelector('.canvasWrapper canvas')?.width ?? 0) > 0
+        })
+      }
+      if (ready) {
+        pdfSnapshotTimerRef.current = setTimeout(() => {
+          pdfSnapshotTimerRef.current = null
+          clearPdfSnapshot()
+        }, 60)
+        return
+      }
+      if (performance.now() - started > 2500) {
+        pdfSnapshotTimerRef.current = null
+        clearPdfSnapshot()
+        return
+      }
+      pdfSnapshotTimerRef.current = setTimeout(check, 50)
+    }
+    pdfSnapshotTimerRef.current = setTimeout(check, 0)
+  }, [clearPdfSnapshot])
   useEffect(() => () => {
     clearTimeout(toastTimerRef.current)
     clearTimeout(pulseTimerRef.current)
@@ -615,7 +833,7 @@ function FastPdfLayout({
     let alive = true
     setTexProject(null)
     setTexProjectError('')
-    if (!/\.pdf$/i.test(documentLabel)) return
+    if (!/\.pdf$/i.test(documentLabel) || /^dsh-resource:/i.test(documentLabel)) return
     bridgePost('/project', { pdfPath: documentLabel }).then((project) => {
       if (!alive) return
       if (project.tex !== null && project.rootTex) {
@@ -721,6 +939,7 @@ function FastPdfLayout({
         lastReadingAnchorRef.current = captureReadingAnchor(scrollerNode, layoutRef.current)
       }
       updateView()
+      watchPdfSnapshot()
     }
     scrollerNode.addEventListener('scroll', onScroll, { passive: true })
     return () => {
@@ -770,8 +989,9 @@ function FastPdfLayout({
       viewerDocumentRef.current = null
       try { viewer.setDocument(null) } catch {}
       pdfHostRef.current?.replaceChildren()
+      clearPdfSnapshot()
     }
-  }, [scrollerNode, updateView])
+  }, [scrollerNode, updateView, watchPdfSnapshot, clearPdfSnapshot])
 
   // A compile replaces the PDF bytes, not the viewer instance. Reusing the
   // PDFViewer keeps its scroll/render machinery and selection listeners
@@ -782,9 +1002,12 @@ function FastPdfLayout({
     if (lastReadingAnchorRef.current !== null) {
       reloadReadingAnchorRef.current = lastReadingAnchorRef.current
     }
+    const captured = capturePdfSnapshot(pdfSnapshotRef.current, scrollerNode, pdfHostRef.current)
+    setPdfRefreshing(scrollerNode, captured)
     viewerDocumentRef.current = pdfDocument
     viewer.setDocument(pdfDocument)
-  }, [pdfDocument])
+    watchPdfSnapshot()
+  }, [pdfDocument, scrollerNode, watchPdfSnapshot])
 
   // Ctrl+wheel (and trackpad pinch, which Chromium reports as Ctrl+wheel)
   // zooms around the document point under the pointer. The listener is
@@ -1520,6 +1743,13 @@ function FastPdfLayout({
               />
             )}
           </div>
+          <div ref={pdfSnapshotRef} className="dsh-texview-snapshot" aria-hidden="true" />
+          {refreshError !== undefined && (
+            <div className="dsh-texview-refresh-error" role="alert">
+              <span>{t('failed', { message: messageOf(refreshError) })}</span>
+              <button type="button" className="dsh-texview-retry" onClick={onRetry}>{t('retry')}</button>
+            </div>
+          )}
         </div>
         {annotationsOpen && workbenchActive && (
           <AnnotationPanel
