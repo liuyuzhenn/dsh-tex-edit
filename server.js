@@ -23,7 +23,7 @@ const SOURCE_RE = /\.(tex|bib|sty|cls|bst|bbl)$/i
 const PROJECT_CONFIG_FILE = '.dsh-tex-edit.json'
 const COMPILERS = new Set(['auto', 'xelatex', 'lualatex', 'pdflatex'])
 const DEFAULT_PROJECT_CONFIG = Object.freeze({
-  version: 1, rootTex: '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: false,
+  version: 1, rootTex: '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: true,
 })
 // The Windows SyncTeX CLI writes its report in the console ANSI codepage.
 // On this Chinese Windows installation that is GBK even though the .synctex
@@ -213,7 +213,7 @@ async function loadProjectSettings(projectDir, fallbackRoot) {
       texVersion,
       outputDir,
       haltOnError: raw?.haltOnError !== false,
-      reviewChanges: raw?.reviewChanges === true,
+      reviewChanges: raw?.reviewChanges !== false,
     },
   }
 }
@@ -402,7 +402,7 @@ function validateProjectConfig(value, projectDir) {
     texVersion: value.texVersion.trim(),
     outputDir: posixRelative(projectDir, buildDir),
     haltOnError: value.haltOnError !== false,
-    reviewChanges: value.reviewChanges === true,
+    reviewChanges: value.reviewChanges !== false,
   }
 }
 

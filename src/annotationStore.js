@@ -37,8 +37,8 @@ function storePath(projectDir) {
 export async function reviewChangesEnabled(projectDir) {
   try {
     const config = JSON.parse(await fs.readFile(path.join(projectDir, '.dsh-tex-edit.json'), 'utf8'))
-    return config?.reviewChanges === true
-  } catch { return false }
+    return config?.reviewChanges !== false
+  } catch { return true }
 }
 
 function clampLine(value, lines) {

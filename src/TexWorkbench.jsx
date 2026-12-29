@@ -9,7 +9,6 @@ const SOURCE_FONT_SIZE_KEY = 'dsh-tex-edit:source-font-size'
 const VIM_ENABLED_KEY = 'dsh-tex-edit:vim-mode'
 const SOURCE_STYLE_KEY = 'dsh-tex-edit:source-style'
 const WRAP_LINES_KEY = 'dsh-tex-edit:wrap-lines'
-const AUTO_COMPILE_ON_SAVE_KEY = 'dsh-tex-edit:auto-compile-on-save'
 const LEGACY_PREFERENCE_PREFIX = 'dsh-pdf-edit:'
 const DEFAULT_SOURCE_FONT_SIZE = 12
 const MIN_SOURCE_FONT_SIZE = 9
@@ -60,10 +59,6 @@ function loadWrapLines() {
     if (saved === '0' || saved === 'false') return false
   } catch {}
   return true
-}
-
-function loadAutoCompileOnSave() {
-  try { return readPreference(AUTO_COMPILE_ON_SAVE_KEY) === '1' } catch { return false }
 }
 
 function loadSourceLatinFont() {
@@ -166,7 +161,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const files = project.files
   const rootFile = files.find(file => pathKey(file.path) === pathKey(project.rootTex)) ?? files[0]
   const projectConfig = project.config ?? {
-    version: 1, rootTex: rootFile?.relative ?? '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: false,
+    version: 1, rootTex: rootFile?.relative ?? '', compiler: 'auto', texVersion: 'auto', outputDir: '.', haltOnError: true, reviewChanges: true,
   }
   const texInstallations = project.texInstallations ?? []
   const [doc, setDoc] = useState({ path: rootFile?.path ?? '', relative: rootFile?.relative ?? '', content: '', saved: '', mtimeMs: 0 })
@@ -181,7 +176,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont)
   const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont)
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled)
-  const [autoCompileOnSave, setAutoCompileOnSave] = useState(loadAutoCompileOnSave)
   const [leftTool, setLeftTool] = useState(null)
   const settingsOpen = leftTool === 'settings'
   const [collapsedDirs, setCollapsedDirs] = useState(() => new Set())
@@ -569,14 +563,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   }
   compileRef.current = compile
 
-  const saveWithAutoCompile = useCallback(async () => {
-    const hadChanges = docRef.current.content !== docRef.current.saved
-    const saved = await saveCurrent()
-    if (!saved || !hadChanges || !autoCompileOnSave) return saved
-    await compileRef.current?.(true)
-    return saved
-  }, [saveCurrent, autoCompileOnSave])
-
   const changeFontSize = (delta) => {
     const next = Math.min(MAX_SOURCE_FONT_SIZE, Math.max(MIN_SOURCE_FONT_SIZE, fontSize + delta))
     if (next === fontSize) return
@@ -594,10 +580,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   useEffect(() => {
     try { window.localStorage.setItem(VIM_ENABLED_KEY, vimEnabled ? '1' : '0') } catch {}
   }, [vimEnabled])
-
-  useEffect(() => {
-    try { window.localStorage.setItem(AUTO_COMPILE_ON_SAVE_KEY, autoCompileOnSave ? '1' : '0') } catch {}
-  }, [autoCompileOnSave])
 
   useEffect(() => {
     try { window.localStorage.setItem(SOURCE_STYLE_KEY, sourceStyle) } catch {}
@@ -807,7 +789,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
         if (event.shiftKey) void compileRef.current?.()
-        else void saveWithAutoCompile()
+        else void saveCurrent()
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
         event.preventDefault()
         setLeftTool('search')
@@ -815,7 +797,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [saveWithAutoCompile])
+  }, [saveCurrent])
 
   const dirty = doc.content !== doc.saved
 
@@ -1016,126 +998,11 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                   onClick={() => changeFontSize(1)}>A+</button>
               </div>
             </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label">{t('texLatinFontLabel')}</span>
-              <select className="dsh-texedit-theme-select" aria-label={t('texLatinFontAria')}
-                value={latinFontId} onChange={event => setLatinFontId(event.target.value)}>
-                {SOURCE_LATIN_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
-              </select>
-            </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label">{t('texCjkFontLabel')}</span>
-              <select className="dsh-texedit-theme-select" aria-label={t('texCjkFontAria')}
-                value={cjkFontId} onChange={event => setCjkFontId(event.target.value)}>
-                {SOURCE_CJK_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
-              </select>
-            </div>
           </section>
-          <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-editing">
-            <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-editing">
-              {t('texSettingsEditing')}
+          <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-status">
+            <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-status">
+              {t('texBuildStatus')}
             </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label">{t('texStyleLabel')}</span>
-              <select className="dsh-texedit-theme-select" aria-label={t('texStyleAria')}
-                title={t('texStyleHint')} value={sourceStyle}
-                onChange={event => setSourceStyle(event.target.value)}>
-                <option value="code">{t('texStyleCode')}</option>
-                <option value="text">{t('texStyleText')}</option>
-              </select>
-            </div>
-            <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texWrapHint')}>
-              <span className="dsh-texedit-settings-label">{t('texWrapLabel')}</span>
-              <input type="checkbox" role="switch" className="dsh-texedit-switch"
-                aria-label={t('texWrapAria')} checked={wrapLines}
-                onChange={event => setWrapLines(event.target.checked)} />
-            </label>
-            <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row"
-              title={vimEnabled ? t('texVimOnHint') : t('texVimOffHint')}>
-              <span className="dsh-texedit-settings-label">{t('texVimLabel')}</span>
-              <input type="checkbox" role="switch" className="dsh-texedit-switch"
-                aria-label={t('texVimAria')} checked={vimEnabled}
-                onChange={event => setVimEnabled(event.target.checked)} />
-            </label>
-            <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row"
-              title={t('texAutoCompileHint')}>
-              <span className="dsh-texedit-settings-label">{t('texAutoCompileLabel')}</span>
-              <input type="checkbox" role="switch" className="dsh-texedit-switch"
-                aria-label={t('texAutoCompileAria')} checked={autoCompileOnSave}
-                onChange={event => setAutoCompileOnSave(event.target.checked)} />
-            </label>
-          </section>
-          <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-collab">
-            <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-collab">
-              {t('texSettingsCollab')}
-            </div>
-            <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texReviewHint')}>
-              <span className="dsh-texedit-settings-label">{t('texReviewLabel')}</span>
-              <input type="checkbox" role="switch" className="dsh-texedit-switch"
-                aria-label={t('texReviewAria')} checked={projectConfig.reviewChanges === true} disabled={projectSaving}
-                onChange={event => { void applyProjectConfig({ reviewChanges: event.target.checked }) }} />
-            </label>
-          </section>
-          <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-build">
-            <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-build">
-              {t('texSettingsBuild')}
-            </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label" title={t('texRootHint')}>{t('texRootLabel')}</span>
-              <select className="dsh-texedit-theme-select dsh-texedit-project-select" aria-label={t('texRootAria')}
-                title={t('texRootHint')} value={projectConfig.rootTex} disabled={projectSaving}
-                onChange={event => { void applyProjectConfig({ rootTex: event.target.value }) }}>
-                {files.filter(file => file.ext === 'tex').map(file => (
-                  <option key={file.path} value={file.relative}>{file.relative}</option>
-                ))}
-              </select>
-            </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label">{t('texCompilerLabel')}</span>
-              <select className="dsh-texedit-theme-select" aria-label={t('texCompilerAria')}
-                title={t('texCompilerHint')} value={projectConfig.compiler} disabled={projectSaving}
-                onChange={event => { void applyProjectConfig({ compiler: event.target.value }) }}>
-                <option value="auto">{t('texCompilerAuto')}</option>
-                <option value="xelatex">XeLaTeX</option>
-                <option value="lualatex">LuaLaTeX</option>
-                <option value="pdflatex">pdfLaTeX</option>
-              </select>
-            </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label">{t('texVersionLabel')}</span>
-              <select className="dsh-texedit-theme-select" aria-label={t('texVersionAria')}
-                title={t('texVersionHint')} value={projectConfig.texVersion} disabled={projectSaving}
-                onChange={event => { void applyProjectConfig({ texVersion: event.target.value }) }}>
-                <option value="auto">{t('texVersionAuto')}</option>
-                {texInstallations.map(installation => (
-                  <option key={installation.id} value={installation.id}>{installation.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="dsh-texedit-settings-row">
-              <span className="dsh-texedit-settings-label" title={t('texOutputDirHint')}>{t('texOutputDirLabel')}</span>
-              <input type="text" className="dsh-texedit-theme-select dsh-texedit-settings-input"
-                aria-label={t('texOutputDirAria')} title={t('texOutputDirHint')}
-                spellCheck={false} autoCapitalize="off" autoCorrect="off"
-                value={outputDirDraft} disabled={projectSaving}
-                onChange={event => setOutputDirDraft(event.target.value)}
-                onBlur={() => { void commitOutputDir() }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    event.currentTarget.blur()
-                  } else if (event.key === 'Escape') {
-                    setOutputDirDraft(projectConfig.outputDir)
-                    event.currentTarget.blur()
-                  }
-                }} />
-            </div>
-            <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texHaltHint')}>
-              <span className="dsh-texedit-settings-label">{t('texHaltLabel')}</span>
-              <input type="checkbox" role="switch" className="dsh-texedit-switch"
-                aria-label={t('texHaltAria')} checked={projectConfig.haltOnError !== false} disabled={projectSaving}
-                onChange={event => { void applyProjectConfig({ haltOnError: event.target.checked }) }} />
-            </label>
             <div className="dsh-texedit-settings-summary"
               title={project.activeTex === null || project.activeTex === undefined
                 ? undefined : `${project.activeTex.path} · ${project.compiler}.exe`}>
@@ -1157,6 +1024,122 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               </div>
             )}
           </section>
+          <details className="dsh-texedit-settings-details">
+            <summary>{t('texAdvancedSettings')}</summary>
+            <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-editing">
+              <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-editing">
+                {t('texSettingsEditing')}
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label">{t('texLatinFontLabel')}</span>
+                <select className="dsh-texedit-theme-select" aria-label={t('texLatinFontAria')}
+                  value={latinFontId} onChange={event => setLatinFontId(event.target.value)}>
+                  {SOURCE_LATIN_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
+                </select>
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label">{t('texCjkFontLabel')}</span>
+                <select className="dsh-texedit-theme-select" aria-label={t('texCjkFontAria')}
+                  value={cjkFontId} onChange={event => setCjkFontId(event.target.value)}>
+                  {SOURCE_CJK_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
+                </select>
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label">{t('texStyleLabel')}</span>
+                <select className="dsh-texedit-theme-select" aria-label={t('texStyleAria')}
+                  title={t('texStyleHint')} value={sourceStyle}
+                  onChange={event => setSourceStyle(event.target.value)}>
+                  <option value="code">{t('texStyleCode')}</option>
+                  <option value="text">{t('texStyleText')}</option>
+                </select>
+              </div>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texWrapHint')}>
+                <span className="dsh-texedit-settings-label">{t('texWrapLabel')}</span>
+                <input type="checkbox" role="switch" className="dsh-texedit-switch"
+                  aria-label={t('texWrapAria')} checked={wrapLines}
+                  onChange={event => setWrapLines(event.target.checked)} />
+              </label>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row"
+                title={vimEnabled ? t('texVimOnHint') : t('texVimOffHint')}>
+                <span className="dsh-texedit-settings-label">{t('texVimLabel')}</span>
+                <input type="checkbox" role="switch" className="dsh-texedit-switch"
+                  aria-label={t('texVimAria')} checked={vimEnabled}
+                  onChange={event => setVimEnabled(event.target.checked)} />
+              </label>
+            </section>
+            <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-collab">
+              <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-collab">
+                {t('texSettingsCollab')}
+              </div>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texReviewHint')}>
+                <span className="dsh-texedit-settings-label">{t('texReviewLabel')}</span>
+                <input type="checkbox" role="switch" className="dsh-texedit-switch"
+                  aria-label={t('texReviewAria')} checked={projectConfig.reviewChanges !== false} disabled={projectSaving}
+                  onChange={event => { void applyProjectConfig({ reviewChanges: event.target.checked }) }} />
+              </label>
+            </section>
+            <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-build">
+              <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-build">
+                {t('texSettingsBuild')}
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label" title={t('texRootHint')}>{t('texRootLabel')}</span>
+                <select className="dsh-texedit-theme-select dsh-texedit-project-select" aria-label={t('texRootAria')}
+                  title={t('texRootHint')} value={projectConfig.rootTex} disabled={projectSaving}
+                  onChange={event => { void applyProjectConfig({ rootTex: event.target.value }) }}>
+                  {files.filter(file => file.ext === 'tex').map(file => (
+                    <option key={file.path} value={file.relative}>{file.relative}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label">{t('texCompilerLabel')}</span>
+                <select className="dsh-texedit-theme-select" aria-label={t('texCompilerAria')}
+                  title={t('texCompilerHint')} value={projectConfig.compiler} disabled={projectSaving}
+                  onChange={event => { void applyProjectConfig({ compiler: event.target.value }) }}>
+                  <option value="auto">{t('texCompilerAuto')}</option>
+                  <option value="xelatex">XeLaTeX</option>
+                  <option value="lualatex">LuaLaTeX</option>
+                  <option value="pdflatex">pdfLaTeX</option>
+                </select>
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label">{t('texVersionLabel')}</span>
+                <select className="dsh-texedit-theme-select" aria-label={t('texVersionAria')}
+                  title={t('texVersionHint')} value={projectConfig.texVersion} disabled={projectSaving}
+                  onChange={event => { void applyProjectConfig({ texVersion: event.target.value }) }}>
+                  <option value="auto">{t('texVersionAuto')}</option>
+                  {texInstallations.map(installation => (
+                    <option key={installation.id} value={installation.id}>{installation.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="dsh-texedit-settings-row">
+                <span className="dsh-texedit-settings-label" title={t('texOutputDirHint')}>{t('texOutputDirLabel')}</span>
+                <input type="text" className="dsh-texedit-theme-select dsh-texedit-settings-input"
+                  aria-label={t('texOutputDirAria')} title={t('texOutputDirHint')}
+                  spellCheck={false} autoCapitalize="off" autoCorrect="off"
+                  value={outputDirDraft} disabled={projectSaving}
+                  onChange={event => setOutputDirDraft(event.target.value)}
+                  onBlur={() => { void commitOutputDir() }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      event.currentTarget.blur()
+                    } else if (event.key === 'Escape') {
+                      setOutputDirDraft(projectConfig.outputDir)
+                      event.currentTarget.blur()
+                    }
+                  }} />
+              </div>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texHaltHint')}>
+                <span className="dsh-texedit-settings-label">{t('texHaltLabel')}</span>
+                <input type="checkbox" role="switch" className="dsh-texedit-switch"
+                  aria-label={t('texHaltAria')} checked={projectConfig.haltOnError !== false} disabled={projectSaving}
+                  onChange={event => { void applyProjectConfig({ haltOnError: event.target.checked }) }} />
+              </label>
+            </section>
+          </details>
         </div>
       )}
       <div className="dsh-texedit-code-body">
@@ -1387,7 +1370,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           onView={api => { cmApiRef.current = api }}
           onChange={value => setDoc(current => current.content === value ? current : { ...current, content: value })}
           onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
-          onSave={() => { void saveWithAutoCompile() }}
+          onSave={() => { void saveCurrent() }}
           onAltClick={(line) => {
             if (activeRef.current !== null && activeRef.current.ext === 'tex') {
               void onForward?.(activeRef.current.path, line)

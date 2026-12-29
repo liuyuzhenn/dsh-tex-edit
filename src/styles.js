@@ -19,6 +19,7 @@ export const CSS_TEXT = `
 }
 
 .dsh-texview-toolbar {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -69,6 +70,60 @@ export const CSS_TEXT = `
 .dsh-texview-toolbar button[aria-pressed="true"] {
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more {
+  position: relative;
+  flex: none;
+}
+
+.dsh-texview-more > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--dsw-alias-label-secondary);
+  list-style: none;
+  cursor: pointer;
+}
+
+.dsh-texview-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsh-texview-more > summary:hover,
+.dsh-texview-more[open] > summary {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more > summary:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texview-more-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 128px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+}
+
+.dsh-texview-more-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 6px;
 }
 
 .dsh-texview-outline-toggle {

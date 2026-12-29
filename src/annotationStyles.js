@@ -4,6 +4,37 @@
  * while a region is being dragged, so native text selection stays available.
  */
 export const ANNOTATION_CSS = `
+.dsh-texedit-selection-action {
+  position: fixed;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  appearance: none;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, 0);
+}
+
+.dsh-texedit-selection-action:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-texedit-selection-action:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .dsh-texview-text {
   position: absolute;
   inset: 0;
@@ -134,17 +165,7 @@ export const ANNOTATION_CSS = `
   line-height: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transform: translateY(2px) scale(0.92);
-  transform-origin: top right;
-  transition: opacity 120ms ease, transform 120ms ease;
   pointer-events: none;
-}
-
-.dsh-texedit-tool:hover .dsh-texedit-count,
-.dsh-texedit-tool:focus-visible .dsh-texedit-count {
-  opacity: 1;
-  transform: translateY(0) scale(1);
 }
 
 .dsh-texedit-panel {
@@ -172,12 +193,17 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-panel-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-resolved-toggle {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 2px 5px;
   border: 0;
   border-radius: 4px;
@@ -1026,6 +1052,48 @@ export const ANNOTATION_CSS = `
   font-size: var(--dsh-texedit-control-font-size);
   font-weight: 600;
   line-height: 1.4;
+}
+
+.dsh-texedit-settings-details {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.dsh-texedit-settings-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 1px;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dsh-texedit-settings-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsh-texedit-settings-details > summary::before {
+  content: '▸';
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+}
+
+.dsh-texedit-settings-details[open] > summary::before {
+  content: '▾';
+}
+
+.dsh-texedit-settings-details > summary:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.dsh-texedit-settings-details .dsh-texedit-settings-section:first-of-type {
+  margin-top: 2px;
 }
 
 .dsh-texedit-settings-row {

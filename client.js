@@ -57,6 +57,7 @@ var CSS_TEXT = `
 }
 
 .dsh-texview-toolbar {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -107,6 +108,60 @@ var CSS_TEXT = `
 .dsh-texview-toolbar button[aria-pressed="true"] {
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more {
+  position: relative;
+  flex: none;
+}
+
+.dsh-texview-more > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: var(--dsw-alias-label-secondary);
+  list-style: none;
+  cursor: pointer;
+}
+
+.dsh-texview-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsh-texview-more > summary:hover,
+.dsh-texview-more[open] > summary {
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more > summary:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texview-more-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 128px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+}
+
+.dsh-texview-more-menu button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 6px;
 }
 
 .dsh-texview-outline-toggle {
@@ -387,6 +442,37 @@ var SCROLLBAR_CSS = `
 
 // src/annotationStyles.js
 var ANNOTATION_CSS = `
+.dsh-texedit-selection-action {
+  position: fixed;
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  appearance: none;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, 0);
+}
+
+.dsh-texedit-selection-action:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-texedit-selection-action:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .dsh-texview-text {
   position: absolute;
   inset: 0;
@@ -517,17 +603,7 @@ var ANNOTATION_CSS = `
   line-height: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transform: translateY(2px) scale(0.92);
-  transform-origin: top right;
-  transition: opacity 120ms ease, transform 120ms ease;
   pointer-events: none;
-}
-
-.dsh-texedit-tool:hover .dsh-texedit-count,
-.dsh-texedit-tool:focus-visible .dsh-texedit-count {
-  opacity: 1;
-  transform: translateY(0) scale(1);
 }
 
 .dsh-texedit-panel {
@@ -555,12 +631,17 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-panel-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-resolved-toggle {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 2px 5px;
   border: 0;
   border-radius: 4px;
@@ -1409,6 +1490,48 @@ var ANNOTATION_CSS = `
   font-size: var(--dsh-texedit-control-font-size);
   font-weight: 600;
   line-height: 1.4;
+}
+
+.dsh-texedit-settings-details {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.dsh-texedit-settings-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 1px;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dsh-texedit-settings-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsh-texedit-settings-details > summary::before {
+  content: '\u25B8';
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+}
+
+.dsh-texedit-settings-details[open] > summary::before {
+  content: '\u25BE';
+}
+
+.dsh-texedit-settings-details > summary:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.dsh-texedit-settings-details .dsh-texedit-settings-section:first-of-type {
+  margin-top: 2px;
 }
 
 .dsh-texedit-settings-row {
@@ -58246,7 +58369,6 @@ var SOURCE_FONT_SIZE_KEY = "dsh-tex-edit:source-font-size";
 var VIM_ENABLED_KEY = "dsh-tex-edit:vim-mode";
 var SOURCE_STYLE_KEY = "dsh-tex-edit:source-style";
 var WRAP_LINES_KEY = "dsh-tex-edit:wrap-lines";
-var AUTO_COMPILE_ON_SAVE_KEY = "dsh-tex-edit:auto-compile-on-save";
 var LEGACY_PREFERENCE_PREFIX = "dsh-pdf-edit:";
 var DEFAULT_SOURCE_FONT_SIZE = 12;
 var MIN_SOURCE_FONT_SIZE = 9;
@@ -58303,13 +58425,6 @@ function loadWrapLines() {
   } catch {
   }
   return true;
-}
-function loadAutoCompileOnSave() {
-  try {
-    return readPreference(AUTO_COMPILE_ON_SAVE_KEY) === "1";
-  } catch {
-    return false;
-  }
 }
 function loadSourceLatinFont() {
   try {
@@ -58446,7 +58561,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     texVersion: "auto",
     outputDir: ".",
     haltOnError: true,
-    reviewChanges: false
+    reviewChanges: true
   };
   const texInstallations = project.texInstallations ?? [];
   const [doc2, setDoc] = useState({ path: rootFile?.path ?? "", relative: rootFile?.relative ?? "", content: "", saved: "", mtimeMs: 0 });
@@ -58461,7 +58576,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont);
   const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont);
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled);
-  const [autoCompileOnSave, setAutoCompileOnSave] = useState(loadAutoCompileOnSave);
   const [leftTool, setLeftTool] = useState(null);
   const settingsOpen = leftTool === "settings";
   const [collapsedDirs, setCollapsedDirs] = useState(() => /* @__PURE__ */ new Set());
@@ -58832,13 +58946,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     }
   };
   compileRef.current = compile;
-  const saveWithAutoCompile = useCallback(async () => {
-    const hadChanges = docRef.current.content !== docRef.current.saved;
-    const saved = await saveCurrent();
-    if (!saved || !hadChanges || !autoCompileOnSave) return saved;
-    await compileRef.current?.(true);
-    return saved;
-  }, [saveCurrent, autoCompileOnSave]);
   const changeFontSize = (delta) => {
     const next = Math.min(MAX_SOURCE_FONT_SIZE, Math.max(MIN_SOURCE_FONT_SIZE, fontSize + delta));
     if (next === fontSize) return;
@@ -58862,12 +58969,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     } catch {
     }
   }, [vimEnabled]);
-  useEffect2(() => {
-    try {
-      window.localStorage.setItem(AUTO_COMPILE_ON_SAVE_KEY, autoCompileOnSave ? "1" : "0");
-    } catch {
-    }
-  }, [autoCompileOnSave]);
   useEffect2(() => {
     try {
       window.localStorage.setItem(SOURCE_STYLE_KEY, sourceStyle);
@@ -59088,7 +59189,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         if (event.shiftKey) void compileRef.current?.();
-        else void saveWithAutoCompile();
+        else void saveCurrent();
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setLeftTool("search");
@@ -59096,7 +59197,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [saveWithAutoCompile]);
+  }, [saveCurrent]);
   const dirty = doc2.content !== doc2.saved;
   useEffect2(() => {
     if (!dirty) return;
@@ -59308,7 +59409,20 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           onClick: () => changeFontSize(1)
         },
         "A+"
-      ))), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texLatinFontLabel")), /* @__PURE__ */ React2.createElement(
+      )))),
+      /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-status" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-status" }, t2("texBuildStatus")), /* @__PURE__ */ React2.createElement(
+        "div",
+        {
+          className: "dsh-texedit-settings-summary",
+          title: project.activeTex === null || project.activeTex === void 0 ? void 0 : `${project.activeTex.path} \xB7 ${project.compiler}.exe`
+        },
+        t2("texBuildSummary", {
+          compiler: activeCompilerLabel,
+          tex: project.activeTex?.label ?? t2("texNoDistribution"),
+          output: outputFileLabel ?? t2("texOutputUnknown")
+        })
+      ), project.configError && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texConfigInvalid")), project.texFallbackFrom && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texVersionFallback", { version: project.texFallbackFrom })), projectError && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-error", role: "alert" }, t2("texConfigSaveFailed", { message: projectError }))),
+      /* @__PURE__ */ React2.createElement("details", { className: "dsh-texedit-settings-details" }, /* @__PURE__ */ React2.createElement("summary", null, t2("texAdvancedSettings")), /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-editing" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-editing" }, t2("texSettingsEditing")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texLatinFontLabel")), /* @__PURE__ */ React2.createElement(
         "select",
         {
           className: "dsh-texedit-theme-select",
@@ -59326,8 +59440,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           onChange: (event) => setCjkFontId(event.target.value)
         },
         SOURCE_CJK_FONTS.map((font) => /* @__PURE__ */ React2.createElement("option", { key: font.id, value: font.id }, font.label))
-      ))),
-      /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-editing" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-editing" }, t2("texSettingsEditing")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texStyleLabel")), /* @__PURE__ */ React2.createElement(
+      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texStyleLabel")), /* @__PURE__ */ React2.createElement(
         "select",
         {
           className: "dsh-texedit-theme-select",
@@ -59366,40 +59479,20 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onChange: (event) => setVimEnabled(event.target.checked)
           }
         )
-      ), /* @__PURE__ */ React2.createElement(
-        "label",
-        {
-          className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row",
-          title: t2("texAutoCompileHint")
-        },
-        /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texAutoCompileLabel")),
-        /* @__PURE__ */ React2.createElement(
-          "input",
-          {
-            type: "checkbox",
-            role: "switch",
-            className: "dsh-texedit-switch",
-            "aria-label": t2("texAutoCompileAria"),
-            checked: autoCompileOnSave,
-            onChange: (event) => setAutoCompileOnSave(event.target.checked)
-          }
-        )
-      )),
-      /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-collab" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-collab" }, t2("texSettingsCollab")), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", title: t2("texReviewHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texReviewLabel")), /* @__PURE__ */ React2.createElement(
+      )), /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-collab" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-collab" }, t2("texSettingsCollab")), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", title: t2("texReviewHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texReviewLabel")), /* @__PURE__ */ React2.createElement(
         "input",
         {
           type: "checkbox",
           role: "switch",
           className: "dsh-texedit-switch",
           "aria-label": t2("texReviewAria"),
-          checked: projectConfig.reviewChanges === true,
+          checked: projectConfig.reviewChanges !== false,
           disabled: projectSaving,
           onChange: (event) => {
             void applyProjectConfig({ reviewChanges: event.target.checked });
           }
         }
-      ))),
-      /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-build" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-build" }, t2("texSettingsBuild")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label", title: t2("texRootHint") }, t2("texRootLabel")), /* @__PURE__ */ React2.createElement(
+      ))), /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-build" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-build" }, t2("texSettingsBuild")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label", title: t2("texRootHint") }, t2("texRootLabel")), /* @__PURE__ */ React2.createElement(
         "select",
         {
           className: "dsh-texedit-theme-select dsh-texedit-project-select",
@@ -59481,18 +59574,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             void applyProjectConfig({ haltOnError: event.target.checked });
           }
         }
-      )), /* @__PURE__ */ React2.createElement(
-        "div",
-        {
-          className: "dsh-texedit-settings-summary",
-          title: project.activeTex === null || project.activeTex === void 0 ? void 0 : `${project.activeTex.path} \xB7 ${project.compiler}.exe`
-        },
-        t2("texBuildSummary", {
-          compiler: activeCompilerLabel,
-          tex: project.activeTex?.label ?? t2("texNoDistribution"),
-          output: outputFileLabel ?? t2("texOutputUnknown")
-        })
-      ), project.configError && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texConfigInvalid")), project.texFallbackFrom && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texVersionFallback", { version: project.texFallbackFrom })), projectError && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-error", role: "alert" }, t2("texConfigSaveFailed", { message: projectError })))
+      ))))
     ),
     /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-body" }, /* @__PURE__ */ React2.createElement("nav", { className: "dsh-texedit-rail", "aria-label": t2("texRailLabel") }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-rail-group" }, /* @__PURE__ */ React2.createElement(
       "button",
@@ -59859,7 +59941,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         onChange: (value) => setDoc((current) => current.content === value ? current : { ...current, content: value }),
         onCursor: (line, column) => setCursor((previous) => previous.line === line && previous.column === column ? previous : { line, column }),
         onSave: () => {
-          void saveWithAutoCompile();
+          void saveCurrent();
         },
         onAltClick: (line) => {
           if (activeRef.current !== null && activeRef.current.ext === "tex") {
@@ -60285,6 +60367,7 @@ function FastPdfLayout({
   const [outlineOpen, setOutlineOpen] = useState3(false);
   const [zoomPreference, setZoomPreference] = useState3(null);
   const [scrollerNode, setScrollerNode] = useState3(null);
+  const [selectionAction, setSelectionAction] = useState3(null);
   const scrollerRef = useRef3(null);
   const currentPageRef = useRef3(1);
   const anchorRef = useRef3(null);
@@ -60293,7 +60376,6 @@ function FastPdfLayout({
   const viewportWidthRef = useRef3(0);
   const zoomTargetRef = useRef3(null);
   const [annotations, setAnnotations] = useState3(() => loadAnnotations(storageKey, total));
-  const [selectEnabled, setSelectEnabled] = useState3(false);
   const [highlightsVisible, setHighlightsVisible] = useState3(true);
   const [annotationsOpen, setAnnotationsOpen] = useState3(false);
   const [pending, setPending] = useState3(null);
@@ -60310,6 +60392,7 @@ function FastPdfLayout({
   const annotationSyncRef = useRef3({ projectDir: null, ready: false, lastSerialized: null, saving: false });
   const toastTimerRef = useRef3(null);
   const mainRef = useRef3(null);
+  const moreRef = useRef3(null);
   const [texProject, setTexProject] = useState3(null);
   const [texProjectError, setTexProjectError] = useState3("");
   const [texProjectNonce, setTexProjectNonce] = useState3(0);
@@ -60333,6 +60416,35 @@ function FastPdfLayout({
   useEffect4(() => () => {
     clearTimeout(toastTimerRef.current);
     clearTimeout(pulseTimerRef.current);
+  }, []);
+  useEffect4(() => {
+    if (selectionAction === null) return void 0;
+    const dismiss = (event) => {
+      if (event.type === "pointerdown" && event.target instanceof Element && event.target.closest("[data-tex-selection-action]")) return;
+      setSelectionAction(null);
+    };
+    window.addEventListener("pointerdown", dismiss, true);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("pointerdown", dismiss, true);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, [selectionAction]);
+  useEffect4(() => {
+    const closeMore = (event) => {
+      if (moreRef.current?.open && !moreRef.current.contains(event.target)) moreRef.current.open = false;
+    };
+    const closeMoreOnEscape = (event) => {
+      if (event.key === "Escape" && moreRef.current?.open) moreRef.current.open = false;
+    };
+    document.addEventListener("pointerdown", closeMore, true);
+    document.addEventListener("keydown", closeMoreOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeMore, true);
+      document.removeEventListener("keydown", closeMoreOnEscape);
+    };
   }, []);
   useEffect4(() => {
     setStorageFailed(!saveAnnotations(storageKey, annotations));
@@ -60704,6 +60816,7 @@ function FastPdfLayout({
     const selection = window.getSelection();
     const range2 = selection !== null && !selection.isCollapsed && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
     if (range2 === null) {
+      setSelectionAction(null);
       if (texProject === null || !altLocate) return;
       const pageNumber2 = Number(originPage.getAttribute("data-texview-page"));
       const point = pointerInPage(originPage, event);
@@ -60718,7 +60831,7 @@ function FastPdfLayout({
     const startPage = pageOf(range2.startContainer) ?? null;
     const endPage = pageOf(range2.endContainer) ?? null;
     if (startPage === null || startPage !== endPage) {
-      if (selectEnabled && !altLocate) showToast(t2("samePageOnly"));
+      setSelectionAction(null);
       return;
     }
     const pageNumber = Number(startPage.getAttribute("data-texview-page"));
@@ -60752,29 +60865,50 @@ function FastPdfLayout({
     const fullQuote = selection.toString().replace(/\s+/g, " ").trim();
     if (rects.length === 0 || fullQuote.length === 0) return;
     const quote = fullQuote.length > 4e3 ? `${fullQuote.slice(0, 4e3)} \u2026\uFF08\u539F\u6587\u8F83\u957F\uFF0C\u5DF2\u622A\u65AD\uFF1B\u672C\u6B21\u5171\u9009\u4E2D ${fullQuote.length} \u4E2A\u5B57\u7B26\uFF09` : fullQuote;
-    let pendingToken = null;
-    let accepted = false;
-    if (selectEnabled && !altLocate) {
-      pendingToken = createAnnotationId();
-      accepted = proposeAnnotation({
-        token: pendingToken,
-        kind: "text",
-        page: pageNumber,
-        rects,
-        quote,
-        source: null,
-        sourceState: "locating"
+    if (altLocate) {
+      setSelectionAction(null);
+      if (texProject === null) return;
+      void inverseRange(pageNumber, rects).then((mapped) => {
+        if (mapped !== null) {
+          setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() });
+        }
       });
-      if (!accepted) window.getSelection()?.removeAllRanges();
+      return;
     }
-    if (!selectEnabled && !altLocate) return;
-    void inverseRange(pageNumber, rects).then((mapped) => {
+    const rangeRects = [...range2.getClientRects()];
+    const selectionRect = rangeRects[rangeRects.length - 1] ?? range2.getBoundingClientRect();
+    const below = selectionRect.bottom + 42 <= window.innerHeight;
+    setSelectionAction({
+      page: pageNumber,
+      rects,
+      quote,
+      x: Math.max(72, Math.min(window.innerWidth - 72, selectionRect.left + selectionRect.width / 2)),
+      y: below ? selectionRect.bottom + 8 : Math.max(8, selectionRect.top - 38)
+    });
+  };
+  const addAnnotationFromSelection = () => {
+    const draft = selectionAction;
+    if (draft === null) return;
+    setSelectionAction(null);
+    const pendingToken = createAnnotationId();
+    const accepted = proposeAnnotation({
+      token: pendingToken,
+      kind: "text",
+      page: draft.page,
+      rects: draft.rects,
+      quote: draft.quote,
+      source: null,
+      sourceState: "locating"
+    });
+    if (!accepted) {
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+    void inverseRange(draft.page, draft.rects).then((mapped) => {
       if (mapped !== null) {
         setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() });
-        if (accepted) {
-          setPending((previous) => previous !== null && previous.token === pendingToken ? { ...previous, source: mapped.source, sourceState: "mapped" } : previous);
-        }
-      } else if (accepted) {
+        setPending((previous) => previous !== null && previous.token === pendingToken ? { ...previous, source: mapped.source, sourceState: "mapped" } : previous);
+      } else {
         setPending((previous) => previous !== null && previous.token === pendingToken ? { ...previous, source: null, sourceState: "unmapped" } : previous);
       }
     });
@@ -60820,6 +60954,21 @@ function FastPdfLayout({
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     } : annotation));
   };
+  const placePromptInComposer = async (prompt2, filledKey, appendedKey, copiedKey = "aiPromptCopied") => {
+    const existing = composerDraft.trim().length > 0;
+    if (inputActions !== void 0 && typeof inputActions.setDraft === "function" && composerPhase === "plain") {
+      try {
+        inputActions.setDraft(existing ? `${composerDraft.replace(/\s+$/, "")}
+
+${prompt2}` : prompt2);
+        showToast(t2(existing ? appendedKey : filledKey));
+        return;
+      } catch {
+      }
+    }
+    const copied = await copyPlainText(prompt2);
+    showToast(t2(copied ? copiedKey : "copyFailed"));
+  };
   const decideReview = async (id, decision, note) => {
     if (texProject === null || reviewBusyId !== null) return;
     const annotation = annotations.find((item) => item.id === id);
@@ -60840,13 +60989,7 @@ function FastPdfLayout({
         const prompt2 = `\u8BF7\u5728\u5F53\u524D AI \u4FEE\u6539\u7684\u57FA\u7840\u4E0A\u7EE7\u7EED\u8C03\u6574\u7B2C ${number2} \u6761\u6279\u6CE8${location}\u3002\u4E0D\u8981\u56DE\u9000\u5F53\u524D\u5DF2\u4FDD\u7559\u7684\u4FEE\u6539\u3002
 \u8C03\u6574\u8981\u6C42\uFF1A${note}
 \u8BF7\u5148\u7528 tex_edit_annotations \u8BFB\u53D6\u8BE5\u6279\u6CE8\u7684 reviewChanges \u548C reviewNote\uFF0C\u6309\u5F53\u524D\u9879\u76EE\u8BBE\u7F6E\u7EE7\u7EED\u5904\u7406\u3002`;
-        if (inputActions?.setDraft && composerDraft.trim().length === 0 && composerPhase === "plain") {
-          inputActions.setDraft(prompt2);
-          showToast(t2("reviewAdjustFilled"));
-        } else {
-          const copied = await copyPlainText(prompt2);
-          showToast(t2(copied ? "reviewAdjustCopied" : "copyFailed"));
-        }
+        await placePromptInComposer(prompt2, "reviewAdjustFilled", "reviewAdjustAppended", "reviewAdjustCopied");
       } else if (decision === "accept") {
         showToast(t2("reviewAccepted"));
       } else {
@@ -60885,16 +61028,7 @@ function FastPdfLayout({
       showToast(t2("aiPromptNoPending"));
       return;
     }
-    if (inputActions !== void 0 && typeof inputActions.setDraft === "function" && composerDraft.trim().length === 0 && composerPhase === "plain") {
-      try {
-        inputActions.setDraft(prompt2);
-        showToast(t2("aiPromptAdded"));
-        return;
-      } catch {
-      }
-    }
-    const copied = await copyPlainText(prompt2);
-    showToast(copied ? t2(composerDraft.trim().length > 0 ? "aiPromptCopiedExisting" : "aiPromptCopied") : t2("copyFailed"));
+    await placePromptInComposer(prompt2, "aiPromptAdded", "aiPromptAppended");
   };
   const toggleAiSelection = (id) => {
     setExcludedAiIds((previous) => {
@@ -61057,11 +61191,23 @@ function FastPdfLayout({
       className: "dsh-texview-root",
       "data-tex-preview": true,
       "data-tex-edit-reader": true,
-      "data-dsh-texedit-select": selectEnabled ? "on" : "off",
       role: "region",
       "aria-label": t2("readerLabel"),
       onMouseUp: handleTextMouseUp
     },
+    selectionAction !== null && /* @__PURE__ */ React4.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsh-texedit-selection-action",
+        "data-tex-selection-action": true,
+        style: { left: `${selectionAction.x}px`, top: `${selectionAction.y}px` },
+        title: t2("selectionAnnotateHint"),
+        onClick: addAnnotationFromSelection
+      },
+      /* @__PURE__ */ React4.createElement("span", { "aria-hidden": "true" }, "\uFF0B"),
+      /* @__PURE__ */ React4.createElement("span", null, t2("selectionAnnotate"))
+    ),
     /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-toolbar", role: "toolbar", "aria-label": t2("toolbar") }, /* @__PURE__ */ React4.createElement(
       "button",
       {
@@ -61101,13 +61247,16 @@ function FastPdfLayout({
         }
       )),
       /* @__PURE__ */ React4.createElement("span", null, t2("texSourceShort"))
-    ), workbenchActive && /* @__PURE__ */ React4.createElement(
+    ), workbenchActive && /* @__PURE__ */ React4.createElement("details", { ref: moreRef, className: "dsh-texview-more" }, /* @__PURE__ */ React4.createElement("summary", { "aria-label": t2("moreTools"), title: t2("moreToolsHint") }, /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement("circle", { cx: "3", cy: "8", r: "1.2" }), /* @__PURE__ */ React4.createElement("circle", { cx: "8", cy: "8", r: "1.2" }), /* @__PURE__ */ React4.createElement("circle", { cx: "13", cy: "8", r: "1.2" }))), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-more-menu", role: "menu" }, /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
-        className: "dsh-texedit-tool",
+        role: "menuitem",
         title: t2("texSwapHint"),
-        onClick: () => setTexOnRight((value) => !value)
+        onClick: () => {
+          setTexOnRight((value) => !value);
+          if (moreRef.current) moreRef.current.open = false;
+        }
       },
       /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
         "path",
@@ -61120,7 +61269,7 @@ function FastPdfLayout({
         }
       )),
       /* @__PURE__ */ React4.createElement("span", null, t2("texSwap"))
-    ), /* @__PURE__ */ React4.createElement(
+    ))), /* @__PURE__ */ React4.createElement(
       "span",
       {
         className: "dsh-texview-tool-group-separator",
@@ -61149,46 +61298,6 @@ function FastPdfLayout({
       ), /* @__PURE__ */ React4.createElement("path", { d: "M4.8 5.7h6.4M4.8 7.9h4.2", stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round" })),
       /* @__PURE__ */ React4.createElement("span", null, t2("annotations")),
       /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-count", "aria-hidden": "true" }, visibleAnnotationCount)
-    ), /* @__PURE__ */ React4.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texedit-tool",
-        "aria-pressed": selectEnabled,
-        title: selectEnabled ? t2("selectOnHint") : t2("selectOffHint"),
-        onClick: () => setSelectEnabled((value) => !value)
-      },
-      /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
-        "path",
-        {
-          d: "M5.1 2.8h5.8M5.1 13.2h5.8M8 2.8v10.4M5.9 2.8v1.6M10.1 2.8v1.6M5.9 13.2v-1.6M10.1 13.2v-1.6",
-          stroke: "currentColor",
-          strokeWidth: "1.35",
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }
-      )),
-      /* @__PURE__ */ React4.createElement("span", null, t2("selectText"))
-    ), /* @__PURE__ */ React4.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texedit-tool",
-        "aria-pressed": highlightsVisible,
-        title: t2("highlightsHint"),
-        onClick: () => setHighlightsVisible((value) => !value)
-      },
-      /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
-        "path",
-        {
-          d: "M3 11.1 8.1 6l2 2L4.9 13.2 3 13.5zM8.9 3.5 10.8 1.6a1.1 1.1 0 0 1 1.5 0l2.1 2.1a1.1 1.1 0 0 1 0 1.5l-1.9 1.9M2.5 13.8h8.5",
-          stroke: "currentColor",
-          strokeWidth: "1.3",
-          strokeLinecap: "round",
-          strokeLinejoin: "round"
-        }
-      )),
-      /* @__PURE__ */ React4.createElement("span", null, t2("highlightToggle"))
     ), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texview-tools-spacer" }), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-page-tools" }, /* @__PURE__ */ React4.createElement(
       "button",
       {
@@ -61260,6 +61369,8 @@ function FastPdfLayout({
         onToggleAiSelection: toggleAiSelection,
         showResolved: showResolvedAnnotations,
         onToggleResolved: () => setShowResolvedAnnotations((value) => !value),
+        highlightsVisible,
+        onToggleHighlights: () => setHighlightsVisible((value) => !value),
         labels,
         toast,
         storageFailed,
@@ -61323,6 +61434,8 @@ function FastPdfLayout({
         onToggleAiSelection: toggleAiSelection,
         showResolved: showResolvedAnnotations,
         onToggleResolved: () => setShowResolvedAnnotations((value) => !value),
+        highlightsVisible,
+        onToggleHighlights: () => setHighlightsVisible((value) => !value),
         labels,
         toast,
         storageFailed,
@@ -61360,6 +61473,8 @@ function AnnotationPanel({
   onToggleAiSelection,
   showResolved,
   onToggleResolved,
+  highlightsVisible,
+  onToggleHighlights,
   labels,
   toast,
   storageFailed,
@@ -61502,6 +61617,34 @@ function AnnotationPanel({
         onPointerCancel: endPanelDrag
       },
       /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-panel-title" }, t2("annotationsTitle", { count: visibleAnnotationEntries.length })),
+      /* @__PURE__ */ React4.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-resolved-toggle",
+          "aria-pressed": highlightsVisible,
+          "aria-label": highlightsVisible ? t2("hideHighlights") : t2("showHighlights"),
+          title: t2("highlightsHint"),
+          onClick: onToggleHighlights
+        },
+        /* @__PURE__ */ React4.createElement(
+          "svg",
+          {
+            width: "14",
+            height: "14",
+            viewBox: "0 0 16 16",
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: "1.3",
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            "aria-hidden": "true"
+          },
+          /* @__PURE__ */ React4.createElement("path", { d: "M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" }),
+          /* @__PURE__ */ React4.createElement("circle", { cx: "8", cy: "8", r: "1.7" }),
+          !highlightsVisible && /* @__PURE__ */ React4.createElement("path", { d: "M2.5 2.5 13.5 13.5" })
+        )
+      ),
       resolvedCount > 0 && /* @__PURE__ */ React4.createElement(
         "button",
         {
@@ -61992,12 +62135,11 @@ var zh = {
   zoomCurrent: "\u5F53\u524D\u7F29\u653E {percent}%\uFF0C\u70B9\u51FB\u6062\u590D\u9002\u5408\u5BBD\u5EA6",
   pageImage: "PDF \u7B2C {page} \u9875",
   followLink: "\u6253\u5F00\u94FE\u63A5",
-  selectText: "\u9009\u62E9",
-  selectTextHint: "\u542F\u7528\u6216\u5173\u95ED\u6279\u6CE8\u6587\u5B57\u9009\u62E9",
-  selectOnHint: "\u9009\u62E9\u5DF2\u542F\u7528\uFF1A\u62D6\u9009 PDF \u6587\u5B57\u540E\u677E\u5F00\uFF0C\u4F1A\u5B9A\u4F4D\u6E90\u7801\u5E76\u6253\u5F00\u6279\u6CE8\u8349\u7A3F\u3002\u70B9\u51FB\u5173\u95ED\u3002\u6309\u4F4F Alt \u70B9\u51FB PDF \u6587\u5B57\u53EF\u5355\u72EC\u5B9A\u4F4D\u6E90\u7801\u3002",
-  selectOffHint: "\u9009\u62E9\u5DF2\u5173\u95ED\uFF1A\u4ECD\u53EF\u6B63\u5E38\u62D6\u9009\u548C\u590D\u5236 PDF \u6587\u5B57\uFF0C\u4E0D\u4F1A\u521B\u5EFA\u6279\u6CE8\u3002\u6309\u4F4F Alt \u70B9\u51FB PDF \u6587\u5B57\u53EF\u5B9A\u4F4D\u6E90\u7801\uFF1B\u70B9\u51FB\u6B64\u6309\u94AE\u542F\u7528\u6279\u6CE8\u9009\u62E9\u3002",
+  selectionAnnotate: "\u6DFB\u52A0\u6279\u6CE8",
+  selectionAnnotateHint: "\u7528\u6240\u9009\u6587\u5B57\u521B\u5EFA\u6279\u6CE8\uFF1B\u666E\u901A\u62D6\u9009\u548C\u590D\u5236\u4ECD\u7136\u53EF\u7528",
+  moreTools: "\u66F4\u591A",
+  moreToolsHint: "\u66F4\u591A\u5E03\u5C40\u64CD\u4F5C",
   highlightsHint: "\u663E\u793A\u6216\u9690\u85CF\u5DF2\u6709\u6279\u6CE8\u7684\u9AD8\u4EAE\u3001\u7F16\u53F7\u548C\u533A\u57DF\u6807\u8BB0\uFF08\u4E0D\u5F71\u54CD\u6279\u6CE8\u5217\u8868\uFF09",
-  highlightToggle: "\u6279\u6CE8\u9AD8\u4EAE",
   toolbarGroupSeparator: "\u663E\u793A\u5DE5\u5177\u4E0E\u6279\u6CE8\u5DE5\u5177",
   hideHighlights: "\u9690\u85CF\u9AD8\u4EAE",
   showHighlights: "\u663E\u793A\u9AD8\u4EAE",
@@ -62017,23 +62159,22 @@ var zh = {
   saveHint: "Ctrl+Enter \u4FDD\u5B58",
   cancel: "\u53D6\u6D88",
   saveAnnotation: "\u6DFB\u52A0\u6279\u6CE8",
-  savedToast: "\u6279\u6CE8\u5DF2\u6DFB\u52A0\uFF0C\u53EF\u7EE7\u7EED\u8865\u5145\u6216\u586B\u5165\u5BF9\u8BDD\u6846",
+  savedToast: "\u6279\u6CE8\u5DF2\u6DFB\u52A0\uFF0C\u53EF\u7EE7\u7EED\u8865\u5145\u6216\u4EA4\u7ED9 AI",
   deletedToast: "\u6279\u6CE8\u5DF2\u5220\u9664",
   deleteUndone: "\u5DF2\u6062\u590D\u5220\u9664\u7684\u6279\u6CE8",
   undoDelete: "\u64A4\u9500\u5220\u9664",
   draftPendingWarning: "\u5F53\u524D\u8FD8\u6709\u672A\u4FDD\u5B58\u7684\u6279\u6CE8\u8349\u7A3F\uFF1B\u8BF7\u5148\u70B9\u201C\u6DFB\u52A0\u6279\u6CE8\u201D\u6216\u201C\u53D6\u6D88\u201D\uFF0C\u518D\u65B0\u5EFA\u4E0B\u4E00\u6761\u3002",
   annotationsWithCount: "\u6279\u6CE8\uFF0C\u5171 {count} \u6761",
-  samePageOnly: "\u8BF7\u5728\u540C\u4E00\u4E2A\u9875\u9762\u5185\u9009\u62E9\u6587\u5B57",
-  sendToAi: "\u586B\u5165\u5BF9\u8BDD\u6846",
-  sendToAiCount: "\u586B\u5165\u5BF9\u8BDD\u6846 \xB7 {count}",
-  sendToAiHint: "\u53EA\u628A\u52FE\u9009\u7684\u672A\u89E3\u51B3\u6279\u6CE8\u586B\u5165\u77ED\u6307\u4EE4\uFF1BAI \u4F1A\u901A\u8FC7 tex_edit_annotations \u6309\u9700\u8BFB\u53D6\u8FD9\u4E9B\u6279\u6CE8\uFF0C\u4E0D\u518D\u628A\u5927\u6BB5\u89C4\u5219\u548C\u539F\u6587\u585E\u8FDB\u5BF9\u8BDD\u6846\u3002\u4E0D\u81EA\u52A8\u53D1\u9001\uFF1B\u5DF2\u6709\u8349\u7A3F\u65F6\u6539\u4E3A\u590D\u5236\u6307\u4EE4\u3002",
-  aiSelectAnnotation: "\u9009\u62E9\u7B2C {number} \u6761\u6279\u6CE8\u586B\u5165\u5BF9\u8BDD\u6846",
-  aiPromptNoSelection: "\u8BF7\u5148\u52FE\u9009\u8981\u586B\u5165\u7684\u6279\u6CE8",
+  sendToAi: "\u4EA4\u7ED9 AI",
+  sendToAiCount: "\u4EA4\u7ED9 AI \xB7 {count}",
+  sendToAiHint: "\u5C06\u52FE\u9009\u7684\u672A\u89E3\u51B3\u6279\u6CE8\u751F\u6210\u77ED\u6307\u4EE4\u5E76\u653E\u5165\u5BF9\u8BDD\u6846\uFF1B\u5DF2\u6709\u8349\u7A3F\u65F6\u8FFD\u52A0\u5728\u672B\u5C3E\uFF0C\u4E0D\u4F1A\u8986\u76D6\u3002AI \u901A\u8FC7 tex_edit_annotations \u6309\u9700\u8BFB\u53D6\u6279\u6CE8\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002",
+  aiSelectAnnotation: "\u9009\u62E9\u7B2C {number} \u6761\u6279\u6CE8\u4EA4\u7ED9 AI",
+  aiPromptNoSelection: "\u8BF7\u5148\u52FE\u9009\u8981\u4EA4\u7ED9 AI \u7684\u6279\u6CE8",
   aiPromptReviewPending: "\u5F85\u5BA1\u9605\u6279\u6CE8\u9700\u5148\u63A5\u53D7\u3001\u62D2\u7EDD\u6216\u7EE7\u7EED\u8C03\u6574",
   aiPromptNoPending: "\u6CA1\u6709\u672A\u89E3\u51B3\u7684\u6279\u6CE8\u9700\u8981\u5904\u7406",
   aiPromptAdded: "\u4FEE\u6539\u6307\u4EE4\u5DF2\u586B\u5165\u5BF9\u8BDD\u8F93\u5165\u6846\uFF0C\u8BF7\u68C0\u67E5\u540E\u53D1\u9001",
+  aiPromptAppended: "\u4FEE\u6539\u6307\u4EE4\u5DF2\u8FFD\u52A0\u5230\u5BF9\u8BDD\u8F93\u5165\u6846\uFF0C\u539F\u6709\u8349\u7A3F\u4FDD\u7559\uFF0C\u8BF7\u68C0\u67E5\u540E\u53D1\u9001",
   aiPromptCopied: "\u65E0\u6CD5\u5199\u5165\u8F93\u5165\u6846\uFF0C\u5DF2\u5C06 AI \u4FEE\u6539\u6307\u4EE4\u590D\u5236\u5230\u526A\u8D34\u677F",
-  aiPromptCopiedExisting: "\u68C0\u6D4B\u5230\u8F93\u5165\u6846\u5DF2\u6709\u6587\u5B57\uFF0C\u4E3A\u4FDD\u62A4\u8349\u7A3F\u672A\u6539\u52A8\u5B83\uFF1BAI \u4FEE\u6539\u6307\u4EE4\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F\uFF0C\u53D1\u9001\u540E\u53EF\u518D\u70B9\u586B\u5165\u3002",
   copyFailed: "\u590D\u5236\u5931\u8D25\uFF0C\u8BF7\u624B\u52A8\u9009\u62E9\u6587\u672C\u590D\u5236",
   storageFailed: "\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\u4E0D\u53EF\u7528\uFF1B\u672C\u6B21\u6279\u6CE8\u5728\u5173\u95ED\u9884\u89C8\u524D\u6709\u6548",
   emptyAnnotations: "\u8FD8\u6CA1\u6709\u6279\u6CE8",
@@ -62067,13 +62208,14 @@ var zh = {
   reviewAccepted: "\u5DF2\u63A5\u53D7 AI \u4FEE\u6539",
   reviewRejected: "\u5DF2\u62D2\u7EDD AI \u4FEE\u6539\u5E76\u6062\u590D\u4FEE\u6539\u524D\u7248\u672C",
   reviewAdjustFilled: "\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u586B\u5165\u5BF9\u8BDD\u6846\uFF0C\u8BF7\u786E\u8BA4\u540E\u53D1\u9001",
-  reviewAdjustCopied: "\u5BF9\u8BDD\u6846\u5DF2\u6709\u8349\u7A3F\uFF0C\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u590D\u5236",
+  reviewAdjustAppended: "\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u8FFD\u52A0\u5230\u5BF9\u8BDD\u6846\uFF0C\u539F\u6709\u8349\u7A3F\u4FDD\u7559\uFF0C\u8BF7\u786E\u8BA4\u540E\u53D1\u9001",
+  reviewAdjustCopied: "\u65E0\u6CD5\u5199\u5165\u5BF9\u8BDD\u6846\uFF0C\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F",
   reviewSaveFailed: "\u5BA1\u9605\u64CD\u4F5C\u5931\u8D25\uFF1A{message}",
   texAnchorStale: "\u6E90\u7801\u4F4D\u7F6E\u5DF2\u53D8\u5316\uFF0C\u6682\u65F6\u65E0\u6CD5\u53EF\u9760\u91CD\u65B0\u5B9A\u4F4D\uFF0C\u8BF7\u6838\u5BF9\u3002",
   deleteAnnotation: "\u5220\u9664\u6279\u6CE8",
   deleteAnnotationNumbered: "\u5220\u9664\u7B2C {number} \u6761\u6279\u6CE8",
   delete: "\u5220\u9664",
-  autosaveHint: "\u6279\u6CE8\u81EA\u52A8\u4FDD\u5B58\u5728\u5F53\u524D\u9879\u76EE\u7684 .dsh-tex-edit \u8BB0\u5F55\u4E2D\uFF1B\u4EA4\u7ED9 AI \u8BF7\u7528\u4E0A\u65B9\u201C\u586B\u5165\u5BF9\u8BDD\u6846\u201D\u3002",
+  autosaveHint: "\u6279\u6CE8\u81EA\u52A8\u4FDD\u5B58\u5728\u5F53\u524D\u9879\u76EE\u7684 .dsh-tex-edit \u8BB0\u5F55\u4E2D\uFF1B\u4EA4\u7ED9 AI \u8BF7\u7528\u4E0A\u65B9\u201C\u4EA4\u7ED9 AI\u201D\u3002",
   texSourceShort: "\u6E90\u7801",
   texToggleHint: "\u663E\u793A\u6216\u6536\u8D77\u4E2D\u95F4\u7684 LaTeX \u6E90\u7801\u9762\u677F",
   texSwap: "\u4E92\u6362",
@@ -62129,6 +62271,8 @@ var zh = {
   texShowDiff: "\u67E5\u770B\u5DEE\u5F02",
   texHideDiff: "\u6536\u8D77\u5DEE\u5F02",
   texConflictDiffHint: "\u5E76\u6392\u67E5\u770B\u672C\u5730\u8349\u7A3F\u548C\u78C1\u76D8\u7248\u672C",
+  texLocalDraft: "\u672C\u5730\u8349\u7A3F",
+  texDiskVersion: "\u78C1\u76D8\u7248\u672C",
   texReloadDisk: "\u8F7D\u5165\u78C1\u76D8\u7248",
   texKeepLocal: "\u4FDD\u7559\u672C\u5730",
   texConflictReloaded: "\u5DF2\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF0C\u672C\u5730\u8349\u7A3F\u5DF2\u53E6\u5B58\u4E3A\u5FEB\u7167\u3002",
@@ -62176,19 +62320,18 @@ var zh = {
   texVimAria: "Vim \u5FEB\u6377\u952E\u6A21\u5F0F",
   texVimOnHint: "Vim \u6A21\u5F0F\u5DF2\u5F00\u542F\uFF08\u9ED8\u8BA4 Normal\uFF09\uFF1Ai \u8FDB\u5165\u63D2\u5165\uFF0CEsc \u8FD4\u56DE Normal\uFF1B\u652F\u6301 hjkl \u79FB\u52A8\u3001dd/yy/p \u7B49\u64CD\u4F5C\uFF0Cu/Ctrl+r \u64A4\u9500\u91CD\u505A\u3001:w \u4FDD\u5B58\u3002\u70B9\u51FB\u5173\u95ED\u3002",
   texVimOffHint: "Vim \u6A21\u5F0F\u5DF2\u5173\u95ED\uFF08\u9ED8\u8BA4\u666E\u901A\u7F16\u8F91\uFF09\u3002\u70B9\u51FB\u5F00\u542F Vim \u5FEB\u6377\u952E\u3002",
-  texAutoCompileLabel: "\u4FDD\u5B58\u65F6\u81EA\u52A8\u7F16\u8BD1",
-  texAutoCompileAria: "\u4FDD\u5B58\u65F6\u81EA\u52A8\u7F16\u8BD1",
-  texAutoCompileHint: "\u5F00\u542F\u540E\uFF0C\u7528 Ctrl+S \u6216 Vim :w \u4FDD\u5B58\u6709\u6539\u52A8\u7684\u6587\u4EF6\u540E\u4F1A\u81EA\u52A8\u7F16\u8BD1\u5E76\u5237\u65B0 PDF\u3002\u9ED8\u8BA4\u5173\u95ED\u3002",
   texSettingsButton: "\u8BBE\u7F6E",
   texSettingsTitle: "\u8BBE\u7F6E",
-  texSettingsHint: "\u8BBE\u7F6E\uFF1A\u5916\u89C2\u3001\u7F16\u8F91\u4E0E\u7F16\u8BD1",
+  texSettingsHint: "\u8BBE\u7F6E\uFF1A\u5916\u89C2\u3001\u7F16\u8BD1\u548C\u9AD8\u7EA7\u9009\u9879",
   texSettingsAppearance: "\u5916\u89C2",
   texSettingsEditing: "\u7F16\u8F91",
   texSettingsCollab: "\u534F\u4F5C",
   texSettingsBuild: "\u7F16\u8BD1",
+  texAdvancedSettings: "\u9AD8\u7EA7\u9009\u9879",
+  texBuildStatus: "\u7F16\u8BD1\u72B6\u6001",
   texReviewLabel: "\u5BA1\u9605 AI \u4FEE\u6539",
   texReviewAria: "\u4EBA\u5DE5\u5BA1\u9605 AI \u4FEE\u6539",
-  texReviewHint: "\u5F00\u542F\uFF1AAI \u4FEE\u6539\u540E\u7B49\u5F85\u4F60\u9010\u6761\u63A5\u53D7\u3001\u62D2\u7EDD\u6216\u7EE7\u7EED\u8C03\u6574\u3002\u5173\u95ED\uFF1AAI \u53EF\u76F4\u63A5\u6807\u8BB0\u5B8C\u6210\uFF0C\u65E0\u9700\u4EBA\u5DE5\u5BA1\u9605\u3002",
+  texReviewHint: "\u9ED8\u8BA4\u5F00\u542F\uFF1AAI \u4FEE\u6539\u540E\u7B49\u5F85\u4F60\u9010\u6761\u63A5\u53D7\u3001\u62D2\u7EDD\u6216\u7EE7\u7EED\u8C03\u6574\u3002\u5173\u95ED\u540E AI \u53EF\u76F4\u63A5\u5B8C\u6210\u6279\u6CE8\uFF0C\u65E0\u9700\u4EBA\u5DE5\u5BA1\u9605\u3002",
   texRootLabel: "\u4E3B\u6587\u6863",
   texRootAria: "\u4E3B\u6587\u6863\uFF08main tex\uFF09",
   texRootHint: "\u7F16\u8BD1\u9879\u76EE\u7684\u6839 .tex \u6587\u4EF6\u3002",
@@ -62220,7 +62363,7 @@ var zh = {
   texPdfRefreshFailed: "PDF \u5DF2\u7F16\u8BD1\uFF0C\u4F46\u91CD\u65B0\u8F7D\u5165\u5931\u8D25\uFF1A{message}",
   texAltCap: "Alt+\u5DE6\u952E",
   texAltHint: "\u6E90\u7801 \u21C4 PDF \u5B9A\u4F4D",
-  texAltClickHint: "\u6309\u4F4F Alt \u70B9\u51FB\u6E90\u7801\u884C\uFF0C\u8DF3\u5230 PDF \u5BF9\u5E94\u4F4D\u7F6E\uFF1B\u6309\u4F4F Alt \u70B9\u51FB PDF \u6587\u5B57\uFF0C\u5B9A\u4F4D\u5230\u6E90\u7801\u3002\u666E\u901A\u70B9\u51FB\u6216\u79FB\u52A8\u5149\u6807\u4E0D\u4F1A\u8DF3\u8F6C\uFF1B\u542F\u7528\u201C\u9009\u62E9\u201D\u540E\u62D6\u9009\u6587\u5B57\u4ECD\u4F1A\u81EA\u52A8\u5B9A\u4F4D\u3002"
+  texAltClickHint: "\u6309\u4F4F Alt \u70B9\u51FB\u6E90\u7801\u884C\uFF0C\u8DF3\u5230 PDF \u5BF9\u5E94\u4F4D\u7F6E\uFF1B\u6309\u4F4F Alt \u70B9\u51FB PDF \u6587\u5B57\uFF0C\u5B9A\u4F4D\u5230\u6E90\u7801\u3002\u666E\u901A\u70B9\u51FB\u6216\u79FB\u52A8\u5149\u6807\u4E0D\u4F1A\u8DF3\u8F6C\uFF1B\u62D6\u9009 PDF \u6587\u5B57\u540E\u53EF\u76F4\u63A5\u6DFB\u52A0\u6279\u6CE8\u3002"
 };
 var en = {
   rendererTitle: "Latex",
@@ -62249,12 +62392,11 @@ var en = {
   zoomCurrent: "Zoom {percent}%. Select to fit width",
   pageImage: "PDF page {page}",
   followLink: "Follow link",
-  selectText: "Select",
-  selectTextHint: "Enable or disable text selection for comments",
-  selectOnHint: "Comment selection is ON: drag across PDF text to locate its source lines and open a comment draft. Click to turn off. Alt+click PDF text to locate source without commenting.",
-  selectOffHint: "Comment selection is OFF: PDF text still selects and copies normally without creating comments. Alt+click PDF text to locate its source; click this button to enable comment selection.",
+  selectionAnnotate: "Add comment",
+  selectionAnnotateHint: "Create a comment from the selected text; normal selection and copying still work",
+  moreTools: "More",
+  moreToolsHint: "More layout actions",
   highlightsHint: "Show or hide highlights, number pins and region outlines for existing comments (the list stays visible)",
-  highlightToggle: "Comment highlights",
   toolbarGroupSeparator: "View tools and comment tools",
   hideHighlights: "Hide highlights",
   showHighlights: "Show highlights",
@@ -62274,23 +62416,22 @@ var en = {
   saveHint: "Ctrl+Enter to save",
   cancel: "Cancel",
   saveAnnotation: "Add comment",
-  savedToast: "Comment added. Add another or put the comments in chat for the AI.",
+  savedToast: "Comment added. Add another or hand it to the AI.",
   deletedToast: "Comment deleted",
   deleteUndone: "Deleted comment restored",
   undoDelete: "Undo delete",
   draftPendingWarning: "You still have an unsaved comment draft. Add or cancel it before starting another annotation.",
   annotationsWithCount: "Comments, {count} total",
-  samePageOnly: "Select text within one page",
-  sendToAi: "Fill chat box",
-  sendToAiCount: "Fill chat \xB7 {count}",
-  sendToAiHint: "Fill a short request containing only the checked unresolved annotations; the AI reads those annotations on demand through tex_edit_annotations instead of repeating rules and source text. Never sends automatically; if a draft exists it copies the short request instead.",
-  aiSelectAnnotation: "Include annotation {number} in the chat request",
-  aiPromptNoSelection: "Select at least one annotation to fill the chat box",
+  sendToAi: "Ask AI",
+  sendToAiCount: "Ask AI \xB7 {count}",
+  sendToAiHint: "Put a short request for the checked unresolved comments into the chat box. If a draft already exists, the request is appended to it instead of replacing it. The AI reads comments on demand through tex_edit_annotations; nothing is sent automatically.",
+  aiSelectAnnotation: "Include annotation {number} in the request to the AI",
+  aiPromptNoSelection: "Select at least one annotation to send to the AI",
   aiPromptReviewPending: "Accept, reject or continue adjusting pending reviews first",
   aiPromptNoPending: "There are no unresolved annotations to process",
   aiPromptAdded: "Instructions added to the chat composer \u2014 review and send them",
+  aiPromptAppended: "Instructions appended to the chat composer; your draft was preserved \u2014 review and send them",
   aiPromptCopied: "Could not write to the composer; AI instructions were copied instead",
-  aiPromptCopiedExisting: "The composer already has text, so your draft was left untouched. The AI instructions were copied; after sending your draft, click again to fill them.",
   copyFailed: "Copy failed; select the text and copy it manually",
   storageFailed: "Local storage is unavailable; these comments last until this preview closes",
   emptyAnnotations: "No comments yet",
@@ -62324,13 +62465,14 @@ var en = {
   reviewAccepted: "Accepted the AI changes",
   reviewRejected: "Rejected the AI changes and restored the previous version",
   reviewAdjustFilled: "Adjustment instructions were put in the composer for you to send",
-  reviewAdjustCopied: "The composer already has a draft; adjustment instructions were copied",
+  reviewAdjustAppended: "Adjustment instructions were appended to the composer; your draft was preserved \u2014 review and send them",
+  reviewAdjustCopied: "Could not write to the composer; adjustment instructions were copied",
   reviewSaveFailed: "Review action failed: {message}",
   texAnchorStale: "The source location changed and could not be reliably re-matched. Please check it.",
   deleteAnnotation: "Delete comment",
   deleteAnnotationNumbered: "Delete comment {number}",
   delete: "Delete",
-  autosaveHint: "Comments are saved in the current project\u2019s .dsh-tex-edit store. Use \u201CFill chat box\u201D to hand them to the AI.",
+  autosaveHint: "Comments are saved in the current project\u2019s .dsh-tex-edit store. Use \u201CAsk AI\u201D to hand them to the AI.",
   texSourceShort: "Source",
   texToggleHint: "Show or hide the middle LaTeX source pane",
   texSwap: "Swap",
@@ -62386,6 +62528,8 @@ var en = {
   texShowDiff: "View diff",
   texHideDiff: "Hide diff",
   texConflictDiffHint: "Compare the local draft with the on-disk version side by side",
+  texLocalDraft: "Local draft",
+  texDiskVersion: "Disk version",
   texReloadDisk: "Load disk version",
   texKeepLocal: "Keep local",
   texConflictReloaded: "Loaded the disk version; the local draft was saved as a snapshot.",
@@ -62433,19 +62577,18 @@ var en = {
   texVimAria: "Vim keybindings mode",
   texVimOnHint: "Vim mode is ON (starts in Normal): i enters Insert, Esc returns to Normal; supports hjkl movement, dd/yy/p, u/Ctrl+r undo/redo and :w to save. Click to turn off.",
   texVimOffHint: "Vim mode is OFF (normal editing by default). Click to enable Vim keybindings.",
-  texAutoCompileLabel: "Compile on save",
-  texAutoCompileAria: "Compile automatically on save",
-  texAutoCompileHint: "When enabled, saving changes with Ctrl+S or Vim :w automatically compiles and refreshes the PDF. Off by default.",
   texSettingsButton: "Settings",
   texSettingsTitle: "Settings",
-  texSettingsHint: "Settings: appearance, editing and build",
+  texSettingsHint: "Settings: appearance, build and advanced options",
   texSettingsAppearance: "Appearance",
   texSettingsEditing: "Editing",
   texSettingsCollab: "Collaboration",
   texSettingsBuild: "Build",
+  texAdvancedSettings: "Advanced options",
+  texBuildStatus: "Build status",
   texReviewLabel: "Review AI edits",
   texReviewAria: "Require review of AI edits",
-  texReviewHint: "On: AI edits wait for you to accept, reject or request more changes. Off: AI can mark work complete without manual review.",
+  texReviewHint: "On by default: AI edits wait for you to accept, reject or request more changes. Off: AI can complete work without manual review.",
   texRootLabel: "Main document",
   texRootAria: "Main TeX document",
   texRootHint: "Root .tex file of the build project.",
@@ -62477,7 +62620,7 @@ var en = {
   texPdfRefreshFailed: "PDF compiled but could not be reloaded: {message}",
   texAltCap: "Alt+click",
   texAltHint: "source \u21C4 PDF to jump",
-  texAltClickHint: "Hold Alt and click a source line to jump to its PDF position; hold Alt and click PDF text to locate its source. Ordinary clicks or moving the caret no longer jump. With Select on, dragging still locates automatically for comments."
+  texAltClickHint: "Hold Alt and click a source line to jump to its PDF position; hold Alt and click PDF text to locate its source. Ordinary clicks or moving the caret do not jump. Drag across PDF text to add a comment."
 };
 
 // src/client.jsx

@@ -349,6 +349,7 @@ function FastPdfLayout({
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [zoomPreference, setZoomPreference] = useState(null)
   const [scrollerNode, setScrollerNode] = useState(null)
+  const [selectionAction, setSelectionAction] = useState(null)
   const scrollerRef = useRef(null)
   const currentPageRef = useRef(1)
   const anchorRef = useRef(null)
@@ -357,7 +358,6 @@ function FastPdfLayout({
   const viewportWidthRef = useRef(0)
   const zoomTargetRef = useRef(null)
   const [annotations, setAnnotations] = useState(() => loadAnnotations(storageKey, total))
-  const [selectEnabled, setSelectEnabled] = useState(false)
   const [highlightsVisible, setHighlightsVisible] = useState(true)
   const [annotationsOpen, setAnnotationsOpen] = useState(false)
   const [pending, setPending] = useState(null)
@@ -374,6 +374,7 @@ function FastPdfLayout({
   const annotationSyncRef = useRef({ projectDir: null, ready: false, lastSerialized: null, saving: false })
   const toastTimerRef = useRef(null)
   const mainRef = useRef(null)
+  const moreRef = useRef(null)
   const [texProject, setTexProject] = useState(null)
   const [texProjectError, setTexProjectError] = useState('')
   const [texProjectNonce, setTexProjectNonce] = useState(0)
@@ -399,6 +400,36 @@ function FastPdfLayout({
   useEffect(() => () => {
     clearTimeout(toastTimerRef.current)
     clearTimeout(pulseTimerRef.current)
+  }, [])
+  useEffect(() => {
+    if (selectionAction === null) return undefined
+    const dismiss = (event) => {
+      if (event.type === 'pointerdown' && event.target instanceof Element
+        && event.target.closest('[data-tex-selection-action]')) return
+      setSelectionAction(null)
+    }
+    window.addEventListener('pointerdown', dismiss, true)
+    window.addEventListener('scroll', dismiss, true)
+    window.addEventListener('resize', dismiss)
+    return () => {
+      window.removeEventListener('pointerdown', dismiss, true)
+      window.removeEventListener('scroll', dismiss, true)
+      window.removeEventListener('resize', dismiss)
+    }
+  }, [selectionAction])
+  useEffect(() => {
+    const closeMore = (event) => {
+      if (moreRef.current?.open && !moreRef.current.contains(event.target)) moreRef.current.open = false
+    }
+    const closeMoreOnEscape = (event) => {
+      if (event.key === 'Escape' && moreRef.current?.open) moreRef.current.open = false
+    }
+    document.addEventListener('pointerdown', closeMore, true)
+    document.addEventListener('keydown', closeMoreOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeMore, true)
+      document.removeEventListener('keydown', closeMoreOnEscape)
+    }
   }, [])
   useEffect(() => {
     setStorageFailed(!saveAnnotations(storageKey, annotations))
@@ -790,6 +821,7 @@ function FastPdfLayout({
       ? selection.getRangeAt(0)
       : null
     if (range === null) {
+      setSelectionAction(null)
       // Plain clicks never navigate; Alt+click is the explicit PDF → source gesture.
       if (texProject === null || !altLocate) return
       const pageNumber = Number(originPage.getAttribute('data-texview-page'))
@@ -806,7 +838,7 @@ function FastPdfLayout({
     const startPage = pageOf(range.startContainer) ?? null
     const endPage = pageOf(range.endContainer) ?? null
     if (startPage === null || startPage !== endPage) {
-      if (selectEnabled && !altLocate) showToast(t('samePageOnly'))
+      setSelectionAction(null)
       return
     }
     const pageNumber = Number(startPage.getAttribute('data-texview-page'))
@@ -843,28 +875,48 @@ function FastPdfLayout({
     const quote = fullQuote.length > 4000
       ? `${fullQuote.slice(0, 4000)} …（原文较长，已截断；本次共选中 ${fullQuote.length} 个字符）`
       : fullQuote
-    let pendingToken = null
-    let accepted = false
-    if (selectEnabled && !altLocate) {
-      pendingToken = createAnnotationId()
-      accepted = proposeAnnotation({
-        token: pendingToken, kind: 'text', page: pageNumber, rects, quote, source: null, sourceState: 'locating',
+    if (altLocate) {
+      setSelectionAction(null)
+      if (texProject === null) return
+      void inverseRange(pageNumber, rects).then((mapped) => {
+        if (mapped !== null) {
+          setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() })
+        }
       })
-      if (!accepted) window.getSelection()?.removeAllRanges()
+      return
     }
-    // Alt always means source navigation, even while Select is on; it must
-    // never create an annotation draft. A non-Alt drag is a draft only in
-    // Select mode and is native text selection/copying otherwise.
-    if (!selectEnabled && !altLocate) return
-    void inverseRange(pageNumber, rects).then((mapped) => {
+    const rangeRects = [...range.getClientRects()]
+    const selectionRect = rangeRects[rangeRects.length - 1] ?? range.getBoundingClientRect()
+    const below = selectionRect.bottom + 42 <= window.innerHeight
+    setSelectionAction({
+      page: pageNumber,
+      rects,
+      quote,
+      x: Math.max(72, Math.min(window.innerWidth - 72, selectionRect.left + selectionRect.width / 2)),
+      y: below ? selectionRect.bottom + 8 : Math.max(8, selectionRect.top - 38),
+    })
+  }
+
+  const addAnnotationFromSelection = () => {
+    const draft = selectionAction
+    if (draft === null) return
+    setSelectionAction(null)
+    const pendingToken = createAnnotationId()
+    const accepted = proposeAnnotation({
+      token: pendingToken, kind: 'text', page: draft.page, rects: draft.rects, quote: draft.quote,
+      source: null, sourceState: 'locating',
+    })
+    if (!accepted) {
+      window.getSelection()?.removeAllRanges()
+      return
+    }
+    void inverseRange(draft.page, draft.rects).then((mapped) => {
       if (mapped !== null) {
         setTexSyncTarget({ file: mapped.file.path, line: mapped.source.line, endLine: mapped.source.endLine, nonce: Date.now() })
-        if (accepted) {
-          setPending(previous => previous !== null && previous.token === pendingToken
-            ? { ...previous, source: mapped.source, sourceState: 'mapped' }
-            : previous)
-        }
-      } else if (accepted) {
+        setPending(previous => previous !== null && previous.token === pendingToken
+          ? { ...previous, source: mapped.source, sourceState: 'mapped' }
+          : previous)
+      } else {
         setPending(previous => previous !== null && previous.token === pendingToken
           ? { ...previous, source: null, sourceState: 'unmapped' }
           : previous)
@@ -918,6 +970,20 @@ function FastPdfLayout({
       : annotation))
   }
 
+  const placePromptInComposer = async (prompt, filledKey, appendedKey, copiedKey = 'aiPromptCopied') => {
+    const existing = composerDraft.trim().length > 0
+    if (inputActions !== undefined && typeof inputActions.setDraft === 'function'
+      && composerPhase === 'plain') {
+      try {
+        inputActions.setDraft(existing ? `${composerDraft.replace(/\s+$/, '')}\n\n${prompt}` : prompt)
+        showToast(t(existing ? appendedKey : filledKey))
+        return
+      } catch {}
+    }
+    const copied = await copyPlainText(prompt)
+    showToast(t(copied ? copiedKey : 'copyFailed'))
+  }
+
   const decideReview = async (id, decision, note) => {
     if (texProject === null || reviewBusyId !== null) return
     const annotation = annotations.find(item => item.id === id)
@@ -933,13 +999,7 @@ function FastPdfLayout({
       if (decision === 'adjust') {
         const location = annotation.source ? `（${annotation.source.file}:${annotation.source.line}）` : ''
         const prompt = `请在当前 AI 修改的基础上继续调整第 ${number} 条批注${location}。不要回退当前已保留的修改。\n调整要求：${note}\n请先用 tex_edit_annotations 读取该批注的 reviewChanges 和 reviewNote，按当前项目设置继续处理。`
-        if (inputActions?.setDraft && composerDraft.trim().length === 0 && composerPhase === 'plain') {
-          inputActions.setDraft(prompt)
-          showToast(t('reviewAdjustFilled'))
-        } else {
-          const copied = await copyPlainText(prompt)
-          showToast(t(copied ? 'reviewAdjustCopied' : 'copyFailed'))
-        }
+        await placePromptInComposer(prompt, 'reviewAdjustFilled', 'reviewAdjustAppended', 'reviewAdjustCopied')
       } else if (decision === 'accept') {
         showToast(t('reviewAccepted'))
       } else {
@@ -984,20 +1044,7 @@ function FastPdfLayout({
       showToast(t('aiPromptNoPending'))
       return
     }
-    // Only replace an EMPTY, unlocked composer. insertText() replaces the live
-    // selection, so using it on an existing draft could delete selected text.
-    if (inputActions !== undefined && typeof inputActions.setDraft === 'function'
-      && composerDraft.trim().length === 0 && composerPhase === 'plain') {
-      try {
-        inputActions.setDraft(prompt)
-        showToast(t('aiPromptAdded'))
-        return
-      } catch {}
-    }
-    const copied = await copyPlainText(prompt)
-    showToast(copied
-      ? t(composerDraft.trim().length > 0 ? 'aiPromptCopiedExisting' : 'aiPromptCopied')
-      : t('copyFailed'))
+    await placePromptInComposer(prompt, 'aiPromptAdded', 'aiPromptAppended')
   }
 
   const toggleAiSelection = (id) => {
@@ -1142,7 +1189,15 @@ function FastPdfLayout({
 
   return (
     <div className="dsh-texview-root" data-tex-preview data-tex-edit-reader
-      data-dsh-texedit-select={selectEnabled ? 'on' : 'off'} role="region" aria-label={t('readerLabel')} onMouseUp={handleTextMouseUp}>
+      role="region" aria-label={t('readerLabel')} onMouseUp={handleTextMouseUp}>
+      {selectionAction !== null && (
+        <button type="button" className="dsh-texedit-selection-action" data-tex-selection-action
+          style={{ left: `${selectionAction.x}px`, top: `${selectionAction.y}px` }}
+          title={t('selectionAnnotateHint')} onClick={addAnnotationFromSelection}>
+          <span aria-hidden="true">＋</span>
+          <span>{t('selectionAnnotate')}</span>
+        </button>
+      )}
       <div className="dsh-texview-toolbar" role="toolbar" aria-label={t('toolbar')}>
         <button type="button" className="dsh-texview-outline-toggle" aria-pressed={outlineOpen}
           aria-label={outlineOpen ? t('closeOutline') : t('openOutline')} onClick={toggleOutline}>
@@ -1163,14 +1218,26 @@ function FastPdfLayout({
           </button>
         )}
         {workbenchActive && (
-          <button type="button" className="dsh-texedit-tool" title={t('texSwapHint')}
-            onClick={() => setTexOnRight(value => !value)}>
-            <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M2.3 5h10.2M10.3 2.8 12.5 5l-2.2 2.2M13.7 11H3.5M5.7 8.8 3.5 11l2.2 2.2"
-                stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>{t('texSwap')}</span>
-          </button>
+          <details ref={moreRef} className="dsh-texview-more">
+            <summary aria-label={t('moreTools')} title={t('moreToolsHint')}>
+              <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <circle cx="3" cy="8" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="13" cy="8" r="1.2" />
+              </svg>
+            </summary>
+            <div className="dsh-texview-more-menu" role="menu">
+              <button type="button" role="menuitem" title={t('texSwapHint')}
+                onClick={() => {
+                  setTexOnRight(value => !value)
+                  if (moreRef.current) moreRef.current.open = false
+                }}>
+                <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M2.3 5h10.2M10.3 2.8 12.5 5l-2.2 2.2M13.7 11H3.5M5.7 8.8 3.5 11l2.2 2.2"
+                    stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{t('texSwap')}</span>
+              </button>
+            </div>
+          </details>
         )}
         <span className="dsh-texview-tool-group-separator" role="separator" aria-orientation="vertical"
           aria-label={t('toolbarGroupSeparator')} />
@@ -1184,23 +1251,6 @@ function FastPdfLayout({
           </svg>
           <span>{t('annotations')}</span>
           <span className="dsh-texedit-count" aria-hidden="true">{visibleAnnotationCount}</span>
-        </button>
-        <button type="button" className="dsh-texedit-tool" aria-pressed={selectEnabled}
-          title={selectEnabled ? t('selectOnHint') : t('selectOffHint')}
-          onClick={() => setSelectEnabled(value => !value)}>
-          <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M5.1 2.8h5.8M5.1 13.2h5.8M8 2.8v10.4M5.9 2.8v1.6M10.1 2.8v1.6M5.9 13.2v-1.6M10.1 13.2v-1.6"
-              stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span>{t('selectText')}</span>
-        </button>
-        <button type="button" className="dsh-texedit-tool" aria-pressed={highlightsVisible}
-          title={t('highlightsHint')} onClick={() => setHighlightsVisible(value => !value)}>
-          <svg className="dsh-texedit-tool-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 11.1 8.1 6l2 2L4.9 13.2 3 13.5zM8.9 3.5 10.8 1.6a1.1 1.1 0 0 1 1.5 0l2.1 2.1a1.1 1.1 0 0 1 0 1.5l-1.9 1.9M2.5 13.8h8.5"
-              stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span>{t('highlightToggle')}</span>
         </button>
         <span className="dsh-texview-tools-spacer" />
         <div className="dsh-texview-page-tools">
@@ -1262,6 +1312,8 @@ function FastPdfLayout({
             onToggleAiSelection={toggleAiSelection}
             showResolved={showResolvedAnnotations}
             onToggleResolved={() => setShowResolvedAnnotations(value => !value)}
+            highlightsVisible={highlightsVisible}
+            onToggleHighlights={() => setHighlightsVisible(value => !value)}
             labels={labels}
             toast={toast}
             storageFailed={storageFailed}
@@ -1324,6 +1376,8 @@ function FastPdfLayout({
             onToggleAiSelection={toggleAiSelection}
             showResolved={showResolvedAnnotations}
             onToggleResolved={() => setShowResolvedAnnotations(value => !value)}
+            highlightsVisible={highlightsVisible}
+            onToggleHighlights={() => setHighlightsVisible(value => !value)}
             labels={labels}
             toast={toast}
             storageFailed={storageFailed}
@@ -1367,6 +1421,8 @@ function AnnotationPanel({
   onToggleAiSelection,
   showResolved,
   onToggleResolved,
+  highlightsVisible,
+  onToggleHighlights,
   labels,
   toast,
   storageFailed,
@@ -1497,6 +1553,16 @@ function AnnotationPanel({
         onPointerDown={beginPanelDrag} onPointerMove={movePanelDrag}
         onPointerUp={endPanelDrag} onPointerCancel={endPanelDrag}>
         <span className="dsh-texedit-panel-title">{t('annotationsTitle', { count: visibleAnnotationEntries.length })}</span>
+        <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={highlightsVisible}
+          aria-label={highlightsVisible ? t('hideHighlights') : t('showHighlights')}
+          title={t('highlightsHint')} onClick={onToggleHighlights}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" />
+            <circle cx="8" cy="8" r="1.7" />
+            {!highlightsVisible && <path d="M2.5 2.5 13.5 13.5" />}
+          </svg>
+        </button>
         {resolvedCount > 0 && (
           <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={showResolved}
             onClick={onToggleResolved}>
