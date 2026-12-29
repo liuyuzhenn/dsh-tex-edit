@@ -185,6 +185,51 @@ export const CSS_TEXT = `
   min-height: 0;
 }
 
+.dsh-texview-notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dsh-texview-notice span {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.dsh-texview-notice button {
+  flex: none;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 5px;
+  appearance: none;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dsh-texview-notice button:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-texview-notice button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
 .dsh-texview-outline {
   flex: 0 0 270px;
   box-sizing: border-box;

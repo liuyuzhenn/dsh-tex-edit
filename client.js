@@ -223,6 +223,51 @@ var CSS_TEXT = `
   min-height: 0;
 }
 
+.dsh-texview-notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.dsh-texview-notice span {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.dsh-texview-notice button {
+  flex: none;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 5px;
+  appearance: none;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dsh-texview-notice button:hover {
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-texview-notice button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
 .dsh-texview-outline {
   flex: 0 0 270px;
   box-sizing: border-box;
@@ -61343,6 +61388,7 @@ ${prompt2}` : prompt2);
       },
       zoomPreference === null ? t2("fitWidth") : `${Math.round((layout?.zoom ?? 1) * 100)}%`
     ), /* @__PURE__ */ React4.createElement("button", { type: "button", "aria-label": t2("zoomIn"), title: t2("zoomIn"), onClick: () => stepZoom(1) }, "+"))),
+    texProject === null && texProjectError && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React4.createElement("span", null, texProjectError), /* @__PURE__ */ React4.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
     /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React4.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !outlineOpen && !workbenchActive && /* @__PURE__ */ React4.createElement(
       AnnotationPanel,
       {
@@ -62355,7 +62401,8 @@ var zh = {
   texConfigInvalid: "\u7F16\u8BD1\u8BBE\u7F6E\u6587\u4EF6\u65E0\u6548\uFF0C\u5DF2\u4F7F\u7528\u81EA\u52A8\u8BBE\u7F6E\u3002",
   texVersionFallback: "\u539F TeX \u7248\u672C {version} \u5728\u672C\u673A\u4E0D\u53EF\u7528\uFF0C\u5DF2\u81EA\u52A8\u56DE\u9000\u3002",
   texConfigSaveFailed: "\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF1A{message}",
-  texProjectNotFound: "\u672A\u627E\u5230\u4E0E\u8BE5 PDF \u540C\u540D\u7684 LaTeX \u6E90\u7801\uFF08\u652F\u6301\u540C\u540D .tex\u3001\u4E0A\u7EA7 main.tex \u6216\u542B \\documentclass \u7684 .tex\uFF09\u3002",
+  texProjectNotFound: "\u672A\u627E\u5230 LaTeX \u4E3B\u6587\u6863\u3002\u8BF7\u786E\u8BA4\u5B58\u5728\u540C\u540D .tex\u3001\u4E0A\u7EA7 main.tex\uFF0C\u6216\u914D\u7F6E\u4E3B\u6587\u6863\u540E\u91CD\u65B0\u68C0\u6D4B\u3002",
+  texRetryDetect: "\u91CD\u65B0\u68C0\u6D4B",
   texLocating: "\u6B63\u5728\u7528 SyncTeX \u5B9A\u4F4D\u5230 LaTeX \u6E90\u7801\u2026",
   texSourceRef: "\u6E90\u7801\u4F4D\u7F6E\uFF1A{file}:{line}{range}",
   texLocatingFailed: "SyncTeX \u672A\u627E\u5230\u8FD9\u6BB5\u6587\u5B57\u7684\u6E90\u7801\u4F4D\u7F6E\uFF1B\u5C06\u56DE\u9000\u4E3A\u5F15\u7528\u9009\u4E2D\u7684\u539F\u6587\u3002",
@@ -62612,7 +62659,8 @@ var en = {
   texConfigInvalid: "The project build settings file is invalid; automatic settings are in use.",
   texVersionFallback: "The saved TeX version {version} is unavailable; using automatic fallback.",
   texConfigSaveFailed: "Could not save settings: {message}",
-  texProjectNotFound: "No matching LaTeX source found (expected a same-name .tex, a parent main.tex, or a .tex with \\documentclass).",
+  texProjectNotFound: "No LaTeX root document found. Add a matching .tex or main.tex, or configure the root, then check again.",
+  texRetryDetect: "Check again",
   texLocating: "Locating the LaTeX source with SyncTeX\u2026",
   texSourceRef: "Source: {file}:{line}{range}",
   texLocatingFailed: "SyncTeX could not find a source location for this text; falling back to quoting the selection.",

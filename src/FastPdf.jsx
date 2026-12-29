@@ -1278,6 +1278,14 @@ function FastPdfLayout({
           <button type="button" aria-label={t('zoomIn')} title={t('zoomIn')} onClick={() => stepZoom(1)}>+</button>
         </div>
       </div>
+      {texProject === null && texProjectError && (
+        <div className="dsh-texview-notice" role="status">
+          <span>{texProjectError}</span>
+          <button type="button" onClick={() => setTexProjectNonce(value => value + 1)}>
+            {t('texRetryDetect')}
+          </button>
+        </div>
+      )}
       <div className="dsh-texview-main" ref={mainRef}>
         {outlineOpen && (
           <div className="dsh-texview-outline" role="navigation" aria-label={t('outline')}>
