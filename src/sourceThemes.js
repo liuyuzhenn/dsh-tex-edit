@@ -15,6 +15,42 @@ export const SOURCE_THEMES = [
     },
   },
   {
+    id: 'falcon-light-grey', labelKey: 'themeFalconLightGrey', dark: false,
+    vars: {
+      bg: '#f0f4f4', gutterBg: '#f0f4f4', fg: '#383a42', muted: '#9da0a8',
+      border: '#d4d8d9', activeBg: '#fdfefe', gutterActiveBg: '#fdfefe',
+      selectionBg: '#c7dae1', selectionFg: '#383a42', cursor: '#067d17', accent: '#067d17',
+      syntax: { command: '#007297', keyword: '#067d17', atom: '#871790', number: '#871790', variable: '#383a42', comment: '#9da0a8', bracket: '#067d17' },
+    },
+  },
+  {
+    id: 'falcon-light-buff', labelKey: 'themeFalconLightBuff', dark: false,
+    vars: {
+      bg: '#f7f7f2', gutterBg: '#f7f7f2', fg: '#383a42', muted: '#9da0a8',
+      border: '#dadad7', activeBg: '#eee8d5', gutterActiveBg: '#eee8d5',
+      selectionBg: '#ccc8b6', selectionFg: '#383a42', cursor: '#917800', accent: '#917800',
+      syntax: { command: '#007297', keyword: '#067d17', atom: '#871790', number: '#871790', variable: '#383a42', comment: '#9da0a8', bracket: '#067d17' },
+    },
+  },
+  {
+    id: 'falcon-light-yellow', labelKey: 'themeFalconLightYellow', dark: false,
+    vars: {
+      bg: '#fffbe8', gutterBg: '#fffbe8', fg: '#383a42', muted: '#9da0a8',
+      border: '#e1decf', activeBg: '#eee8d5', gutterActiveBg: '#eee8d5',
+      selectionBg: '#ccc8b6', selectionFg: '#383a42', cursor: '#917800', accent: '#917800',
+      syntax: { command: '#007297', keyword: '#067d17', atom: '#871790', number: '#871790', variable: '#383a42', comment: '#9da0a8', bracket: '#067d17' },
+    },
+  },
+  {
+    id: 'falcon-light-pink', labelKey: 'themeFalconLightPink', dark: false,
+    vars: {
+      bg: '#fdf5f6', gutterBg: '#fdf5f6', fg: '#383a42', muted: '#9da0a8',
+      border: '#dfd8db', activeBg: '#ffe6e7', gutterActiveBg: '#ffe6e7',
+      selectionBg: '#ffd6e0', selectionFg: '#383a42', cursor: '#b7447b', accent: '#b7447b',
+      syntax: { command: '#007297', keyword: '#b7447b', atom: '#871790', number: '#871790', variable: '#383a42', comment: '#9da0a8', bracket: '#067d17' },
+    },
+  },
+  {
     id: 'solarized-light', labelKey: 'themeSolarizedLight', dark: false,
     vars: {
       bg: '#fdf6e3', gutterBg: '#eee8d5', fg: '#586e75', muted: '#839496',
@@ -62,7 +98,9 @@ export function loadSourceTheme() {
     const saved = window.localStorage.getItem(SOURCE_THEME_KEY)
       ?? window.localStorage.getItem(LEGACY_SOURCE_THEME_KEY)
       ?? 'default'
-    const id = saved === 'overleaf' ? 'warm-light' : saved
+    const id = saved === 'overleaf'
+      ? 'warm-light'
+      : saved === 'eye-care-green' ? 'falcon-light-grey' : saved
     return themeById(id)
   } catch {
     return SOURCE_THEMES[0]
