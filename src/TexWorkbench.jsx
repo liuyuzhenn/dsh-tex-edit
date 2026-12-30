@@ -1761,6 +1761,9 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
 <li><kbd>Ctrl+Shift+S</kbd><span>{t('texHelpCompile')}</span></li>
 <li><kbd>Ctrl+F</kbd><span>{t('texHelpSearch')}</span></li>
 <li><kbd>Ctrl+Shift+/</kbd><span>{t('texHelpComment')}</span></li>
+<li><kbd>Ctrl+B</kbd><span>{t('texHelpBold')}</span></li>
+<li><kbd>Ctrl+I</kbd><span>{t('texHelpItalic')}</span></li>
+<li><kbd>Tab</kbd><span>{t('texHelpCompletion')}</span></li>
 <li><kbd>{t('texAltCap')}</kbd><span>{t('texHelpLocate')}</span></li>
                     <li><kbd>:w</kbd><span>{t('texHelpVim')}</span></li>
                   </ul>
@@ -1852,6 +1855,16 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
           onScroll={captureEditorScroll}
           onSave={() => { void saveCurrent() }}
+          onComplete={(request) => {
+            const file = activeRef.current
+            if (file === null || !/\.(tex|sty|cls)$/i.test(file.path)) return Promise.resolve(null)
+            return bridgePost('/completion', {
+              projectDir: project.projectDir,
+              filePath: file.path,
+              document: request.document,
+              position: request.position,
+            })
+          }}
           onAltClick={(line) => {
             if (activeRef.current !== null && activeRef.current.ext === 'tex') {
               void onForward?.(activeRef.current.path, line)

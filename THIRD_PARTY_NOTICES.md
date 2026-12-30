@@ -184,7 +184,7 @@ This plugin bundles pdfjs-dist 6.3.289 (including its worker and binary runtime 
 
 ## CodeMirror and Vim extension
 
-The bundled client includes CodeMirror (`@codemirror/state`, `@codemirror/view`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/search`) and `@replit/codemirror-vim` with `@replit/codemirror-vim-core`.
+The bundled client includes CodeMirror (`@codemirror/state`, `@codemirror/view`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/search`, `@codemirror/autocomplete`) and `@replit/codemirror-vim` with `@replit/codemirror-vim-core`.
 
 MIT License
 

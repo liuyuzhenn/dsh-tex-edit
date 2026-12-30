@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { AnnotationEditorType, AnnotationMode } from 'pdfjs-dist'
-import { EventBus, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs'
+import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import {
   destinationToPage,
   loadPageSizes,
@@ -636,6 +636,7 @@ function FastPdfLayout({
   const pdfSnapshotRef = useRef(null)
   const pdfSnapshotTimerRef = useRef(null)
   const pdfViewerRef = useRef(null)
+  const pdfLinkServiceRef = useRef(null)
   const outlineRef = useRef(null)
   const currentPageRef = useRef(1)
   const anchorRef = useRef(null)
@@ -1060,10 +1061,17 @@ function FastPdfLayout({
   useEffect(() => {
     if (scrollerNode === null || pdfHostRef.current === null) return undefined
     const eventBus = new EventBus()
+    const linkService = new PDFLinkService({
+      eventBus,
+      externalLinkTarget: LinkTarget.BLANK,
+      externalLinkRel: 'noopener noreferrer',
+      ignoreDestinationZoom: true,
+    })
     const viewer = new PDFViewer({
       container: scrollerNode,
       viewer: pdfHostRef.current,
       eventBus,
+      linkService,
       l10n: PDF_VIEWER_L10N,
       annotationMode: AnnotationMode.ENABLE,
       annotationEditorMode: AnnotationEditorType.DISABLE,
@@ -1071,6 +1079,9 @@ function FastPdfLayout({
       enableSelectionRendering: false,
       imageResourcesPath: 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E#',
     })
+    linkService.setViewer(viewer)
+    linkService.setDocument(pdfDocumentRef.current)
+    pdfLinkServiceRef.current = linkService
     pdfViewerRef.current = viewer
     viewerDocumentRef.current = pdfDocumentRef.current
     const onPagesInit = () => {
@@ -1091,6 +1102,8 @@ function FastPdfLayout({
       }
       eventBus.off('pagesinit', onPagesInit)
       if (pdfViewerRef.current === viewer) pdfViewerRef.current = null
+      if (pdfLinkServiceRef.current === linkService) pdfLinkServiceRef.current = null
+      try { linkService.setDocument(null) } catch {}
       viewerDocumentRef.current = null
       try { viewer.setDocument(null) } catch {}
       pdfHostRef.current?.replaceChildren()
@@ -1110,6 +1123,7 @@ function FastPdfLayout({
     const captured = capturePdfSnapshot(pdfSnapshotRef.current, scrollerNode, pdfHostRef.current)
     setPdfRefreshing(scrollerNode, captured)
     viewerDocumentRef.current = pdfDocument
+    pdfLinkServiceRef.current?.setDocument(pdfDocument)
     viewer.setDocument(pdfDocument)
     watchPdfSnapshot()
   }, [pdfDocument, scrollerNode, watchPdfSnapshot])

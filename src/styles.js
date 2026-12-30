@@ -380,8 +380,53 @@ export const CSS_TEXT = `
   image-rendering: pixelated;
 }
 
+/* Keep PDF link annotations clickable (internal destinations and external
+   URLs) while hiding form fields and comment icons the plugin doesn't edit. */
 .dsh-texview-pdf-host .annotationLayer {
+  color-scheme: only light;
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.dsh-texview-pdf-host .annotationLayer > section {
+  position: absolute;
+  box-sizing: border-box;
+  text-align: initial;
+  transform-origin: 0 0;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.dsh-texview-pdf-host .annotationLayer > section:not(.linkAnnotation) {
   display: none;
+}
+
+.dsh-texview-pdf-host .annotationLayer[data-main-rotation="90"] .norotate {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.dsh-texview-pdf-host .annotationLayer[data-main-rotation="180"] .norotate {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.dsh-texview-pdf-host .annotationLayer[data-main-rotation="270"] .norotate {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.dsh-texview-pdf-host .annotationLayer .linkAnnotation > a {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.dsh-texview-pdf-host .textLayer.selecting ~ .annotationLayer section {
+  pointer-events: none;
 }
 
 .dsh-texview-overlay {

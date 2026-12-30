@@ -16,9 +16,11 @@ import {
   stagePendingReviews, writeProjectAnnotations,
 } from './src/annotationStore.js'
 import { restoreFileSnapshot, saveFileSnapshot } from './src/fileSnapshots.js'
+import { LatexLspClient } from './src/latexLspClient.js'
 import { ensureReviewStaged, saveReviewEdits } from './src/reviewStore.js'
 
 const ALLOWED_ROOTS = new Set()
+const latexLspClients = new Map()
 const SOURCE_RE = /\.(tex|bib|sty|cls|bst|bbl)$/i
 const RESERVED_SOURCE_DIRS = new Set(['node_modules', 'build', 'out', 'dist'])
 const PROJECT_CONFIG_FILE = '.dsh-tex-edit.json'
@@ -189,6 +191,16 @@ function requireTrackedProject(value) {
   const projectDir = absolute(value, 'projectDir')
   if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
   return projectDir
+}
+
+function latexLspClientFor(projectDir) {
+  const key = process.platform === 'win32' ? projectDir.toLowerCase() : projectDir
+  let client = latexLspClients.get(key)
+  if (client === undefined) {
+    client = new LatexLspClient(projectDir)
+    latexLspClients.set(key, client)
+  }
+  return client
 }
 
 function validateEntryName(name) {
@@ -918,6 +930,29 @@ async function handle(req, res, state) {
       reply(200, { ok: true, path: target, content: text, mtimeMs: stat.mtimeMs, size: stat.size })
       return
     }
+    if (req.url === '/completion' && req.method === 'POST') {
+      const projectDir = requireTrackedProject(body.projectDir)
+      const filePath = absolute(body.filePath, 'filePath')
+      if (!withinDirectory(projectDir, filePath)) throw new Error('The file is outside this project')
+      if (typeof body.document !== 'string') throw new Error('Missing document')
+      if (body.document.length > 8 * 1024 * 1024) throw new Error('The document is too large for completion')
+      const position = body.position
+      if (!position || !Number.isInteger(position.line) || !Number.isInteger(position.character)
+        || position.line < 0 || position.character < 0) {
+        throw new Error('Missing completion position')
+      }
+      if (!/\.(tex|sty|cls)$/i.test(filePath)) {
+        reply(200, { ok: true, from: null, items: [] })
+        return
+      }
+      const result = await latexLspClientFor(projectDir).complete({
+        filePath,
+        document: body.document,
+        position: { line: position.line, character: position.character },
+      })
+      reply(200, { ok: true, ...result })
+      return
+    }
     if (req.url === '/file-state' && req.method === 'POST') {
       const target = absolute(body.path, 'path')
       if (!allowedRead(target)) throw new Error('Only project source files opened by /project can be inspected')
@@ -1040,6 +1075,10 @@ export async function startPdfEditBridge(options = {}) {
     try {
       const server = await listenOnce(port, state)
       server.on('error', error => { console.warn('[dsh-tex-edit] bridge error', error) })
+      server.on('close', () => {
+        for (const client of latexLspClients.values()) client.dispose()
+        latexLspClients.clear()
+      })
       console.info(`[dsh-tex-edit] local TeX bridge listening on 127.0.0.1:${port}`)
       return server
     } catch (error) {

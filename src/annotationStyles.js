@@ -2726,6 +2726,49 @@ export const ANNOTATION_CSS = `
   font-size: var(--dsh-src-font-size);
 }
 
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip {
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background-color: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
+  overflow: hidden;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul {
+  min-width: 240px;
+  max-height: 240px;
+  padding: 4px;
+  font-family: var(--dsh-src-font-latin), var(--dsh-src-font-cjk), monospace;
+  font-size: 12.5px;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul > li {
+  padding: 4px 7px;
+  border-radius: 5px;
+  line-height: 1.45;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul > li[aria-selected] {
+  background-color: color-mix(in srgb, var(--dsh-src-accent) 17%, transparent) !important;
+  color: var(--dsh-src-fg) !important;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip .cm-completionIcon {
+  opacity: 0.65;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip .cm-completionMatchedText {
+  color: var(--dsh-src-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip .cm-completionDetail {
+  color: var(--dsh-src-muted);
+  font-style: normal;
+}
+
 /* Wallpaper Engine claims right-sidebar CodeMirror surfaces and paints them
    with its own dark/light content background (!important). An explicit
    tex-edit palette owns this pane, so win over that surface colour while the

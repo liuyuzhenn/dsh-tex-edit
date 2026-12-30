@@ -6,9 +6,16 @@ import {
 } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, toggleComment as toggleCommentCommand } from '@codemirror/commands'
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
+import {
+  acceptCompletion, autocompletion, completionStatus, snippetCompletion, startCompletion,
+} from '@codemirror/autocomplete'
 import { stex } from '@codemirror/legacy-modes/mode/stex'
 import { tags as highlightTags } from '@lezer/highlight'
 import { Vim, vim } from '@replit/codemirror-vim'
+import {
+  LATEX_BOLD_WRAPPERS, LATEX_ITALIC_WRAPPERS, latexEmphasisChange,
+} from './latexFormatting.js'
+import { environmentNameSyncChange } from './environmentSync.js'
 
 const latexHighlight = HighlightStyle.define([
   { tag: highlightTags.tagName, color: 'var(--dsh-src-syntax-command)' },
@@ -33,6 +40,48 @@ function insertSourceIndent(view) {
   return true
 }
 
+function lineHasComment(text) {
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] !== '%') continue
+    let backslashes = 0
+    for (let cursor = index - 1; cursor >= 0 && text[cursor] === '\\'; cursor--) backslashes++
+    if (backslashes % 2 === 0) return true
+  }
+  return false
+}
+
+function hasLatexCompletionContext(state, pos) {
+  const doc = state.doc
+  const line = doc.lineAt(pos)
+  const lineBefore = doc.sliceString(line.from, pos)
+  if (lineHasComment(lineBefore)) return false
+  if (/(?:^|[^\\])\\[A-Za-z@]*$/.test(lineBefore)) return true
+  const before = doc.sliceString(0, pos)
+  return /\\[A-Za-z@]+\*?(?:\s*\[[^\]]*\])*\s*\{[^{}]*$/.test(before)
+}
+
+function shouldRequestCompletion(context) {
+  return context.explicit || hasLatexCompletionContext(context.state, context.pos)
+}
+
+function handleSourceTab(view) {
+  if (completionStatus(view.state) === 'active' && acceptCompletion(view)) return true
+  if (hasLatexCompletionContext(view.state, view.state.selection.main.head)) {
+    return startCompletion(view)
+  }
+  return insertSourceIndent(view)
+}
+
+function completionType(kind) {
+  if (kind === 14) return 'keyword'
+  if (kind === 15) return 'snippet'
+  if (kind === 17) return 'file'
+  if (kind === 9) return 'namespace'
+  if (kind === 7) return 'class'
+  if (kind === 3) return 'function'
+  return 'text'
+}
+
 /**
  * The single editing surface for LaTeX source. CodeMirror owns history,
  * selection, line measurement and wrapping; its optional extensions provide
@@ -41,12 +90,12 @@ function insertSourceIndent(view) {
 export function SourceCodeEditor({
   initialValue, initialLine, ariaLabel,
   vimEnabled, wrapLines, sourceStyle,
-  onView, onChange, onCursor, onScroll, onAltClick, onSave,
+  onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete,
 }) {
   const hostRef = React.useRef(null)
   const viewRef = React.useRef(null)
-  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave })
-  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave }
+  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete })
+  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete }
   const vimCompartment = React.useMemo(() => new Compartment(), [])
   const wrapCompartment = React.useMemo(() => new Compartment(), [])
   const styleCompartment = React.useMemo(() => new Compartment(), [])
@@ -56,6 +105,43 @@ export function SourceCodeEditor({
 
   React.useEffect(() => {
     if (hostRef.current === null) return undefined
+    const completeLatex = async (context) => {
+      if (!shouldRequestCompletion(context)) return null
+      const onComplete = callbacksRef.current.onComplete
+      if (typeof onComplete !== 'function') return null
+      context.addEventListener('abort', () => {}, { onDocChange: true })
+      const doc = context.state.doc
+      const line = doc.lineAt(context.pos)
+      let result
+      try {
+        result = await onComplete({
+          document: doc.toString(),
+          position: { line: line.number - 1, character: context.pos - line.from },
+        })
+      } catch {
+        return null
+      }
+      if (context.aborted) return null
+      if (result === null || result === undefined || !Array.isArray(result.items)) return null
+      const from = Number.isInteger(result.from) ? result.from : null
+      if (from === null || from < 0 || from > context.pos) return null
+      const options = []
+      for (const item of result.items) {
+        if (item === null || typeof item !== 'object') continue
+        if (typeof item.label !== 'string' || item.label.length === 0) continue
+        const insertText = typeof item.insertText === 'string' ? item.insertText : item.label
+        const type = completionType(item.kind)
+        const detail = typeof item.detail === 'string' && item.detail.length > 0 ? item.detail : undefined
+        if (item.snippet === true) {
+          options.push(snippetCompletion(insertText, { label: item.label, type, detail }))
+        } else {
+          const option = { label: item.label, type, ...(detail === undefined ? {} : { detail }) }
+          if (insertText !== item.label) option.apply = insertText
+          options.push(option)
+        }
+      }
+      return options.length > 0 ? { from, options } : null
+    }
     const view = new EditorView({
       doc: initialValue,
       parent: hostRef.current,
@@ -71,11 +157,29 @@ export function SourceCodeEditor({
         // The LaTeX streaming mode also supplies the `%` comment metadata used
         // by toggleComment. Keep it active in the plain-text appearance too.
         latexLanguage,
+        autocompletion({
+          override: [completeLatex],
+          activateOnTyping: true,
+          maxRenderedOptions: 80,
+          tooltipClass: () => 'dsh-texedit-completion-tooltip',
+        }),
         EditorView.contentAttributes.of({ 'aria-label': ariaLabel, spellcheck: 'false' }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const next = update.state.doc.toString()
             callbacksRef.current.onChange(next)
+            const head = update.state.selection.main.head
+            const line = update.state.doc.lineAt(head)
+            const lineBefore = update.state.sliceDoc(line.from, head)
+            if (/\\(?:begin|end)\s*\{[^{}]*$/.test(lineBefore)) {
+              const sync = environmentNameSyncChange(update.startState, update.state, update.changes, head)
+              if (sync !== null) {
+                update.view.dispatch({
+                  changes: sync,
+                  annotations: Transaction.addToHistory.of(false),
+                })
+              }
+            }
           }
           if (update.selectionSet || update.docChanged || update.focusChanged) {
             const head = update.state.selection.main.head
@@ -97,7 +201,7 @@ export function SourceCodeEditor({
         keymap.of([
           { key: 'Mod-/', run: toggleCommentCommand },
           ...defaultKeymap, ...historyKeymap,
-          { key: 'Tab', run: insertSourceIndent },
+          { key: 'Tab', run: handleSourceTab },
         ]),
       ],
     })
@@ -118,6 +222,25 @@ export function SourceCodeEditor({
     // Capture the shortcut before Vim or an in-page input handler can consume
     // it. The command remains scoped to the editor while it owns focus.
     window.addEventListener('keydown', onCommentKeyDown, true)
+    const onFormatKeyDown = (event) => {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey
+        || !(event.ctrlKey || event.metaKey)) return
+      if (!view.dom.contains(document.activeElement)) return
+      const key = event.code === 'KeyB' || event.key.toLowerCase() === 'b'
+        ? 'b'
+        : event.code === 'KeyI' || event.key.toLowerCase() === 'i' ? 'i' : null
+      if (key === null) return
+      event.preventDefault()
+      event.stopPropagation()
+      const change = latexEmphasisChange(
+        view.state,
+        view.state.selection.main,
+        key === 'b' ? LATEX_BOLD_WRAPPERS : LATEX_ITALIC_WRAPPERS,
+      )
+      view.dispatch({ ...change, userEvent: 'input' })
+    }
+    // Ctrl/Cmd+B and Ctrl/Cmd+I must win over Vim's own bindings too.
+    window.addEventListener('keydown', onFormatKeyDown, true)
     const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1))
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: 'center' }) })
     callbacksRef.current.onView?.({
@@ -176,6 +299,7 @@ export function SourceCodeEditor({
       callbacksRef.current.onView?.(null)
       view.scrollDOM.removeEventListener('scroll', handleScroll)
       window.removeEventListener('keydown', onCommentKeyDown, true)
+      window.removeEventListener('keydown', onFormatKeyDown, true)
       view.destroy()
     }
     // This component is remounted with key={doc.path} for each source file.

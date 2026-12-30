@@ -418,8 +418,53 @@ var CSS_TEXT = `
   image-rendering: pixelated;
 }
 
+/* Keep PDF link annotations clickable (internal destinations and external
+   URLs) while hiding form fields and comment icons the plugin doesn't edit. */
 .dsh-texview-pdf-host .annotationLayer {
+  color-scheme: only light;
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.dsh-texview-pdf-host .annotationLayer > section {
+  position: absolute;
+  box-sizing: border-box;
+  text-align: initial;
+  transform-origin: 0 0;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.dsh-texview-pdf-host .annotationLayer > section:not(.linkAnnotation) {
   display: none;
+}
+
+.dsh-texview-pdf-host .annotationLayer[data-main-rotation="90"] .norotate {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.dsh-texview-pdf-host .annotationLayer[data-main-rotation="180"] .norotate {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.dsh-texview-pdf-host .annotationLayer[data-main-rotation="270"] .norotate {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.dsh-texview-pdf-host .annotationLayer .linkAnnotation > a {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.dsh-texview-pdf-host .textLayer.selecting ~ .annotationLayer section {
+  pointer-events: none;
 }
 
 .dsh-texview-overlay {
@@ -3245,6 +3290,49 @@ var ANNOTATION_CSS = `
   background: var(--dsh-src-bg);
   color: var(--dsh-src-fg);
   font-size: var(--dsh-src-font-size);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip {
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background-color: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
+  overflow: hidden;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul {
+  min-width: 240px;
+  max-height: 240px;
+  padding: 4px;
+  font-family: var(--dsh-src-font-latin), var(--dsh-src-font-cjk), monospace;
+  font-size: 12.5px;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul > li {
+  padding: 4px 7px;
+  border-radius: 5px;
+  line-height: 1.45;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul > li[aria-selected] {
+  background-color: color-mix(in srgb, var(--dsh-src-accent) 17%, transparent) !important;
+  color: var(--dsh-src-fg) !important;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip .cm-completionIcon {
+  opacity: 0.65;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip .cm-completionMatchedText {
+  color: var(--dsh-src-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip .cm-completionDetail {
+  color: var(--dsh-src-muted);
+  font-style: normal;
 }
 
 /* Wallpaper Engine claims right-sidebar CodeMirror surfaces and paints them
@@ -34213,13 +34301,13 @@ var CachedAsyncIterable = class extends CachedIterable {
   }
   [Symbol.asyncIterator]() {
     const cached = this;
-    let cur = 0;
+    let cur2 = 0;
     return {
       async next() {
-        if (cached.length <= cur) {
+        if (cached.length <= cur2) {
           cached.push(cached.iterator.next());
         }
-        return cached[cur++];
+        return cached[cur2++];
       }
     };
   }
@@ -43339,13 +43427,13 @@ var StateEffect = class _StateEffect {
 StateEffect.reconfigure = /* @__PURE__ */ StateEffect.define();
 StateEffect.appendConfig = /* @__PURE__ */ StateEffect.define();
 var Transaction = class _Transaction {
-  constructor(startState, changes, selection, effects, annotations, scrollIntoView3) {
+  constructor(startState, changes, selection, effects, annotations, scrollIntoView4) {
     this.startState = startState;
     this.changes = changes;
     this.selection = selection;
     this.effects = effects;
     this.annotations = annotations;
-    this.scrollIntoView = scrollIntoView3;
+    this.scrollIntoView = scrollIntoView4;
     this._doc = null;
     this._state = null;
     if (selection)
@@ -43356,8 +43444,8 @@ var Transaction = class _Transaction {
   /**
   @internal
   */
-  static create(startState, changes, selection, effects, annotations, scrollIntoView3) {
-    return new _Transaction(startState, changes, selection, effects, annotations, scrollIntoView3);
+  static create(startState, changes, selection, effects, annotations, scrollIntoView4) {
+    return new _Transaction(startState, changes, selection, effects, annotations, scrollIntoView4);
   }
   /**
   The new document produced by the transaction. Contrary to
@@ -44109,21 +44197,21 @@ var RangeSet = class _RangeSet {
       add = add.slice().sort(cmpRange);
     if (this.isEmpty)
       return add.length ? _RangeSet.of(add) : this;
-    let cur = new LayerCursor(this, null, -1).goto(0), i2 = 0, spill = [];
+    let cur2 = new LayerCursor(this, null, -1).goto(0), i2 = 0, spill = [];
     let builder = new RangeSetBuilder();
-    while (cur.value || i2 < add.length) {
-      if (i2 < add.length && (cur.from - add[i2].from || cur.startSide - add[i2].value.startSide) >= 0) {
+    while (cur2.value || i2 < add.length) {
+      if (i2 < add.length && (cur2.from - add[i2].from || cur2.startSide - add[i2].value.startSide) >= 0) {
         let range = add[i2++];
         if (!builder.addInner(range.from, range.to, range.value, false))
           spill.push(range);
-      } else if (cur.rangeIndex == 1 && cur.chunkIndex < this.chunk.length && (i2 == add.length || this.chunkEnd(cur.chunkIndex) < add[i2].from) && (!filter || filterFrom > this.chunkEnd(cur.chunkIndex) || filterTo < this.chunkPos[cur.chunkIndex]) && builder.addChunk(this.chunkPos[cur.chunkIndex], this.chunk[cur.chunkIndex])) {
-        cur.nextChunk();
+      } else if (cur2.rangeIndex == 1 && cur2.chunkIndex < this.chunk.length && (i2 == add.length || this.chunkEnd(cur2.chunkIndex) < add[i2].from) && (!filter || filterFrom > this.chunkEnd(cur2.chunkIndex) || filterTo < this.chunkPos[cur2.chunkIndex]) && builder.addChunk(this.chunkPos[cur2.chunkIndex], this.chunk[cur2.chunkIndex])) {
+        cur2.nextChunk();
       } else {
-        if (!filter || filterFrom > cur.to || filterTo < cur.from || filter(cur.from, cur.to, cur.value)) {
-          if (!builder.addInner(cur.from, cur.to, cur.value, false))
-            spill.push(Range2.create(cur.from, cur.to, cur.value));
+        if (!filter || filterFrom > cur2.to || filterTo < cur2.from || filter(cur2.from, cur2.to, cur2.value)) {
+          if (!builder.addInner(cur2.from, cur2.to, cur2.value, false))
+            spill.push(Range2.create(cur2.from, cur2.to, cur2.value));
         }
-        cur.next();
+        cur2.next();
       }
     }
     return builder.finishInner(this.nextLayer.isEmpty && !spill.length ? _RangeSet.empty : this.nextLayer.update({ add: spill, filter, filterFrom, filterTo }));
@@ -44298,10 +44386,10 @@ function last(arr) {
 function lazySort(ranges) {
   if (ranges.length > 1)
     for (let prev = ranges[0], i2 = 1; i2 < ranges.length; i2++) {
-      let cur = ranges[i2];
-      if (cmpRange(prev, cur) > 0)
+      let cur2 = ranges[i2];
+      if (cmpRange(prev, cur2) > 0)
         return ranges.slice().sort(cmpRange);
-      prev = cur;
+      prev = cur2;
     }
   return ranges;
 }
@@ -44508,9 +44596,9 @@ var HeapCursor = class _HeapCursor {
   static from(sets, skip = null, minPoint = -1) {
     let heap = [];
     for (let i2 = 0; i2 < sets.length; i2++) {
-      for (let cur = sets[i2]; !cur.isEmpty; cur = cur.nextLayer) {
-        if (cur.maxPoint >= minPoint)
-          heap.push(new LayerCursor(cur, skip, minPoint, i2));
+      for (let cur2 = sets[i2]; !cur2.isEmpty; cur2 = cur2.nextLayer) {
+        if (cur2.maxPoint >= minPoint)
+          heap.push(new LayerCursor(cur2, skip, minPoint, i2));
       }
     }
     return heap.length == 1 ? heap[0] : new _HeapCursor(heap);
@@ -44519,16 +44607,16 @@ var HeapCursor = class _HeapCursor {
     return this.value ? this.value.startSide : 0;
   }
   goto(pos, side = -1e9) {
-    for (let cur of this.heap)
-      cur.goto(pos, side);
+    for (let cur2 of this.heap)
+      cur2.goto(pos, side);
     for (let i2 = this.heap.length >> 1; i2 >= 0; i2--)
       heapBubble(this.heap, i2);
     this.next();
     return this;
   }
   forward(pos, side) {
-    for (let cur of this.heap)
-      cur.forward(pos, side);
+    for (let cur2 of this.heap)
+      cur2.forward(pos, side);
     for (let i2 = this.heap.length >> 1; i2 >= 0; i2--)
       heapBubble(this.heap, i2);
     if ((this.to - pos || this.value.endSide - side) < 0)
@@ -44552,7 +44640,7 @@ var HeapCursor = class _HeapCursor {
   }
 };
 function heapBubble(heap, index) {
-  for (let cur = heap[index]; ; ) {
+  for (let cur2 = heap[index]; ; ) {
     let childIndex = (index << 1) + 1;
     if (childIndex >= heap.length)
       break;
@@ -44561,9 +44649,9 @@ function heapBubble(heap, index) {
       child = heap[childIndex + 1];
       childIndex++;
     }
-    if (cur.compare(child) < 0)
+    if (cur2.compare(child) < 0)
       break;
-    heap[childIndex] = cur;
+    heap[childIndex] = cur2;
     heap[index] = child;
     index = childIndex;
   }
@@ -45519,31 +45607,31 @@ function getScale(elt, rect) {
 }
 function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, ltr) {
   let doc2 = dom.ownerDocument, win = doc2.defaultView || window;
-  for (let cur = dom, stop = false; cur && !stop; ) {
-    if (isElt(cur)) {
-      let bounding, top2 = cur == doc2.body;
+  for (let cur2 = dom, stop = false; cur2 && !stop; ) {
+    if (isElt(cur2)) {
+      let bounding, top2 = cur2 == doc2.body;
       let scaleX = 1, scaleY = 1, xScroll = true, yScroll = true;
       if (top2) {
         bounding = windowRect(win);
       } else {
-        let style = getComputedStyle(cur);
+        let style = getComputedStyle(cur2);
         if (/^(fixed|sticky)$/.test(style.position))
           stop = true;
-        if (cur.scrollHeight <= cur.clientHeight || !/auto|scroll/.test(style.overflowY))
+        if (cur2.scrollHeight <= cur2.clientHeight || !/auto|scroll/.test(style.overflowY))
           yScroll = false;
-        if (cur.scrollWidth <= cur.clientWidth || !/auto|scroll/.test(style.overflowX))
+        if (cur2.scrollWidth <= cur2.clientWidth || !/auto|scroll/.test(style.overflowX))
           xScroll = false;
         if (!xScroll && !yScroll) {
-          cur = cur.assignedSlot || cur.parentNode;
+          cur2 = cur2.assignedSlot || cur2.parentNode;
           continue;
         }
-        let eltRect = cur.getBoundingClientRect();
-        ({ scaleX, scaleY } = getScale(cur, eltRect));
+        let eltRect = cur2.getBoundingClientRect();
+        ({ scaleX, scaleY } = getScale(cur2, eltRect));
         bounding = {
           left: eltRect.left,
-          right: eltRect.left + cur.clientWidth * scaleX,
+          right: eltRect.left + cur2.clientWidth * scaleX,
           top: eltRect.top,
-          bottom: eltRect.top + cur.clientHeight * scaleY
+          bottom: eltRect.top + cur2.clientHeight * scaleY
         };
       }
       let clip2 = clipMargins(bounding, margins);
@@ -45585,14 +45673,14 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
         } else {
           let movedX = 0, movedY = 0;
           if (moveY) {
-            let start = cur.scrollTop;
-            cur.scrollTop += moveY / scaleY;
-            movedY = (cur.scrollTop - start) * scaleY;
+            let start = cur2.scrollTop;
+            cur2.scrollTop += moveY / scaleY;
+            movedY = (cur2.scrollTop - start) * scaleY;
           }
           if (moveX) {
-            let start = cur.scrollLeft;
-            cur.scrollLeft += moveX / scaleX;
-            movedX = (cur.scrollLeft - start) * scaleX;
+            let start = cur2.scrollLeft;
+            cur2.scrollLeft += moveX / scaleX;
+            movedX = (cur2.scrollLeft - start) * scaleX;
           }
           rect = {
             left: rect.left - movedX,
@@ -45615,10 +45703,10 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
           top: Math.max(rect.top, bounding.top),
           bottom: Math.min(rect.bottom, bounding.bottom)
         };
-      margins = margins.filter((m) => !cur.contains(m.elt));
-      cur = cur.assignedSlot || cur.parentNode;
-    } else if (cur.nodeType == 11) {
-      cur = cur.host;
+      margins = margins.filter((m) => !cur2.contains(m.elt));
+      cur2 = cur2.assignedSlot || cur2.parentNode;
+    } else if (cur2.nodeType == 11) {
+      cur2 = cur2.host;
     } else {
       break;
     }
@@ -45626,17 +45714,17 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
 }
 function scrollableParents(dom, getX = true) {
   let doc2 = dom.ownerDocument, x = null, y = null;
-  for (let cur = dom.parentNode; cur; ) {
-    if (cur == doc2.body || (!getX || x) && y) {
+  for (let cur2 = dom.parentNode; cur2; ) {
+    if (cur2 == doc2.body || (!getX || x) && y) {
       break;
-    } else if (isElt(cur)) {
-      if (!y && cur.scrollHeight > cur.clientHeight && /scroll|auto/.test(getComputedStyle(cur).overflowY))
-        y = cur;
-      if (getX && !x && cur.scrollWidth > cur.clientWidth && /scroll|auto/.test(getComputedStyle(cur).overflowX))
-        x = cur;
-      cur = cur.assignedSlot || cur.parentNode;
-    } else if (cur.nodeType == 11) {
-      cur = cur.host;
+    } else if (isElt(cur2)) {
+      if (!y && cur2.scrollHeight > cur2.clientHeight && /scroll|auto/.test(getComputedStyle(cur2).overflowY))
+        y = cur2;
+      if (getX && !x && cur2.scrollWidth > cur2.clientWidth && /scroll|auto/.test(getComputedStyle(cur2).overflowX))
+        x = cur2;
+      cur2 = cur2.assignedSlot || cur2.parentNode;
+    } else if (cur2.nodeType == 11) {
+      cur2 = cur2.host;
     } else {
       break;
     }
@@ -45666,9 +45754,9 @@ var DOMSelectionState = class {
 };
 function getScrollStack(target) {
   let stack = [];
-  for (let cur = target; cur; cur = cur.nodeType == 11 ? cur.host : cur.parentNode) {
-    if (isElt(cur))
-      stack.push({ node: cur, left: cur.scrollLeft, top: cur.scrollTop });
+  for (let cur2 = target; cur2; cur2 = cur2.nodeType == 11 ? cur2.host : cur2.parentNode) {
+    if (isElt(cur2))
+      stack.push({ node: cur2, left: cur2.scrollLeft, top: cur2.scrollTop });
   }
   return stack;
 }
@@ -45953,13 +46041,13 @@ function processBracketPairs(line, rFrom, rTo, isolates, outerType) {
         let embed = type == outerType;
         context = embed ? 0 : 1;
         for (let sJ = sI - 3; sJ >= 0; sJ -= 3) {
-          let cur = BracketStack[sJ + 2];
-          if (cur & 2)
+          let cur2 = BracketStack[sJ + 2];
+          if (cur2 & 2)
             break;
           if (embed) {
             BracketStack[sJ + 2] |= 2;
           } else {
-            if (cur & 4)
+            if (cur2 & 4)
               break;
             BracketStack[sJ + 2] |= 4;
           }
@@ -46741,19 +46829,19 @@ var DocTile = class extends CompositeTile {
     }
   }
   blockTiles(f) {
-    for (let stack = [], cur = this, i2 = 0, pos = 0; ; ) {
-      if (i2 == cur.children.length) {
+    for (let stack = [], cur2 = this, i2 = 0, pos = 0; ; ) {
+      if (i2 == cur2.children.length) {
         if (!stack.length)
           return;
-        cur = cur.parent;
-        if (cur.breakAfter)
+        cur2 = cur2.parent;
+        if (cur2.breakAfter)
           pos++;
         i2 = stack.pop();
       } else {
-        let next = cur.children[i2++];
+        let next = cur2.children[i2++];
         if (next instanceof BlockWrapperTile) {
           stack.push(i2);
-          cur = next;
+          cur2 = next;
           i2 = 0;
         } else {
           let end = pos + next.length;
@@ -47325,10 +47413,10 @@ var TileBuilder = class {
     for (let i2 = active.length - 1; i2 >= 0; i2--)
       if (active[i2].to < this.pos)
         active.splice(i2, 1);
-    for (let cur = this.blockWrappers; cur.value && cur.from <= this.pos; cur.next())
-      if (cur.to >= this.pos) {
-        let rank = cur.rank * 102 + cur.value.rank;
-        let wrap = new ActiveWrapper(cur.from, cur.to, cur.value, rank), i2 = active.length;
+    for (let cur2 = this.blockWrappers; cur2.value && cur2.from <= this.pos; cur2.next())
+      if (cur2.to >= this.pos) {
+        let rank = cur2.rank * 102 + cur2.value.rank;
+        let wrap = new ActiveWrapper(cur2.from, cur2.to, cur2.value, rank), i2 = active.length;
         while (i2 > 0 && (active[i2 - 1].rank - wrap.rank || active[i2 - 1].to - wrap.to) < 0)
           i2--;
         active.splice(i2, 0, wrap);
@@ -48454,8 +48542,8 @@ function findChangedWrappers(a, b, diff) {
   return comp.changes;
 }
 function inUneditable(node, inside) {
-  for (let cur = node; cur && cur != inside; cur = cur.assignedSlot || cur.parentNode) {
-    if (isElt(cur) && cur.contentEditable == "false")
+  for (let cur2 = node; cur2 && cur2 != inside; cur2 = cur2.assignedSlot || cur2.parentNode) {
+    if (isElt(cur2) && cur2.contentEditable == "false")
       return true;
   }
   return false;
@@ -48544,11 +48632,11 @@ function moveToLineBoundary(view, start, forward, includeWrap) {
 function moveByChar(view, start, forward, by) {
   let line = view.state.doc.lineAt(start.head), spans = view.bidiSpans(line);
   let direction = view.textDirectionAt(line.from);
-  for (let cur = start, check = null; ; ) {
-    let next = moveVisually(line, spans, direction, cur, forward), char = movedOver;
+  for (let cur2 = start, check = null; ; ) {
+    let next = moveVisually(line, spans, direction, cur2, forward), char = movedOver;
     if (!next) {
       if (line.number == (forward ? view.state.doc.lines : 1))
-        return cur;
+        return cur2;
       char = "\n";
       line = view.state.doc.line(line.number + (forward ? 1 : -1));
       spans = view.bidiSpans(line);
@@ -48559,9 +48647,9 @@ function moveByChar(view, start, forward, by) {
         return next;
       check = by(char);
     } else if (!check(char)) {
-      return cur;
+      return cur2;
     }
-    cur = next;
+    cur2 = next;
   }
 }
 function byGroup(view, pos, start) {
@@ -48862,49 +48950,49 @@ var DOMReader = class {
     this.afterBreak = true;
   }
   readRange(start, after, end) {
-    for (let cur = start; cur; ) {
+    for (let cur2 = start; cur2; ) {
       if (after) {
-        let next = cur.nextSibling;
+        let next = cur2.nextSibling;
         if (!next) {
-          cur = cur.parentNode;
-          let tile = Tile.get(cur);
+          cur2 = cur2.parentNode;
+          let tile = Tile.get(cur2);
           if (tile && !tile.parent)
             break;
-          this.findPointAtEnd(cur);
-          if ((tile ? tile.breakAfter : isBlockElement(cur)) && !this.isAtDocEnd(cur))
+          this.findPointAtEnd(cur2);
+          if ((tile ? tile.breakAfter : isBlockElement(cur2)) && !this.isAtDocEnd(cur2))
             this.lineBreak();
         } else if (next == end) {
           break;
         } else {
-          cur = next;
+          cur2 = next;
           after = false;
         }
       } else {
-        this.findPointBefore(cur);
-        let tile = Tile.get(cur), fromTile = tile && tile.overrideDOMText;
+        this.findPointBefore(cur2);
+        let tile = Tile.get(cur2), fromTile = tile && tile.overrideDOMText;
         if (fromTile != null) {
-          this.findPointInside(cur, fromTile.length);
+          this.findPointInside(cur2, fromTile.length);
           for (let i2 = fromTile.iter(); !i2.next().done; ) {
             if (i2.lineBreak)
               this.lineBreak();
             else
               this.append(i2.value);
           }
-        } else if (isText(cur)) {
-          this.readTextNode(cur);
-        } else if (cur.nodeName == "BR") {
-          if (cur.nextSibling)
+        } else if (isText(cur2)) {
+          this.readTextNode(cur2);
+        } else if (cur2.nodeName == "BR") {
+          if (cur2.nextSibling)
             this.lineBreak();
-        } else if (isElt(cur)) {
-          if ((tile ? tile.isBlock() : isBlockElement(cur)) && !this.afterBreak)
+        } else if (isElt(cur2)) {
+          if ((tile ? tile.isBlock() : isBlockElement(cur2)) && !this.afterBreak)
             this.lineBreak();
-          let child = cur.firstChild;
+          let child = cur2.firstChild;
           if (child) {
             if (child == end)
               break;
-            cur = child;
+            cur2 = child;
             continue;
-          } else if (tile ? tile.breakAfter : isBlockElement(cur) && !this.isAtDocEnd(cur)) {
+          } else if (tile ? tile.breakAfter : isBlockElement(cur2) && !this.isAtDocEnd(cur2)) {
             this.lineBreak();
           }
         }
@@ -48957,21 +49045,21 @@ var DOMReader = class {
   }
   isAtDocEnd(node) {
     let widgets;
-    scan: for (let cur = node; ; ) {
-      let next = cur.nextSibling;
+    scan: for (let cur2 = node; ; ) {
+      let next = cur2.nextSibling;
       while (!next) {
-        let parent = cur.parentNode;
+        let parent = cur2.parentNode;
         if (!parent || parent == this.top)
           break scan;
-        cur = parent;
-        next = cur.nextSibling;
+        cur2 = parent;
+        next = cur2.nextSibling;
       }
       let tile = Tile.get(next);
       if (!(tile === null || tile === void 0 ? void 0 : tile.isWidget()))
         return false;
       if (tile)
         (widgets || (widgets = [])).push(tile);
-      cur = next;
+      cur2 = next;
     }
     return !(widgets && widgets.some((w) => {
       var _a2;
@@ -49114,15 +49202,15 @@ function applyDOMChange(view, domChange) {
   if (change) {
     return applyDOMChangeInner(view, change, newSel, lastKey);
   } else if (newSel && !sameSelPos(newSel, sel)) {
-    let scrollIntoView3 = false, userEvent = "select";
+    let scrollIntoView4 = false, userEvent = "select";
     if (view.inputState.lastSelectionTime > Date.now() - 50) {
       if (view.inputState.lastSelectionOrigin == "select")
-        scrollIntoView3 = true;
+        scrollIntoView4 = true;
       userEvent = view.inputState.lastSelectionOrigin;
       if (userEvent == "select.pointer")
         newSel = skipAtomsForSelection(state.facet(atomicRanges).map((f) => f(view)), newSel);
     }
-    view.dispatch({ selection: newSel, scrollIntoView: scrollIntoView3, userEvent });
+    view.dispatch({ selection: newSel, scrollIntoView: scrollIntoView4, userEvent });
     return true;
   } else {
     return false;
@@ -49803,16 +49891,16 @@ function basicMouseSelection(view, event) {
       }
     },
     get(event2, extend, multiple) {
-      let cur = view.posAndSideAtCoords({ x: event2.clientX, y: event2.clientY }, false), removed;
-      let range = rangeForClick(view, cur.pos, cur.assoc, type);
-      if (start.pos != cur.pos && !extend) {
+      let cur2 = view.posAndSideAtCoords({ x: event2.clientX, y: event2.clientY }, false), removed;
+      let range = rangeForClick(view, cur2.pos, cur2.assoc, type);
+      if (start.pos != cur2.pos && !extend) {
         let startRange = rangeForClick(view, start.pos, start.assoc, type);
         let from = Math.min(startRange.from, range.from), to = Math.max(startRange.to, range.to);
         range = from < range.from ? EditorSelection.range(from, to, range.assoc) : EditorSelection.range(to, from, range.assoc);
       }
       if (extend)
         return startSel.replaceRange(startSel.main.extend(range.from, range.to, range.assoc));
-      else if (multiple && type == 1 && startSel.ranges.length > 1 && (removed = removeRangeAround(startSel, cur.pos)))
+      else if (multiple && type == 1 && startSel.ranges.length > 1 && (removed = removeRangeAround(startSel, cur2.pos)))
         return removed;
       else if (multiple)
         return startSel.addRange(range);
@@ -54037,6 +54125,330 @@ var activeLineHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
 }, {
   decorations: (v) => v.decorations
 });
+var Outside = "-10000px";
+var TooltipViewManager = class {
+  constructor(view, facet, createTooltipView, removeTooltipView) {
+    this.facet = facet;
+    this.createTooltipView = createTooltipView;
+    this.removeTooltipView = removeTooltipView;
+    this.input = view.state.facet(facet);
+    this.tooltips = this.input.filter((t2) => t2);
+    let prev = null;
+    this.tooltipViews = this.tooltips.map((t2) => prev = createTooltipView(t2, prev));
+  }
+  update(update, above) {
+    var _a2;
+    let input = update.state.facet(this.facet);
+    let tooltips = input.filter((x) => x);
+    if (input === this.input) {
+      for (let t2 of this.tooltipViews)
+        if (t2.update)
+          t2.update(update);
+      return false;
+    }
+    let tooltipViews = [], newAbove = above ? [] : null;
+    for (let i2 = 0; i2 < tooltips.length; i2++) {
+      let tip = tooltips[i2], known = -1;
+      if (!tip)
+        continue;
+      for (let i3 = 0; i3 < this.tooltips.length; i3++) {
+        let other = this.tooltips[i3];
+        if (other && other.create == tip.create)
+          known = i3;
+      }
+      if (known < 0) {
+        tooltipViews[i2] = this.createTooltipView(tip, i2 ? tooltipViews[i2 - 1] : null);
+        if (newAbove)
+          newAbove[i2] = !!tip.above;
+      } else {
+        let tooltipView = tooltipViews[i2] = this.tooltipViews[known];
+        if (newAbove)
+          newAbove[i2] = above[known];
+        if (tooltipView.update)
+          tooltipView.update(update);
+      }
+    }
+    for (let t2 of this.tooltipViews)
+      if (tooltipViews.indexOf(t2) < 0) {
+        this.removeTooltipView(t2);
+        (_a2 = t2.destroy) === null || _a2 === void 0 ? void 0 : _a2.call(t2);
+      }
+    if (above) {
+      newAbove.forEach((val, i2) => above[i2] = val);
+      above.length = newAbove.length;
+    }
+    this.input = input;
+    this.tooltips = tooltips;
+    this.tooltipViews = tooltipViews;
+    return true;
+  }
+};
+function fixedRange(view) {
+  let docElt = view.dom.ownerDocument.documentElement, width = docElt.clientWidth;
+  let style = getComputedStyle(docElt);
+  if (!/stable/.test(style.scrollbarGutter || ""))
+    return { left: 0, right: width };
+  let rect = docElt.getBoundingClientRect(), scrollX = view.win.scrollX;
+  return {
+    left: Math.max(0, rect.left + scrollX - parseFloat(style.marginLeft)),
+    right: Math.min(width, rect.right + scrollX + parseFloat(style.marginRight))
+  };
+}
+function windowSpace(view) {
+  let { left, right } = fixedRange(view);
+  return { top: 0, left, right, bottom: view.dom.ownerDocument.documentElement.clientHeight };
+}
+var tooltipConfig = /* @__PURE__ */ Facet.define({
+  combine: (values2) => {
+    var _a2, _b, _c;
+    return {
+      position: browser.ios ? "absolute" : ((_a2 = values2.find((conf) => conf.position)) === null || _a2 === void 0 ? void 0 : _a2.position) || "fixed",
+      parent: ((_b = values2.find((conf) => conf.parent)) === null || _b === void 0 ? void 0 : _b.parent) || null,
+      tooltipSpace: ((_c = values2.find((conf) => conf.tooltipSpace)) === null || _c === void 0 ? void 0 : _c.tooltipSpace) || windowSpace
+    };
+  }
+});
+var knownHeight = /* @__PURE__ */ new WeakMap();
+var tooltipPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.view = view;
+    this.above = [];
+    this.inView = true;
+    this.madeAbsolute = false;
+    this.lastTransaction = 0;
+    this.measureTimeout = -1;
+    let config = view.state.facet(tooltipConfig);
+    this.position = config.position;
+    this.parent = config.parent;
+    this.classes = view.themeClasses;
+    this.createContainer();
+    this.measureReq = { read: this.readMeasure.bind(this), write: this.writeMeasure.bind(this), key: this };
+    this.resizeObserver = typeof ResizeObserver == "function" ? new ResizeObserver(() => this.measureSoon()) : null;
+    this.manager = new TooltipViewManager(view, showTooltip, (t2, p) => this.createTooltip(t2, p), (t2) => {
+      if (this.resizeObserver)
+        this.resizeObserver.unobserve(t2.dom);
+      t2.dom.remove();
+    });
+    this.above = this.manager.tooltips.map((t2) => !!t2.above);
+    this.intersectionObserver = typeof IntersectionObserver == "function" ? new IntersectionObserver((entries) => {
+      if (Date.now() > this.lastTransaction - 50 && entries.length > 0 && entries[entries.length - 1].intersectionRatio < 1)
+        this.measureSoon();
+    }, { threshold: [1] }) : null;
+    this.observeIntersection();
+    view.win.addEventListener("resize", this.measureSoon = this.measureSoon.bind(this));
+    this.maybeMeasure();
+  }
+  createContainer() {
+    if (this.parent) {
+      this.container = document.createElement("div");
+      this.container.style.position = "relative";
+      this.container.className = this.view.themeClasses;
+      this.parent.appendChild(this.container);
+    } else {
+      this.container = this.view.dom;
+    }
+  }
+  observeIntersection() {
+    if (this.intersectionObserver) {
+      this.intersectionObserver.disconnect();
+      for (let tooltip of this.manager.tooltipViews)
+        this.intersectionObserver.observe(tooltip.dom);
+    }
+  }
+  measureSoon() {
+    if (this.measureTimeout < 0)
+      this.measureTimeout = setTimeout(() => {
+        this.measureTimeout = -1;
+        this.maybeMeasure();
+      }, 50);
+  }
+  update(update) {
+    if (update.transactions.length)
+      this.lastTransaction = Date.now();
+    let updated = this.manager.update(update, this.above);
+    if (updated)
+      this.observeIntersection();
+    let shouldMeasure = updated || update.geometryChanged;
+    let newConfig = update.state.facet(tooltipConfig);
+    if (newConfig.position != this.position && !this.madeAbsolute) {
+      this.position = newConfig.position;
+      for (let t2 of this.manager.tooltipViews)
+        t2.dom.style.position = this.position;
+      shouldMeasure = true;
+    }
+    if (newConfig.parent != this.parent) {
+      if (this.parent)
+        this.container.remove();
+      this.parent = newConfig.parent;
+      this.createContainer();
+      for (let t2 of this.manager.tooltipViews)
+        this.container.appendChild(t2.dom);
+      shouldMeasure = true;
+    } else if (this.parent && this.view.themeClasses != this.classes) {
+      this.classes = this.container.className = this.view.themeClasses;
+    }
+    if (shouldMeasure)
+      this.maybeMeasure();
+  }
+  createTooltip(tooltip, prev) {
+    let tooltipView = tooltip.create(this.view);
+    let before = prev ? prev.dom : null;
+    tooltipView.dom.classList.add("cm-tooltip");
+    if (tooltip.arrow && !tooltipView.dom.querySelector(".cm-tooltip > .cm-tooltip-arrow")) {
+      let arrow = document.createElement("div");
+      arrow.className = "cm-tooltip-arrow";
+      tooltipView.dom.appendChild(arrow);
+    }
+    tooltipView.dom.style.position = this.position;
+    tooltipView.dom.style.top = Outside;
+    tooltipView.dom.style.left = "0px";
+    this.container.insertBefore(tooltipView.dom, before);
+    if (tooltipView.mount)
+      tooltipView.mount(this.view);
+    if (this.resizeObserver)
+      this.resizeObserver.observe(tooltipView.dom);
+    return tooltipView;
+  }
+  destroy() {
+    var _a2, _b, _c;
+    this.view.win.removeEventListener("resize", this.measureSoon);
+    for (let tooltipView of this.manager.tooltipViews) {
+      tooltipView.dom.remove();
+      (_a2 = tooltipView.destroy) === null || _a2 === void 0 ? void 0 : _a2.call(tooltipView);
+    }
+    if (this.parent)
+      this.container.remove();
+    (_b = this.resizeObserver) === null || _b === void 0 ? void 0 : _b.disconnect();
+    (_c = this.intersectionObserver) === null || _c === void 0 ? void 0 : _c.disconnect();
+    clearTimeout(this.measureTimeout);
+  }
+  readMeasure() {
+    let scaleX = 1, scaleY = 1, makeAbsolute = false, fixedLeft = 0;
+    if (this.position == "fixed" && this.manager.tooltipViews.length) {
+      let { dom } = this.manager.tooltipViews[0];
+      if (browser.safari) {
+        if (dom.style.top == Outside && dom.style.left == "0px") {
+          let rect = dom.getBoundingClientRect();
+          makeAbsolute = Math.abs(rect.top + 1e4) > 1 || Math.abs(rect.left) > 1;
+        }
+      } else {
+        makeAbsolute = !!dom.offsetParent && dom.offsetParent != this.container.ownerDocument.body;
+      }
+    }
+    if (makeAbsolute || this.position == "absolute") {
+      if (this.parent) {
+        let rect = this.parent.getBoundingClientRect();
+        if (rect.width && rect.height) {
+          scaleX = rect.width / this.parent.offsetWidth;
+          scaleY = rect.height / this.parent.offsetHeight;
+        }
+      } else {
+        ({ scaleX, scaleY } = this.view.viewState);
+      }
+    } else {
+      fixedLeft = fixedRange(this.view).left;
+    }
+    return {
+      visible: clipMargins(this.view.scrollDOM.getBoundingClientRect(), getCoveredMargins(this.view)),
+      parent: this.parent ? this.container.getBoundingClientRect() : this.view.dom.getBoundingClientRect(),
+      pos: this.manager.tooltips.map((t2, i2) => {
+        let tv = this.manager.tooltipViews[i2];
+        return tv.getCoords ? tv.getCoords(t2.pos) : this.view.coordsAtPos(t2.pos);
+      }),
+      size: this.manager.tooltipViews.map(({ dom }) => dom.getBoundingClientRect()),
+      space: this.view.state.facet(tooltipConfig).tooltipSpace(this.view),
+      scaleX,
+      scaleY,
+      makeAbsolute,
+      fixedLeft
+    };
+  }
+  writeMeasure(measured) {
+    var _a2;
+    if (measured.makeAbsolute) {
+      this.madeAbsolute = true;
+      this.position = "absolute";
+      for (let t2 of this.manager.tooltipViews)
+        t2.dom.style.position = "absolute";
+    }
+    let { visible, space, scaleX, scaleY } = measured;
+    let others = [];
+    for (let i2 = 0; i2 < this.manager.tooltips.length; i2++) {
+      let tooltip = this.manager.tooltips[i2], tView = this.manager.tooltipViews[i2], { dom } = tView;
+      let pos = measured.pos[i2], size = measured.size[i2];
+      if (!pos || tooltip.clip !== false && (pos.bottom <= Math.max(visible.top, space.top) || pos.top >= Math.min(visible.bottom, space.bottom) || pos.right < Math.max(visible.left, space.left) - 0.1 || pos.left > Math.min(visible.right, space.right) + 0.1)) {
+        dom.style.top = Outside;
+        continue;
+      }
+      let arrow = tooltip.arrow ? tView.dom.querySelector(".cm-tooltip-arrow") : null;
+      let arrowHeight = arrow ? 7 : 0;
+      let width = size.right - size.left, height = (_a2 = knownHeight.get(tView)) !== null && _a2 !== void 0 ? _a2 : size.bottom - size.top;
+      let offset = tView.offset || noOffset, ltr = this.view.textDirection == Direction.LTR;
+      let left = size.width > space.right - space.left ? ltr ? space.left : space.right - size.width : ltr ? Math.max(space.left, Math.min(pos.left - (arrow ? 14 : 0) + offset.x, space.right - width)) : Math.min(Math.max(space.left, pos.left - width + (arrow ? 14 : 0) - offset.x), space.right - width);
+      let above = this.above[i2];
+      if (!tooltip.strictSide && (above ? pos.top - height - arrowHeight - offset.y < space.top : pos.bottom + height + arrowHeight + offset.y > space.bottom) && above == space.bottom - pos.bottom > pos.top - space.top)
+        above = this.above[i2] = !above;
+      let spaceVert = (above ? pos.top - space.top : space.bottom - pos.bottom) - arrowHeight;
+      if (spaceVert < height && tView.resize !== false) {
+        if (spaceVert < this.view.defaultLineHeight) {
+          dom.style.top = Outside;
+          continue;
+        }
+        knownHeight.set(tView, height);
+        dom.style.height = (height = spaceVert) / scaleY + "px";
+      } else if (dom.style.height) {
+        dom.style.height = "";
+      }
+      let top2 = above ? pos.top - height - arrowHeight - offset.y : pos.bottom + arrowHeight + offset.y;
+      let right = left + width;
+      if (tView.overlap !== true) {
+        for (let r of others)
+          if (r.left < right && r.right > left && r.top < top2 + height && r.bottom > top2)
+            top2 = above ? r.top - height - 2 - arrowHeight : r.bottom + arrowHeight + 2;
+      }
+      if (this.position == "absolute") {
+        dom.style.top = (top2 - measured.parent.top) / scaleY + "px";
+        setLeftStyle(dom, (left - measured.parent.left) / scaleX);
+      } else {
+        dom.style.top = top2 / scaleY + "px";
+        setLeftStyle(dom, (left - measured.fixedLeft) / scaleX);
+      }
+      if (arrow) {
+        let arrowLeft = pos.left + (ltr ? offset.x : -offset.x) - (left + 14 - 7);
+        arrow.style.left = arrowLeft / scaleX + "px";
+      }
+      if (tView.overlap !== true)
+        others.push({ left, top: top2, right, bottom: top2 + height });
+      dom.classList.toggle("cm-tooltip-above", above);
+      dom.classList.toggle("cm-tooltip-below", !above);
+      if (tView.positioned)
+        tView.positioned(measured.space);
+    }
+  }
+  maybeMeasure() {
+    if (this.manager.tooltips.length) {
+      if (this.view.inView)
+        this.view.requestMeasure(this.measureReq);
+      if (this.inView != this.view.inView) {
+        this.inView = this.view.inView;
+        if (!this.inView)
+          for (let tv of this.manager.tooltipViews)
+            tv.dom.style.top = Outside;
+      }
+    }
+  }
+}, {
+  eventObservers: {
+    scroll() {
+      this.maybeMeasure();
+    }
+  }
+});
+function setLeftStyle(elt, value) {
+  let current = parseInt(elt.style.left, 10);
+  if (isNaN(current) || Math.abs(value - current) > 1)
+    elt.style.left = value + "px";
+}
 var baseTheme = /* @__PURE__ */ EditorView.baseTheme({
   ".cm-tooltip": {
     zIndex: 500,
@@ -54099,6 +54511,17 @@ var baseTheme = /* @__PURE__ */ EditorView.baseTheme({
     }
   }
 });
+var noOffset = { x: 0, y: 0 };
+var showTooltip = /* @__PURE__ */ Facet.define({
+  enables: [tooltipPlugin, baseTheme]
+});
+function getTooltip(view, tooltip) {
+  let plugin = view.plugin(tooltipPlugin);
+  if (!plugin)
+    return null;
+  let found = plugin.manager.tooltips.indexOf(tooltip);
+  return found < 0 ? null : plugin.manager.tooltipViews[found];
+}
 var panelConfig = /* @__PURE__ */ Facet.define({
   combine(configs) {
     let topContainer, bottomContainer;
@@ -54390,16 +54813,16 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
     }
   }
   updateGutters(update) {
-    let prev = update.startState.facet(activeGutters), cur = update.state.facet(activeGutters);
+    let prev = update.startState.facet(activeGutters), cur2 = update.state.facet(activeGutters);
     let change = update.docChanged || update.heightChanged || update.viewportChanged || !RangeSet.eq(update.startState.facet(gutterLineClass), update.state.facet(gutterLineClass), update.view.viewport.from, update.view.viewport.to);
-    if (prev == cur) {
+    if (prev == cur2) {
       for (let gutter2 of this.gutters)
         if (gutter2.update(update))
           change = true;
     } else {
       change = true;
       let gutters2 = [];
-      for (let conf of cur) {
+      for (let conf of cur2) {
         let known = prev.indexOf(conf);
         if (known < 0) {
           gutters2.push(new SingleGutterView(this.view, conf));
@@ -55413,21 +55836,21 @@ var TreeNode = class _TreeNode extends BaseNode {
   }
 };
 function getChildren(node, type, before, after) {
-  let cur = node.cursor(), result = [];
-  if (!cur.firstChild())
+  let cur2 = node.cursor(), result = [];
+  if (!cur2.firstChild())
     return result;
   if (before != null)
     for (let found = false; !found; ) {
-      found = cur.type.is(before);
-      if (!cur.nextSibling())
+      found = cur2.type.is(before);
+      if (!cur2.nextSibling())
         return result;
     }
   for (; ; ) {
-    if (after != null && cur.type.is(after))
+    if (after != null && cur2.type.is(after))
       return result;
-    if (cur.type.is(type))
-      result.push(cur.node);
-    if (!cur.nextSibling())
+    if (cur2.type.is(type))
+      result.push(cur2.node);
+    if (!cur2.nextSibling())
       return after == null ? result : [];
   }
 }
@@ -56485,7 +56908,7 @@ function styleTags(spec) {
 }
 var ruleNodeProp = new NodeProp({
   combine(a, b) {
-    let cur, root, take;
+    let cur2, root, take;
     while (a || b) {
       if (!a || b && a.depth <= b.depth) {
         take = b;
@@ -56494,14 +56917,14 @@ var ruleNodeProp = new NodeProp({
         take = a;
         a = a.next;
       }
-      if (cur && cur.mode == take.mode && !take.context && !cur.context)
+      if (cur2 && cur2.mode == take.mode && !take.context && !cur2.context)
         continue;
       let copy = new Rule(take.tags, take.mode, take.context);
-      if (cur)
-        cur.next = copy;
+      if (cur2)
+        cur2.next = copy;
       else
         root = copy;
-      cur = copy;
+      cur2 = copy;
     }
     return root;
   }
@@ -57883,18 +58306,18 @@ function syntaxIndentation(cx, ast, pos) {
   let inner = ast.resolveInner(pos, -1).resolve(pos, 0).enterUnfinishedNodesBefore(pos);
   if (inner != stack.node) {
     let add = [];
-    for (let cur = inner; cur && !(cur.from < stack.node.from || cur.to > stack.node.to || cur.from == stack.node.from && cur.type == stack.node.type); cur = cur.parent)
-      add.push(cur);
+    for (let cur2 = inner; cur2 && !(cur2.from < stack.node.from || cur2.to > stack.node.to || cur2.from == stack.node.from && cur2.type == stack.node.type); cur2 = cur2.parent)
+      add.push(cur2);
     for (let i2 = add.length - 1; i2 >= 0; i2--)
       stack = { node: add[i2], next: stack };
   }
   return indentFor(stack, cx, pos);
 }
 function indentFor(stack, cx, pos) {
-  for (let cur = stack; cur; cur = cur.next) {
-    let strategy = indentStrategy(cur.node);
+  for (let cur2 = stack; cur2; cur2 = cur2.next) {
+    let strategy = indentStrategy(cur2.node);
     if (strategy)
-      return strategy(TreeIndentContext.create(cx, pos, cur));
+      return strategy(TreeIndentContext.create(cx, pos, cur2));
   }
   return 0;
 }
@@ -57977,8 +58400,8 @@ var TreeIndentContext = class _TreeIndentContext extends IndentContext {
   }
 };
 function isParent(parent, of) {
-  for (let cur = of; cur; cur = cur.parent)
-    if (parent == cur)
+  for (let cur2 = of; cur2; cur2 = cur2.parent)
+    if (parent == cur2)
       return true;
   return false;
 }
@@ -58020,14 +58443,14 @@ function syntaxFolding(state, start, end) {
   let stack = tree.resolveStack(end, 1);
   let found = null;
   for (let iter = stack; iter; iter = iter.next) {
-    let cur = iter.node;
-    if (cur.to <= end || cur.from > end)
+    let cur2 = iter.node;
+    if (cur2.to <= end || cur2.from > end)
       continue;
-    if (found && cur.from < start)
+    if (found && cur2.from < start)
       break;
-    let prop = cur.type.prop(foldNodeProp);
-    if (prop && (cur.to < tree.length - 50 || tree.length == state.doc.length || !isUnfinished(cur))) {
-      let value = prop(cur, state);
+    let prop = cur2.type.prop(foldNodeProp);
+    if (prop && (cur2.to < tree.length - 50 || tree.length == state.doc.length || !isUnfinished(cur2))) {
+      let value = prop(cur2, state);
       if (value && value.from <= end && value.from >= start && value.to > end)
         found = value;
     }
@@ -58429,12 +58852,12 @@ function findHandle(node) {
 function matchBrackets(state, pos, dir, config = {}) {
   let maxScanDistance = config.maxScanDistance || DefaultScanDist, brackets = config.brackets || DefaultBrackets;
   let tree = syntaxTree(state), node = tree.resolveInner(pos, dir);
-  for (let cur = node; cur; cur = cur.parent) {
-    let matches = matchingNodes(cur.type, dir, brackets);
-    if (matches && cur.from < cur.to) {
-      let handle = findHandle(cur);
+  for (let cur2 = node; cur2; cur2 = cur2.parent) {
+    let matches = matchingNodes(cur2.type, dir, brackets);
+    if (matches && cur2.from < cur2.to) {
+      let handle = findHandle(cur2);
       if (handle && (dir > 0 ? pos >= handle.from && pos < handle.to : pos > handle.from && pos <= handle.to))
-        return matchMarkedBrackets(state, pos, dir, cur, handle, matches, brackets);
+        return matchMarkedBrackets(state, pos, dir, cur2, handle, matches, brackets);
     }
   }
   return matchPlainBrackets(state, pos, dir, tree, node.type, maxScanDistance, brackets);
@@ -59523,9 +59946,9 @@ var selectParentSyntax = ({ state, dispatch }) => {
       if (stackBefore.node.from >= stack.node.from && stackBefore.node.to <= stack.node.to)
         stack = stackBefore;
     }
-    for (let cur = stack; cur; cur = cur.next) {
-      let { node } = cur;
-      if ((node.from < range.from && node.to >= range.to || node.to > range.to && node.from <= range.from) && cur.next)
+    for (let cur2 = stack; cur2; cur2 = cur2.next) {
+      let { node } = cur2;
+      if ((node.from < range.from && node.to >= range.to || node.to > range.to && node.from <= range.from) && cur2.next)
         return EditorSelection.undirectionalRange(node.from, node.to);
     }
     return range;
@@ -59540,16 +59963,16 @@ function addCursorVertically(view, forward) {
   for (let range of state.selection.ranges) {
     let line = state.doc.lineAt(range.head);
     if (forward ? line.to < view.state.doc.length : line.from > 0)
-      for (let cur = range; ; ) {
-        let next = view.moveVertically(cur, forward);
+      for (let cur2 = range; ; ) {
+        let next = view.moveVertically(cur2, forward);
         if (next.head < line.from || next.head > line.to) {
           if (!ranges.some((r) => r.head == next.head))
             ranges.push(next);
           break;
-        } else if (next.head == cur.head) {
+        } else if (next.head == cur2.head) {
           break;
         } else {
-          cur = next;
+          cur2 = next;
         }
       }
   }
@@ -59561,11 +59984,11 @@ function addCursorVertically(view, forward) {
 var addCursorAbove = (view) => addCursorVertically(view, false);
 var addCursorBelow = (view) => addCursorVertically(view, true);
 var simplifySelection = ({ state, dispatch }) => {
-  let cur = state.selection, selection = null;
-  if (cur.ranges.length > 1)
-    selection = EditorSelection.create([cur.main]);
-  else if (!cur.main.empty)
-    selection = EditorSelection.create([EditorSelection.cursor(cur.main.head)]);
+  let cur2 = state.selection, selection = null;
+  if (cur2.ranges.length > 1)
+    selection = EditorSelection.create([cur2.main]);
+  else if (!cur2.main.empty)
+    selection = EditorSelection.create([EditorSelection.cursor(cur2.main.head)]);
   if (!selection)
     return false;
   dispatch(setSel(state, selection));
@@ -59863,11 +60286,11 @@ var indentSelection = ({ state, dispatch }) => {
       return;
     if (!/\S/.test(line.text))
       indent = 0;
-    let cur = /^\s*/.exec(line.text)[0];
+    let cur2 = /^\s*/.exec(line.text)[0];
     let norm = indentString(state, indent);
-    if (cur != norm || range.from < line.from + cur.length) {
+    if (cur2 != norm || range.from < line.from + cur2.length) {
       updated[line.from] = indent;
-      changes2.push({ from: line.from, to: line.from + cur.length, insert: norm });
+      changes2.push({ from: line.from, to: line.from + cur2.length, insert: norm });
     }
   });
   if (!changes.changes.empty)
@@ -59966,6 +60389,1595 @@ var defaultKeymap = /* @__PURE__ */ [
   { key: "Alt-A", mac: "Ctrl-A", run: toggleBlockComment },
   { key: "Ctrl-m", mac: "Shift-Alt-m", run: toggleTabFocusMode }
 ].concat(standardKeymap);
+
+// node_modules/@codemirror/autocomplete/dist/index.js
+var CompletionContext = class {
+  /**
+  Create a new completion context. (Mostly useful for testing
+  completion sources—in the editor, the extension will create
+  these for you.)
+  */
+  constructor(state, pos, explicit, view) {
+    this.state = state;
+    this.pos = pos;
+    this.explicit = explicit;
+    this.view = view;
+    this.abortListeners = [];
+    this.abortOnDocChange = false;
+  }
+  /**
+  Get the extent, content, and (if there is a token) type of the
+  token before `this.pos`.
+  */
+  tokenBefore(types2) {
+    let token = syntaxTree(this.state).resolveInner(this.pos, -1);
+    while (token && types2.indexOf(token.name) < 0)
+      token = token.parent;
+    return token ? {
+      from: token.from,
+      to: this.pos,
+      text: this.state.sliceDoc(token.from, this.pos),
+      type: token.type
+    } : null;
+  }
+  /**
+  Get the match of the given expression directly before the
+  cursor.
+  */
+  matchBefore(expr) {
+    let line = this.state.doc.lineAt(this.pos);
+    let start = Math.max(line.from, this.pos - 250);
+    let str = line.text.slice(start - line.from, this.pos - line.from);
+    let found = str.search(ensureAnchor(expr, false));
+    return found < 0 ? null : { from: start + found, to: this.pos, text: str.slice(found) };
+  }
+  /**
+  Yields true when the query has been aborted. Can be useful in
+  asynchronous queries to avoid doing work that will be ignored.
+  */
+  get aborted() {
+    return this.abortListeners == null;
+  }
+  /**
+      Allows you to register abort handlers, which will be called when
+      the query is
+      [aborted](https://codemirror.net/6/docs/ref/#autocomplete.CompletionContext.aborted).
+
+      By default, running queries will not be aborted for regular
+      typing or backspacing, on the assumption that they are likely to
+      return a result with a
+      [`validFor`](https://codemirror.net/6/docs/ref/#autocomplete.CompletionResult.validFor) field that
+      allows the result to be used after all. Passing `onDocChange:
+      true` will cause this query to be aborted for any document
+      change.
+      */
+  addEventListener(type, listener, options) {
+    if (type == "abort" && this.abortListeners) {
+      this.abortListeners.push(listener);
+      if (options && options.onDocChange)
+        this.abortOnDocChange = true;
+    }
+  }
+};
+function toSet(chars) {
+  let flat = Object.keys(chars).join("");
+  let words = /\w/.test(flat);
+  if (words)
+    flat = flat.replace(/\w/g, "");
+  return `[${words ? "\\w" : ""}${flat.replace(/[^\w\s]/g, "\\$&")}]`;
+}
+function prefixMatch(options) {
+  let first = /* @__PURE__ */ Object.create(null), rest = /* @__PURE__ */ Object.create(null);
+  for (let { label } of options) {
+    first[label[0]] = true;
+    for (let i2 = 1; i2 < label.length; i2++)
+      rest[label[i2]] = true;
+  }
+  let source = toSet(first) + toSet(rest) + "*$";
+  return [new RegExp("^" + source), new RegExp(source)];
+}
+function completeFromList(list) {
+  let options = list.map((o) => typeof o == "string" ? { label: o } : o);
+  let [validFor, match2] = options.every((o) => /^\w+$/.test(o.label)) ? [/\w*$/, /\w+$/] : prefixMatch(options);
+  return (context) => {
+    let token = context.matchBefore(match2);
+    return token || context.explicit ? { from: token ? token.from : context.pos, options, validFor } : null;
+  };
+}
+var Option = class {
+  constructor(completion, source, match2, score2) {
+    this.completion = completion;
+    this.source = source;
+    this.match = match2;
+    this.score = score2;
+  }
+};
+function cur(state) {
+  return state.selection.main.from;
+}
+function ensureAnchor(expr, start) {
+  var _a2;
+  let { source } = expr;
+  let addStart = start && source[0] != "^", addEnd = source[source.length - 1] != "$";
+  if (!addStart && !addEnd)
+    return expr;
+  return new RegExp(`${addStart ? "^" : ""}(?:${source})${addEnd ? "$" : ""}`, (_a2 = expr.flags) !== null && _a2 !== void 0 ? _a2 : expr.ignoreCase ? "i" : "");
+}
+var pickedCompletion = /* @__PURE__ */ Annotation.define();
+function insertCompletionText(state, text, from, to) {
+  let { main } = state.selection, fromOff = from - main.from, toOff = to - main.from;
+  return {
+    ...state.changeByRange((range) => {
+      if (range != main && from != to && state.sliceDoc(range.from + fromOff, range.from + toOff) != state.sliceDoc(from, to))
+        return { range };
+      let lines = state.toText(text);
+      return {
+        changes: { from: range.from + fromOff, to: to == main.from ? range.to : range.from + toOff, insert: lines },
+        range: EditorSelection.cursor(range.from + fromOff + lines.length)
+      };
+    }),
+    scrollIntoView: true,
+    userEvent: "input.complete"
+  };
+}
+var SourceCache = /* @__PURE__ */ new WeakMap();
+function asSource(source) {
+  if (!Array.isArray(source))
+    return source;
+  let known = SourceCache.get(source);
+  if (!known)
+    SourceCache.set(source, known = completeFromList(source));
+  return known;
+}
+var startCompletionEffect = /* @__PURE__ */ StateEffect.define();
+var closeCompletionEffect = /* @__PURE__ */ StateEffect.define();
+var FuzzyMatcher = class {
+  constructor(pattern) {
+    this.pattern = pattern;
+    this.chars = [];
+    this.folded = [];
+    this.any = [];
+    this.precise = [];
+    this.byWord = [];
+    this.score = 0;
+    this.matched = [];
+    for (let p = 0; p < pattern.length; ) {
+      let char = codePointAt2(pattern, p), size = codePointSize2(char);
+      this.chars.push(char);
+      let part = pattern.slice(p, p + size), upper = part.toUpperCase();
+      this.folded.push(codePointAt2(upper == part ? part.toLowerCase() : upper, 0));
+      p += size;
+    }
+    this.astral = pattern.length != this.chars.length;
+  }
+  ret(score2, matched) {
+    this.score = score2;
+    this.matched = matched;
+    return this;
+  }
+  // Matches a given word (completion) against the pattern (input).
+  // Will return a boolean indicating whether there was a match and,
+  // on success, set `this.score` to the score, `this.matched` to an
+  // array of `from, to` pairs indicating the matched parts of `word`.
+  //
+  // The score is a number that is more negative the worse the match
+  // is. See `Penalty` above.
+  match(word) {
+    if (this.pattern.length == 0)
+      return this.ret(-100, []);
+    if (word.length < this.pattern.length)
+      return null;
+    let { chars, folded, any, precise, byWord } = this;
+    if (chars.length == 1) {
+      let first = codePointAt2(word, 0), firstSize = codePointSize2(first);
+      let score2 = firstSize == word.length ? 0 : -100;
+      if (first == chars[0]) ;
+      else if (first == folded[0])
+        score2 += -200;
+      else
+        return null;
+      return this.ret(score2, [0, firstSize]);
+    }
+    let direct = word.indexOf(this.pattern);
+    if (direct == 0)
+      return this.ret(word.length == this.pattern.length ? 0 : -100, [0, this.pattern.length]);
+    let len = chars.length, anyTo = 0;
+    if (direct < 0) {
+      for (let i2 = 0, e = Math.min(word.length, 200); i2 < e && anyTo < len; ) {
+        let next = codePointAt2(word, i2);
+        if (next == chars[anyTo] || next == folded[anyTo])
+          any[anyTo++] = i2;
+        i2 += codePointSize2(next);
+      }
+      if (anyTo < len)
+        return null;
+    }
+    let preciseTo = 0;
+    let byWordTo = 0, byWordFolded = false;
+    let adjacentTo = 0, adjacentStart = -1, adjacentEnd = -1;
+    let hasLower = /[a-z]/.test(word), wordAdjacent = true;
+    for (let i2 = 0, e = Math.min(word.length, 200), prevType = 0; i2 < e && byWordTo < len; ) {
+      let next = codePointAt2(word, i2);
+      if (direct < 0) {
+        if (preciseTo < len && next == chars[preciseTo])
+          precise[preciseTo++] = i2;
+        if (adjacentTo < len) {
+          if (next == chars[adjacentTo] || next == folded[adjacentTo]) {
+            if (adjacentTo == 0)
+              adjacentStart = i2;
+            adjacentEnd = i2 + 1;
+            adjacentTo++;
+          } else {
+            adjacentTo = 0;
+          }
+        }
+      }
+      let ch, type = next < 255 ? next >= 48 && next <= 57 || next >= 97 && next <= 122 ? 2 : next >= 65 && next <= 90 ? 1 : 0 : (ch = fromCodePoint(next)) != ch.toLowerCase() ? 1 : ch != ch.toUpperCase() ? 2 : 0;
+      if (!i2 || type == 1 && hasLower || prevType == 0 && type != 0) {
+        if (chars[byWordTo] == next || folded[byWordTo] == next && (byWordFolded = true))
+          byWord[byWordTo++] = i2;
+        else if (byWord.length)
+          wordAdjacent = false;
+      }
+      prevType = type;
+      i2 += codePointSize2(next);
+    }
+    if (byWordTo == len && byWord[0] == 0 && wordAdjacent)
+      return this.result(-100 + (byWordFolded ? -200 : 0), byWord, word);
+    if (adjacentTo == len && adjacentStart == 0)
+      return this.ret(-200 - word.length + (adjacentEnd == word.length ? 0 : -100), [0, adjacentEnd]);
+    if (direct > -1)
+      return this.ret(-700 - word.length, [direct, direct + this.pattern.length]);
+    if (adjacentTo == len)
+      return this.ret(-200 + -700 - word.length, [adjacentStart, adjacentEnd]);
+    if (byWordTo == len)
+      return this.result(-100 + (byWordFolded ? -200 : 0) + -700 + (wordAdjacent ? 0 : -1100), byWord, word);
+    return chars.length == 2 ? null : this.result((any[0] ? -700 : 0) + -200 + -1100, any, word);
+  }
+  result(score2, positions, word) {
+    let result = [], i2 = 0;
+    for (let pos of positions) {
+      let to = pos + (this.astral ? codePointSize2(codePointAt2(word, pos)) : 1);
+      if (i2 && result[i2 - 1] == pos)
+        result[i2 - 1] = to;
+      else {
+        result[i2++] = pos;
+        result[i2++] = to;
+      }
+    }
+    return this.ret(score2 - word.length, result);
+  }
+};
+var StrictMatcher = class {
+  constructor(pattern) {
+    this.pattern = pattern;
+    this.matched = [];
+    this.score = 0;
+    this.folded = pattern.toLowerCase();
+  }
+  match(word) {
+    if (word.length < this.pattern.length)
+      return null;
+    let start = word.slice(0, this.pattern.length);
+    let match2 = start == this.pattern ? 0 : start.toLowerCase() == this.folded ? -200 : null;
+    if (match2 == null)
+      return null;
+    this.matched = [0, start.length];
+    this.score = match2 + (word.length == this.pattern.length ? 0 : -100);
+    return this;
+  }
+};
+var completionConfig = /* @__PURE__ */ Facet.define({
+  combine(configs) {
+    return combineConfig(configs, {
+      activateOnTyping: true,
+      activateOnCompletion: () => false,
+      activateOnTypingDelay: 100,
+      selectOnOpen: true,
+      override: null,
+      closeOnBlur: true,
+      maxRenderedOptions: 100,
+      defaultKeymap: true,
+      tooltipClass: () => "",
+      optionClass: () => "",
+      aboveCursor: false,
+      icons: true,
+      addToOptions: [],
+      positionInfo: defaultPositionInfo,
+      filterStrict: false,
+      compareCompletions: (a, b) => (a.sortText || a.label).localeCompare(b.sortText || b.label),
+      interactionDelay: 75,
+      updateSyncTime: 100
+    }, {
+      defaultKeymap: (a, b) => a && b,
+      closeOnBlur: (a, b) => a && b,
+      icons: (a, b) => a && b,
+      tooltipClass: (a, b) => (c) => joinClass(a(c), b(c)),
+      optionClass: (a, b) => (c) => joinClass(a(c), b(c)),
+      addToOptions: (a, b) => a.concat(b),
+      filterStrict: (a, b) => a || b
+    });
+  }
+});
+function joinClass(a, b) {
+  return a ? b ? a + " " + b : a : b;
+}
+function defaultPositionInfo(view, list, option, info2, space, tooltip) {
+  let rtl = view.textDirection == Direction.RTL, left = rtl, narrow = false;
+  let side = "top", offset, maxWidth;
+  let spaceLeft = list.left - space.left, spaceRight = space.right - list.right;
+  let infoWidth = info2.right - info2.left, infoHeight = info2.bottom - info2.top;
+  if (left && spaceLeft < Math.min(infoWidth, spaceRight))
+    left = false;
+  else if (!left && spaceRight < Math.min(infoWidth, spaceLeft))
+    left = true;
+  if (infoWidth <= (left ? spaceLeft : spaceRight)) {
+    offset = Math.max(space.top, Math.min(option.top, space.bottom - infoHeight)) - list.top;
+    maxWidth = Math.min(400, left ? spaceLeft : spaceRight);
+  } else {
+    narrow = true;
+    maxWidth = Math.min(
+      400,
+      (rtl ? list.right : space.right - list.left) - 30
+      /* Info.Margin */
+    );
+    let spaceBelow = space.bottom - list.bottom;
+    if (spaceBelow >= infoHeight || spaceBelow > list.top) {
+      offset = option.bottom - list.top;
+    } else {
+      side = "bottom";
+      offset = list.bottom - option.top;
+    }
+  }
+  let scaleY = (list.bottom - list.top) / tooltip.offsetHeight;
+  let scaleX = (list.right - list.left) / tooltip.offsetWidth;
+  return {
+    style: `${side}: ${offset / scaleY}px; max-width: ${maxWidth / scaleX}px`,
+    class: "cm-completionInfo-" + (narrow ? rtl ? "left-narrow" : "right-narrow" : left ? "left" : "right")
+  };
+}
+var setSelectedEffect = /* @__PURE__ */ StateEffect.define();
+function optionContent(config) {
+  let content2 = config.addToOptions.slice();
+  if (config.icons)
+    content2.push({
+      render(completion) {
+        let icon = document.createElement("div");
+        icon.classList.add("cm-completionIcon");
+        if (completion.type)
+          icon.classList.add(...completion.type.split(/\s+/g).map((cls) => "cm-completionIcon-" + cls));
+        icon.setAttribute("aria-hidden", "true");
+        return icon;
+      },
+      position: 20
+    });
+  content2.push({
+    render(completion, _s, _v, match2) {
+      let labelElt = document.createElement("span");
+      labelElt.className = "cm-completionLabel";
+      let label = completion.displayLabel || completion.label, off2 = 0;
+      for (let j = 0; j < match2.length; ) {
+        let from = match2[j++], to = match2[j++];
+        if (from > off2)
+          labelElt.appendChild(document.createTextNode(label.slice(off2, from)));
+        let span = labelElt.appendChild(document.createElement("span"));
+        span.appendChild(document.createTextNode(label.slice(from, to)));
+        span.className = "cm-completionMatchedText";
+        off2 = to;
+      }
+      if (off2 < label.length)
+        labelElt.appendChild(document.createTextNode(label.slice(off2)));
+      return labelElt;
+    },
+    position: 50
+  }, {
+    render(completion) {
+      if (!completion.detail)
+        return null;
+      let detailElt = document.createElement("span");
+      detailElt.className = "cm-completionDetail";
+      detailElt.textContent = completion.detail;
+      return detailElt;
+    },
+    position: 80
+  });
+  return content2.sort((a, b) => a.position - b.position).map((a) => a.render);
+}
+function rangeAroundSelected(total, selected, max) {
+  if (total <= max)
+    return { from: 0, to: total };
+  if (selected < 0)
+    selected = 0;
+  if (selected <= total >> 1) {
+    let off3 = Math.floor(selected / max);
+    return { from: off3 * max, to: (off3 + 1) * max };
+  }
+  let off2 = Math.ceil((total - selected) / max);
+  return { from: total - off2 * max, to: total - (off2 - 1) * max };
+}
+var CompletionTooltip = class {
+  constructor(view, stateField, applyCompletion2) {
+    this.view = view;
+    this.stateField = stateField;
+    this.applyCompletion = applyCompletion2;
+    this.info = null;
+    this.infoDestroy = null;
+    this.placeInfoReq = {
+      read: () => this.measureInfo(),
+      write: (pos) => this.placeInfo(pos),
+      key: this
+    };
+    this.space = null;
+    this.currentClass = "";
+    let cState = view.state.field(stateField);
+    let { options, selected } = cState.open;
+    let config = view.state.facet(completionConfig);
+    this.optionContent = optionContent(config);
+    this.optionClass = config.optionClass;
+    this.tooltipClass = config.tooltipClass;
+    this.range = rangeAroundSelected(options.length, selected, config.maxRenderedOptions);
+    this.dom = document.createElement("div");
+    this.dom.className = "cm-tooltip-autocomplete";
+    this.updateTooltipClass(view.state);
+    this.dom.addEventListener("mousedown", (e) => {
+      let { options: options2 } = view.state.field(stateField).open;
+      for (let dom = e.target, match2; dom && dom != this.dom; dom = dom.parentNode) {
+        if (dom.nodeName == "LI" && (match2 = /-(\d+)$/.exec(dom.id)) && +match2[1] < options2.length) {
+          this.applyCompletion(view, options2[+match2[1]]);
+          e.preventDefault();
+          return;
+        }
+      }
+      if (e.target == this.list) {
+        let move = this.list.classList.contains("cm-completionListIncompleteTop") && e.clientY < this.list.firstChild.getBoundingClientRect().top ? this.range.from - 1 : this.list.classList.contains("cm-completionListIncompleteBottom") && e.clientY > this.list.lastChild.getBoundingClientRect().bottom ? this.range.to : null;
+        if (move != null) {
+          view.dispatch({ effects: setSelectedEffect.of(move) });
+          e.preventDefault();
+        }
+      }
+    });
+    this.dom.addEventListener("focusout", (e) => {
+      let state = view.state.field(this.stateField, false);
+      if (state && state.tooltip && view.state.facet(completionConfig).closeOnBlur && e.relatedTarget != view.contentDOM)
+        view.dispatch({ effects: closeCompletionEffect.of(null) });
+    });
+    this.showOptions(options, cState.id);
+  }
+  mount() {
+    this.updateSel();
+  }
+  showOptions(options, id) {
+    if (this.list)
+      this.list.remove();
+    this.list = this.dom.appendChild(this.createListBox(options, id, this.range));
+    this.list.addEventListener("scroll", () => {
+      if (this.info)
+        this.view.requestMeasure(this.placeInfoReq);
+    });
+  }
+  update(update) {
+    var _a2;
+    let cState = update.state.field(this.stateField);
+    let prevState = update.startState.field(this.stateField);
+    this.updateTooltipClass(update.state);
+    if (cState != prevState) {
+      let { options, selected, disabled } = cState.open;
+      if (!prevState.open || prevState.open.options != options) {
+        this.range = rangeAroundSelected(options.length, selected, update.state.facet(completionConfig).maxRenderedOptions);
+        this.showOptions(options, cState.id);
+      }
+      this.updateSel();
+      if (disabled != ((_a2 = prevState.open) === null || _a2 === void 0 ? void 0 : _a2.disabled))
+        this.dom.classList.toggle("cm-tooltip-autocomplete-disabled", !!disabled);
+    }
+  }
+  updateTooltipClass(state) {
+    let cls = this.tooltipClass(state);
+    if (cls != this.currentClass) {
+      for (let c of this.currentClass.split(" "))
+        if (c)
+          this.dom.classList.remove(c);
+      for (let c of cls.split(" "))
+        if (c)
+          this.dom.classList.add(c);
+      this.currentClass = cls;
+    }
+  }
+  positioned(space) {
+    this.space = space;
+    if (this.info)
+      this.view.requestMeasure(this.placeInfoReq);
+  }
+  updateSel() {
+    let cState = this.view.state.field(this.stateField), open = cState.open;
+    if (open.selected > -1 && open.selected < this.range.from || open.selected >= this.range.to) {
+      this.range = rangeAroundSelected(open.options.length, open.selected, this.view.state.facet(completionConfig).maxRenderedOptions);
+      this.showOptions(open.options, cState.id);
+    }
+    let newSel = this.updateSelectedOption(open.selected);
+    if (newSel) {
+      this.destroyInfo();
+      let { completion } = open.options[open.selected];
+      let { info: info2 } = completion;
+      if (!info2)
+        return;
+      let infoResult = typeof info2 === "string" ? document.createTextNode(info2) : info2(completion);
+      if (!infoResult)
+        return;
+      if ("then" in infoResult) {
+        infoResult.then((obj) => {
+          if (obj && this.view.state.field(this.stateField, false) == cState)
+            this.addInfoPane(obj, completion);
+        }).catch((e) => logException(this.view.state, e, "completion info"));
+      } else {
+        this.addInfoPane(infoResult, completion);
+        newSel.setAttribute("aria-describedby", this.info.id);
+      }
+    }
+  }
+  addInfoPane(content2, completion) {
+    this.destroyInfo();
+    let wrap = this.info = document.createElement("div");
+    wrap.className = "cm-tooltip cm-completionInfo";
+    wrap.id = "cm-completionInfo-" + Math.floor(Math.random() * 65535).toString(16);
+    if (content2.nodeType != null) {
+      wrap.appendChild(content2);
+      this.infoDestroy = null;
+    } else {
+      let { dom, destroy } = content2;
+      wrap.appendChild(dom);
+      this.infoDestroy = destroy || null;
+    }
+    this.dom.appendChild(wrap);
+    this.view.requestMeasure(this.placeInfoReq);
+  }
+  updateSelectedOption(selected) {
+    let set = null;
+    for (let opt = this.list.firstChild, i2 = this.range.from; opt; opt = opt.nextSibling, i2++) {
+      if (opt.nodeName != "LI" || !opt.id) {
+        i2--;
+      } else if (i2 == selected) {
+        if (!opt.hasAttribute("aria-selected")) {
+          opt.setAttribute("aria-selected", "true");
+          set = opt;
+        }
+      } else {
+        if (opt.hasAttribute("aria-selected")) {
+          opt.removeAttribute("aria-selected");
+          opt.removeAttribute("aria-describedby");
+        }
+      }
+    }
+    if (set)
+      scrollIntoView3(this.list, set);
+    return set;
+  }
+  measureInfo() {
+    let sel = this.dom.querySelector("[aria-selected]");
+    if (!sel || !this.info)
+      return null;
+    let listRect = this.dom.getBoundingClientRect();
+    let infoRect = this.info.getBoundingClientRect();
+    let selRect = sel.getBoundingClientRect();
+    let space = this.space;
+    if (!space) {
+      let docElt = this.dom.ownerDocument.documentElement;
+      space = { left: 0, top: 0, right: docElt.clientWidth, bottom: docElt.clientHeight };
+    }
+    if (selRect.top > Math.min(space.bottom, listRect.bottom) - 10 || selRect.bottom < Math.max(space.top, listRect.top) + 10)
+      return null;
+    return this.view.state.facet(completionConfig).positionInfo(this.view, listRect, selRect, infoRect, space, this.dom);
+  }
+  placeInfo(pos) {
+    if (this.info) {
+      if (pos) {
+        if (pos.style)
+          this.info.style.cssText = pos.style;
+        this.info.className = "cm-tooltip cm-completionInfo " + (pos.class || "");
+      } else {
+        this.info.style.cssText = "top: -1e6px";
+      }
+    }
+  }
+  createListBox(options, id, range) {
+    const ul = document.createElement("ul");
+    ul.id = id;
+    ul.setAttribute("role", "listbox");
+    ul.setAttribute("aria-expanded", "true");
+    ul.setAttribute("aria-label", this.view.state.phrase("Completions"));
+    ul.addEventListener("mousedown", (e) => {
+      if (e.target == ul)
+        e.preventDefault();
+    });
+    let curSection = null;
+    for (let i2 = range.from; i2 < range.to; i2++) {
+      let { completion, match: match2 } = options[i2], { section } = completion;
+      if (section) {
+        let name2 = typeof section == "string" ? section : section.name;
+        if (name2 != curSection && (i2 > range.from || range.from == 0)) {
+          curSection = name2;
+          if (typeof section != "string" && section.header) {
+            ul.appendChild(section.header(section));
+          } else {
+            let header = ul.appendChild(document.createElement("completion-section"));
+            header.textContent = name2;
+          }
+        }
+      }
+      const li = ul.appendChild(document.createElement("li"));
+      li.id = id + "-" + i2;
+      li.setAttribute("role", "option");
+      let cls = this.optionClass(completion);
+      if (cls)
+        li.className = cls;
+      for (let source of this.optionContent) {
+        let node = source(completion, this.view.state, this.view, match2);
+        if (node)
+          li.appendChild(node);
+      }
+    }
+    if (range.from)
+      ul.classList.add("cm-completionListIncompleteTop");
+    if (range.to < options.length)
+      ul.classList.add("cm-completionListIncompleteBottom");
+    return ul;
+  }
+  destroyInfo() {
+    if (this.info) {
+      if (this.infoDestroy)
+        this.infoDestroy();
+      this.info.remove();
+      this.info = null;
+    }
+  }
+  destroy() {
+    this.destroyInfo();
+  }
+};
+function completionTooltip(stateField, applyCompletion2) {
+  return (view) => new CompletionTooltip(view, stateField, applyCompletion2);
+}
+function scrollIntoView3(container, element) {
+  let parent = container.getBoundingClientRect();
+  let self = element.getBoundingClientRect();
+  let scaleY = parent.height / container.offsetHeight;
+  if (self.top < parent.top)
+    container.scrollTop -= (parent.top - self.top) / scaleY;
+  else if (self.bottom > parent.bottom)
+    container.scrollTop += (self.bottom - parent.bottom) / scaleY;
+}
+function score(option) {
+  return (option.boost || 0) * 100 + (option.apply ? 10 : 0) + (option.info ? 5 : 0) + (option.type ? 1 : 0);
+}
+function sortOptions(active, state) {
+  let options = [];
+  let sections = null, dynamicSectionScore = null;
+  let addOption = (option) => {
+    options.push(option);
+    let { section } = option.completion;
+    if (section) {
+      if (!sections)
+        sections = [];
+      let name2 = typeof section == "string" ? section : section.name;
+      if (!sections.some((s) => s.name == name2))
+        sections.push(typeof section == "string" ? { name: name2 } : section);
+    }
+  };
+  let conf = state.facet(completionConfig);
+  for (let a of active)
+    if (a.hasResult()) {
+      let getMatch = a.result.getMatch;
+      if (a.result.filter === false) {
+        for (let option of a.result.options) {
+          addOption(new Option(option, a.source, getMatch ? getMatch(option) : [], 1e9 - options.length));
+        }
+      } else {
+        let pattern = state.sliceDoc(a.from, a.to), match2;
+        let matcher = conf.filterStrict ? new StrictMatcher(pattern) : new FuzzyMatcher(pattern);
+        for (let option of a.result.options)
+          if (match2 = matcher.match(option.label)) {
+            let matched = !option.displayLabel ? match2.matched : getMatch ? getMatch(option, match2.matched) : [];
+            let score2 = match2.score + (option.boost || 0);
+            addOption(new Option(option, a.source, matched, score2));
+            if (typeof option.section == "object" && option.section.rank === "dynamic") {
+              let { name: name2 } = option.section;
+              if (!dynamicSectionScore)
+                dynamicSectionScore = /* @__PURE__ */ Object.create(null);
+              dynamicSectionScore[name2] = Math.max(score2, dynamicSectionScore[name2] || -1e9);
+            }
+          }
+      }
+    }
+  if (sections) {
+    let sectionOrder = /* @__PURE__ */ Object.create(null), pos = 0;
+    let cmp = (a, b) => {
+      return (a.rank === "dynamic" && b.rank === "dynamic" ? dynamicSectionScore[b.name] - dynamicSectionScore[a.name] : 0) || (typeof a.rank == "number" ? a.rank : 1e9) - (typeof b.rank == "number" ? b.rank : 1e9) || (a.name < b.name ? -1 : 1);
+    };
+    for (let s of sections.sort(cmp)) {
+      pos -= 1e5;
+      sectionOrder[s.name] = pos;
+    }
+    for (let option of options) {
+      let { section } = option.completion;
+      if (section)
+        option.score += sectionOrder[typeof section == "string" ? section : section.name];
+    }
+  }
+  let result = [], prev = null;
+  let compare2 = conf.compareCompletions;
+  for (let opt of options.sort((a, b) => b.score - a.score || compare2(a.completion, b.completion))) {
+    let cur2 = opt.completion;
+    if (!prev || prev.label != cur2.label || prev.detail != cur2.detail || prev.type != null && cur2.type != null && prev.type != cur2.type || prev.apply != cur2.apply || prev.boost != cur2.boost)
+      result.push(opt);
+    else if (score(opt.completion) > score(prev))
+      result[result.length - 1] = opt;
+    prev = opt.completion;
+  }
+  return result;
+}
+var CompletionDialog = class _CompletionDialog {
+  constructor(options, attrs, tooltip, timestamp, selected, disabled) {
+    this.options = options;
+    this.attrs = attrs;
+    this.tooltip = tooltip;
+    this.timestamp = timestamp;
+    this.selected = selected;
+    this.disabled = disabled;
+  }
+  setSelected(selected, id) {
+    return selected == this.selected || selected >= this.options.length ? this : new _CompletionDialog(this.options, makeAttrs(id, selected), this.tooltip, this.timestamp, selected, this.disabled);
+  }
+  static build(active, state, id, prev, conf, didSetActive) {
+    if (prev && !didSetActive && active.some((s) => s.isPending))
+      return prev.setDisabled();
+    let options = sortOptions(active, state);
+    if (!options.length)
+      return prev && active.some((a) => a.isPending) ? prev.setDisabled() : null;
+    let selected = state.facet(completionConfig).selectOnOpen ? 0 : -1;
+    if (prev && prev.selected != selected && prev.selected != -1) {
+      let selectedValue = prev.options[prev.selected].completion;
+      for (let i2 = 0; i2 < options.length; i2++)
+        if (options[i2].completion == selectedValue) {
+          selected = i2;
+          break;
+        }
+    }
+    return new _CompletionDialog(options, makeAttrs(id, selected), {
+      pos: active.reduce((a, b) => b.hasResult() ? Math.min(a, b.from) : a, 1e8),
+      create: createTooltip,
+      above: conf.aboveCursor
+    }, prev ? prev.timestamp : Date.now(), selected, false);
+  }
+  map(changes) {
+    return new _CompletionDialog(this.options, this.attrs, { ...this.tooltip, pos: changes.mapPos(this.tooltip.pos) }, this.timestamp, this.selected, this.disabled);
+  }
+  setDisabled() {
+    return new _CompletionDialog(this.options, this.attrs, this.tooltip, this.timestamp, this.selected, true);
+  }
+};
+var CompletionState = class _CompletionState {
+  constructor(active, id, open) {
+    this.active = active;
+    this.id = id;
+    this.open = open;
+  }
+  static start() {
+    return new _CompletionState(none3, "cm-ac-" + Math.floor(Math.random() * 2e6).toString(36), null);
+  }
+  update(tr) {
+    let { state } = tr, conf = state.facet(completionConfig);
+    let sources = conf.override || state.languageDataAt("autocomplete", cur(state)).map(asSource);
+    let active = sources.map((source) => {
+      let value = this.active.find((s) => s.source == source) || new ActiveSource(
+        source,
+        this.active.some(
+          (a) => a.state != 0
+          /* State.Inactive */
+        ) ? 1 : 0
+        /* State.Inactive */
+      );
+      return value.update(tr, conf);
+    });
+    if (active.length == this.active.length && active.every((a, i2) => a == this.active[i2]))
+      active = this.active;
+    let open = this.open, didSet = tr.effects.some((e) => e.is(setActiveEffect));
+    if (open && tr.docChanged)
+      open = open.map(tr.changes);
+    if (tr.selection || active.some((a) => a.hasResult() && tr.changes.touchesRange(a.from, a.to)) || !sameResults(active, this.active) || didSet)
+      open = CompletionDialog.build(active, state, this.id, open, conf, didSet);
+    else if (open && open.disabled && !active.some((a) => a.isPending))
+      open = null;
+    if (!open && active.every((a) => !a.isPending) && active.some((a) => a.hasResult()))
+      active = active.map((a) => a.hasResult() ? new ActiveSource(
+        a.source,
+        0
+        /* State.Inactive */
+      ) : a);
+    for (let effect of tr.effects)
+      if (effect.is(setSelectedEffect))
+        open = open && open.setSelected(effect.value, this.id);
+    return active == this.active && open == this.open ? this : new _CompletionState(active, this.id, open);
+  }
+  get tooltip() {
+    return this.open ? this.open.tooltip : null;
+  }
+  get attrs() {
+    return this.open ? this.open.attrs : this.active.length ? baseAttrs : noAttrs2;
+  }
+};
+function sameResults(a, b) {
+  if (a == b)
+    return true;
+  for (let iA = 0, iB = 0; ; ) {
+    while (iA < a.length && !a[iA].hasResult())
+      iA++;
+    while (iB < b.length && !b[iB].hasResult())
+      iB++;
+    let endA = iA == a.length, endB = iB == b.length;
+    if (endA || endB)
+      return endA == endB;
+    if (a[iA++].result != b[iB++].result)
+      return false;
+  }
+}
+var baseAttrs = {
+  "aria-autocomplete": "list"
+};
+var noAttrs2 = {};
+function makeAttrs(id, selected) {
+  let result = {
+    "aria-autocomplete": "list",
+    "aria-haspopup": "listbox",
+    "aria-controls": id
+  };
+  if (selected > -1)
+    result["aria-activedescendant"] = id + "-" + selected;
+  return result;
+}
+var none3 = [];
+function getUpdateType(tr, conf) {
+  if (tr.isUserEvent("input.complete")) {
+    let completion = tr.annotation(pickedCompletion);
+    if (completion && conf.activateOnCompletion(completion))
+      return 4 | 8;
+  }
+  let typing = tr.isUserEvent("input.type");
+  return typing && conf.activateOnTyping ? 4 | 1 : typing ? 1 : tr.isUserEvent("delete.backward") ? 2 : tr.selection ? 8 : tr.docChanged ? 16 : 0;
+}
+var ActiveSource = class _ActiveSource {
+  constructor(source, state, explicit = false) {
+    this.source = source;
+    this.state = state;
+    this.explicit = explicit;
+  }
+  hasResult() {
+    return false;
+  }
+  get isPending() {
+    return this.state == 1;
+  }
+  update(tr, conf) {
+    let type = getUpdateType(tr, conf), value = this;
+    if (type & 8 || type & 16 && this.touches(tr))
+      value = new _ActiveSource(
+        value.source,
+        0
+        /* State.Inactive */
+      );
+    if (type & 4 && value.state == 0)
+      value = new _ActiveSource(
+        this.source,
+        1
+        /* State.Pending */
+      );
+    value = value.updateFor(tr, type);
+    for (let effect of tr.effects) {
+      if (effect.is(startCompletionEffect))
+        value = new _ActiveSource(value.source, 1, effect.value);
+      else if (effect.is(closeCompletionEffect))
+        value = new _ActiveSource(
+          value.source,
+          0
+          /* State.Inactive */
+        );
+      else if (effect.is(setActiveEffect)) {
+        for (let active of effect.value)
+          if (active.source == value.source)
+            value = active;
+      }
+    }
+    return value;
+  }
+  updateFor(tr, type) {
+    return this.map(tr.changes);
+  }
+  map(changes) {
+    return this;
+  }
+  touches(tr) {
+    return tr.changes.touchesRange(cur(tr.state));
+  }
+};
+var ActiveResult = class _ActiveResult extends ActiveSource {
+  constructor(source, explicit, limit, result, from, to) {
+    super(source, 3, explicit);
+    this.limit = limit;
+    this.result = result;
+    this.from = from;
+    this.to = to;
+  }
+  hasResult() {
+    return true;
+  }
+  updateFor(tr, type) {
+    var _a2;
+    if (!(type & 3))
+      return this.map(tr.changes);
+    let result = this.result;
+    if (result.map && !tr.changes.empty)
+      result = result.map(result, tr.changes);
+    let from = tr.changes.mapPos(this.from), to = tr.changes.mapPos(this.to, 1);
+    let pos = cur(tr.state);
+    if (pos > to || !result || type & 2 && (cur(tr.startState) == this.from || pos < this.limit))
+      return new ActiveSource(
+        this.source,
+        type & 4 ? 1 : 0
+        /* State.Inactive */
+      );
+    let limit = tr.changes.mapPos(this.limit);
+    if (checkValid(result.validFor, tr.state, from, to))
+      return new _ActiveResult(this.source, this.explicit, limit, result, from, to);
+    if (result.update && (result = result.update(result, from, to, new CompletionContext(tr.state, pos, false))))
+      return new _ActiveResult(this.source, this.explicit, limit, result, result.from, (_a2 = result.to) !== null && _a2 !== void 0 ? _a2 : cur(tr.state));
+    return new ActiveSource(this.source, 1, this.explicit);
+  }
+  map(mapping) {
+    if (mapping.empty)
+      return this;
+    let result = this.result.map ? this.result.map(this.result, mapping) : this.result;
+    if (!result)
+      return new ActiveSource(
+        this.source,
+        0
+        /* State.Inactive */
+      );
+    return new _ActiveResult(this.source, this.explicit, mapping.mapPos(this.limit), result, mapping.mapPos(this.from), mapping.mapPos(this.to, 1));
+  }
+  touches(tr) {
+    return tr.changes.touchesRange(this.from, this.to);
+  }
+};
+function checkValid(validFor, state, from, to) {
+  if (!validFor)
+    return false;
+  let text = state.sliceDoc(from, to);
+  return typeof validFor == "function" ? validFor(text, from, to, state) : ensureAnchor(validFor, true).test(text);
+}
+var setActiveEffect = /* @__PURE__ */ StateEffect.define({
+  map(sources, mapping) {
+    return sources.map((s) => s.map(mapping));
+  }
+});
+var completionState = /* @__PURE__ */ StateField.define({
+  create() {
+    return CompletionState.start();
+  },
+  update(value, tr) {
+    return value.update(tr);
+  },
+  provide: (f) => [
+    showTooltip.from(f, (val) => val.tooltip),
+    EditorView.contentAttributes.from(f, (state) => state.attrs)
+  ]
+});
+function applyCompletion(view, option) {
+  const apply = option.completion.apply || option.completion.label;
+  let result = view.state.field(completionState).active.find((a) => a.source == option.source);
+  if (!(result instanceof ActiveResult))
+    return false;
+  if (typeof apply == "string")
+    view.dispatch({
+      ...insertCompletionText(view.state, apply, result.from, result.to),
+      annotations: pickedCompletion.of(option.completion)
+    });
+  else
+    apply(view, option.completion, result.from, result.to);
+  return true;
+}
+var createTooltip = /* @__PURE__ */ completionTooltip(completionState, applyCompletion);
+function moveCompletionSelection(forward, by = "option") {
+  return (view) => {
+    let cState = view.state.field(completionState, false);
+    if (!cState || !cState.open || cState.open.disabled || Date.now() - cState.open.timestamp < view.state.facet(completionConfig).interactionDelay)
+      return false;
+    let step = 1, tooltip;
+    if (by == "page" && (tooltip = getTooltip(view, cState.open.tooltip)))
+      step = Math.max(2, Math.floor(tooltip.dom.offsetHeight / tooltip.dom.querySelector("li").offsetHeight) - 1);
+    let { length } = cState.open.options;
+    let selected = cState.open.selected > -1 ? cState.open.selected + step * (forward ? 1 : -1) : forward ? 0 : length - 1;
+    if (selected < 0)
+      selected = by == "page" ? 0 : length - 1;
+    else if (selected >= length)
+      selected = by == "page" ? length - 1 : 0;
+    view.dispatch({ effects: setSelectedEffect.of(selected) });
+    return true;
+  };
+}
+var acceptCompletion = (view) => {
+  let cState = view.state.field(completionState, false);
+  if (view.state.readOnly || !cState || !cState.open || cState.open.selected < 0 || cState.open.disabled || Date.now() - cState.open.timestamp < view.state.facet(completionConfig).interactionDelay)
+    return false;
+  return applyCompletion(view, cState.open.options[cState.open.selected]);
+};
+var startCompletion = (view) => {
+  let cState = view.state.field(completionState, false);
+  if (!cState)
+    return false;
+  view.dispatch({ effects: startCompletionEffect.of(true) });
+  return true;
+};
+var closeCompletion = (view) => {
+  let cState = view.state.field(completionState, false);
+  if (!cState || !cState.active.some(
+    (a) => a.state != 0
+    /* State.Inactive */
+  ))
+    return false;
+  view.dispatch({ effects: closeCompletionEffect.of(null) });
+  return true;
+};
+var RunningQuery = class {
+  constructor(active, context) {
+    this.active = active;
+    this.context = context;
+    this.time = Date.now();
+    this.updates = [];
+    this.done = void 0;
+  }
+};
+var MaxUpdateCount = 50;
+var MinAbortTime = 1e3;
+var completionPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.view = view;
+    this.debounceUpdate = -1;
+    this.running = [];
+    this.debounceAccept = -1;
+    this.pendingStart = false;
+    this.composing = 0;
+    for (let active of view.state.field(completionState).active)
+      if (active.isPending)
+        this.startQuery(active);
+  }
+  update(update) {
+    let cState = update.state.field(completionState);
+    let conf = update.state.facet(completionConfig);
+    if (!update.selectionSet && !update.docChanged && update.startState.field(completionState) == cState)
+      return;
+    let doesReset = update.transactions.some((tr) => {
+      let type = getUpdateType(tr, conf);
+      return type & 8 || (tr.selection || tr.docChanged) && !(type & 3);
+    });
+    for (let i2 = 0; i2 < this.running.length; i2++) {
+      let query = this.running[i2];
+      if (doesReset || query.context.abortOnDocChange && update.docChanged || query.updates.length + update.transactions.length > MaxUpdateCount && Date.now() - query.time > MinAbortTime) {
+        for (let handler of query.context.abortListeners) {
+          try {
+            handler();
+          } catch (e) {
+            logException(this.view.state, e);
+          }
+        }
+        query.context.abortListeners = null;
+        this.running.splice(i2--, 1);
+      } else {
+        query.updates.push(...update.transactions);
+      }
+    }
+    if (this.debounceUpdate > -1)
+      clearTimeout(this.debounceUpdate);
+    if (update.transactions.some((tr) => tr.effects.some((e) => e.is(startCompletionEffect))))
+      this.pendingStart = true;
+    let delay = this.pendingStart ? 50 : conf.activateOnTypingDelay;
+    this.debounceUpdate = cState.active.some((a) => a.isPending && !this.running.some((q) => q.active.source == a.source)) ? setTimeout(() => this.startUpdate(), delay) : -1;
+    if (this.composing != 0)
+      for (let tr of update.transactions) {
+        if (tr.isUserEvent("input.type"))
+          this.composing = 2;
+        else if (this.composing == 2 && tr.selection)
+          this.composing = 3;
+      }
+  }
+  startUpdate() {
+    this.debounceUpdate = -1;
+    this.pendingStart = false;
+    let { state } = this.view, cState = state.field(completionState);
+    for (let active of cState.active) {
+      if (active.isPending && !this.running.some((r) => r.active.source == active.source))
+        this.startQuery(active);
+    }
+    if (this.running.length && cState.open && cState.open.disabled)
+      this.debounceAccept = setTimeout(() => this.accept(), this.view.state.facet(completionConfig).updateSyncTime);
+  }
+  startQuery(active) {
+    let { state } = this.view, pos = cur(state);
+    let context = new CompletionContext(state, pos, active.explicit, this.view);
+    let pending = new RunningQuery(active, context);
+    this.running.push(pending);
+    Promise.resolve(active.source(context)).then((result) => {
+      if (!pending.context.aborted) {
+        pending.done = result || null;
+        this.scheduleAccept();
+      }
+    }, (err) => {
+      this.view.dispatch({ effects: closeCompletionEffect.of(null) });
+      logException(this.view.state, err);
+    });
+  }
+  scheduleAccept() {
+    if (this.running.every((q) => q.done !== void 0))
+      this.accept();
+    else if (this.debounceAccept < 0)
+      this.debounceAccept = setTimeout(() => this.accept(), this.view.state.facet(completionConfig).updateSyncTime);
+  }
+  // For each finished query in this.running, try to create a result
+  // or, if appropriate, restart the query.
+  accept() {
+    var _a2;
+    if (this.debounceAccept > -1)
+      clearTimeout(this.debounceAccept);
+    this.debounceAccept = -1;
+    let updated = [];
+    let conf = this.view.state.facet(completionConfig), cState = this.view.state.field(completionState);
+    for (let i2 = 0; i2 < this.running.length; i2++) {
+      let query = this.running[i2];
+      if (query.done === void 0)
+        continue;
+      this.running.splice(i2--, 1);
+      if (query.done) {
+        let pos = cur(query.updates.length ? query.updates[0].startState : this.view.state);
+        let limit = Math.min(pos, query.done.from + (query.active.explicit ? 0 : 1));
+        let active = new ActiveResult(query.active.source, query.active.explicit, limit, query.done, query.done.from, (_a2 = query.done.to) !== null && _a2 !== void 0 ? _a2 : pos);
+        for (let tr of query.updates)
+          active = active.update(tr, conf);
+        if (active.hasResult()) {
+          updated.push(active);
+          continue;
+        }
+      }
+      let current = cState.active.find((a) => a.source == query.active.source);
+      if (current && current.isPending) {
+        if (query.done == null) {
+          let active = new ActiveSource(
+            query.active.source,
+            0
+            /* State.Inactive */
+          );
+          for (let tr of query.updates)
+            active = active.update(tr, conf);
+          if (!active.isPending)
+            updated.push(active);
+        } else {
+          this.startQuery(current);
+        }
+      }
+    }
+    if (updated.length || cState.open && cState.open.disabled)
+      this.view.dispatch({ effects: setActiveEffect.of(updated) });
+  }
+}, {
+  eventHandlers: {
+    blur(event) {
+      let state = this.view.state.field(completionState, false);
+      if (state && state.tooltip && this.view.state.facet(completionConfig).closeOnBlur) {
+        let dialog = state.open && getTooltip(this.view, state.open.tooltip);
+        if (!dialog || !dialog.dom.contains(event.relatedTarget))
+          setTimeout(() => this.view.dispatch({ effects: closeCompletionEffect.of(null) }), 10);
+      }
+    },
+    compositionstart() {
+      this.composing = 1;
+    },
+    compositionend() {
+      if (this.composing == 3) {
+        setTimeout(() => this.view.dispatch({ effects: startCompletionEffect.of(false) }), 20);
+      }
+      this.composing = 0;
+    }
+  }
+});
+var windows = typeof navigator == "object" && /* @__PURE__ */ /Win/.test(navigator.platform);
+var commitCharacters = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ EditorView.domEventHandlers({
+  keydown(event, view) {
+    let field = view.state.field(completionState, false);
+    if (!field || !field.open || field.open.disabled || field.open.selected < 0 || !event.key || event.key.length > 1 || event.ctrlKey && !(windows && event.altKey) || event.metaKey)
+      return false;
+    let option = field.open.options[field.open.selected];
+    let result = field.active.find((a) => a.source == option.source);
+    let commitChars = option.completion.commitCharacters || result.result.commitCharacters;
+    if (commitChars && commitChars.indexOf(event.key) > -1)
+      applyCompletion(view, option);
+    return false;
+  }
+}));
+var baseTheme2 = /* @__PURE__ */ EditorView.baseTheme({
+  ".cm-tooltip.cm-tooltip-autocomplete": {
+    "& > ul": {
+      fontFamily: "monospace",
+      whiteSpace: "nowrap",
+      overflow: "hidden auto",
+      maxWidth_fallback: "700px",
+      maxWidth: "min(700px, 95vw)",
+      minWidth: "250px",
+      maxHeight: "10em",
+      height: "100%",
+      listStyle: "none",
+      margin: 0,
+      padding: 0,
+      "& > li, & > completion-section": {
+        padding: "1px 3px",
+        lineHeight: 1.2
+      },
+      "& > li": {
+        overflowX: "hidden",
+        textOverflow: "ellipsis",
+        cursor: "pointer"
+      },
+      "& > completion-section": {
+        display: "list-item",
+        borderBottom: "1px solid silver",
+        paddingLeft: "0.5em",
+        opacity: 0.7
+      }
+    }
+  },
+  "&light .cm-tooltip-autocomplete ul li[aria-selected]": {
+    background: "#17c",
+    color: "white"
+  },
+  "&light .cm-tooltip-autocomplete-disabled ul li[aria-selected]": {
+    background: "#777"
+  },
+  "&dark .cm-tooltip-autocomplete ul li[aria-selected]": {
+    background: "#347",
+    color: "white"
+  },
+  "&dark .cm-tooltip-autocomplete-disabled ul li[aria-selected]": {
+    background: "#444"
+  },
+  ".cm-completionListIncompleteTop:before, .cm-completionListIncompleteBottom:after": {
+    content: '"\xB7\xB7\xB7"',
+    opacity: 0.5,
+    display: "block",
+    textAlign: "center",
+    cursor: "pointer"
+  },
+  ".cm-tooltip.cm-completionInfo": {
+    position: "absolute",
+    padding: "3px 9px",
+    width: "max-content",
+    maxWidth: `${400}px`,
+    boxSizing: "border-box",
+    whiteSpace: "pre-line"
+  },
+  ".cm-completionInfo.cm-completionInfo-left": { right: "100%" },
+  ".cm-completionInfo.cm-completionInfo-right": { left: "100%" },
+  ".cm-completionInfo.cm-completionInfo-left-narrow": { right: `${30}px` },
+  ".cm-completionInfo.cm-completionInfo-right-narrow": { left: `${30}px` },
+  "&light .cm-snippetField": { backgroundColor: "#00000022" },
+  "&dark .cm-snippetField": { backgroundColor: "#ffffff22" },
+  ".cm-snippetFieldPosition": {
+    verticalAlign: "text-top",
+    width: 0,
+    height: "1.15em",
+    display: "inline-block",
+    margin: "0 -0.7px -.7em",
+    borderLeft: "1.4px dotted #888"
+  },
+  ".cm-completionMatchedText": {
+    textDecoration: "underline"
+  },
+  ".cm-completionDetail": {
+    marginLeft: "0.5em",
+    fontStyle: "italic"
+  },
+  ".cm-completionIcon": {
+    fontSize: "90%",
+    width: ".8em",
+    display: "inline-block",
+    textAlign: "center",
+    paddingRight: ".6em",
+    opacity: "0.6",
+    boxSizing: "content-box"
+  },
+  ".cm-completionIcon-function, .cm-completionIcon-method": {
+    "&:after": { content: "'\u0192'" }
+  },
+  ".cm-completionIcon-class": {
+    "&:after": { content: "'\u25CB'" }
+  },
+  ".cm-completionIcon-interface": {
+    "&:after": { content: "'\u25CC'" }
+  },
+  ".cm-completionIcon-variable": {
+    "&:after": { content: "'\u{1D465}'" }
+  },
+  ".cm-completionIcon-constant": {
+    "&:after": { content: "'\u{1D436}'" }
+  },
+  ".cm-completionIcon-type": {
+    "&:after": { content: "'\u{1D461}'" }
+  },
+  ".cm-completionIcon-enum": {
+    "&:after": { content: "'\u222A'" }
+  },
+  ".cm-completionIcon-property": {
+    "&:after": { content: "'\u25A1'" }
+  },
+  ".cm-completionIcon-keyword": {
+    "&:after": { content: "'\u{1F511}\uFE0E'" }
+    // Disable emoji rendering
+  },
+  ".cm-completionIcon-namespace": {
+    "&:after": { content: "'\u25A2'" }
+  },
+  ".cm-completionIcon-text": {
+    "&:after": { content: "'abc'", fontSize: "50%", verticalAlign: "middle" }
+  }
+});
+var FieldPos = class {
+  constructor(field, line, from, to) {
+    this.field = field;
+    this.line = line;
+    this.from = from;
+    this.to = to;
+  }
+};
+var FieldRange = class _FieldRange {
+  constructor(field, from, to) {
+    this.field = field;
+    this.from = from;
+    this.to = to;
+  }
+  map(changes) {
+    let from = changes.mapPos(this.from, -1, MapMode.TrackDel);
+    let to = changes.mapPos(this.to, 1, MapMode.TrackDel);
+    return from == null || to == null ? null : new _FieldRange(this.field, from, to);
+  }
+};
+var Snippet = class _Snippet {
+  constructor(lines, fieldPositions) {
+    this.lines = lines;
+    this.fieldPositions = fieldPositions;
+  }
+  instantiate(state, pos) {
+    let text = [], lineStart = [pos];
+    let lineObj = state.doc.lineAt(pos), baseIndent = /^\s*/.exec(lineObj.text)[0];
+    for (let line of this.lines) {
+      if (text.length) {
+        let indent = baseIndent, tabs = /^\t*/.exec(line)[0].length;
+        for (let i2 = 0; i2 < tabs; i2++)
+          indent += state.facet(indentUnit);
+        lineStart.push(pos + indent.length - tabs);
+        line = indent + line.slice(tabs);
+      }
+      text.push(line);
+      pos += line.length + 1;
+    }
+    let ranges = this.fieldPositions.map((pos2) => new FieldRange(pos2.field, lineStart[pos2.line] + pos2.from, lineStart[pos2.line] + pos2.to));
+    return { text, ranges };
+  }
+  static parse(template) {
+    let fields = [];
+    let lines = [], positions = [], m;
+    for (let line of template.split(/\r\n?|\n/)) {
+      while (m = /[#$]\{(?:(\d+)(?::([^{}]*))?|((?:\\[{}]|[^{}])*))\}/.exec(line)) {
+        let seq = m[1] ? +m[1] : null, rawName = m[2] || m[3] || "", found = -1;
+        if (seq === 0)
+          seq = 1e9;
+        let name2 = rawName.replace(/\\[{}]/g, (m2) => m2[1]);
+        for (let i2 = 0; i2 < fields.length; i2++) {
+          if (seq != null ? fields[i2].seq == seq : name2 ? fields[i2].name == name2 : false)
+            found = i2;
+        }
+        if (found < 0) {
+          let i2 = 0;
+          while (i2 < fields.length && (seq == null || fields[i2].seq != null && fields[i2].seq < seq))
+            i2++;
+          fields.splice(i2, 0, { seq, name: name2 });
+          found = i2;
+          for (let pos of positions)
+            if (pos.field >= found)
+              pos.field++;
+        }
+        for (let pos of positions)
+          if (pos.line == lines.length && pos.from > m.index) {
+            let snip = m[2] ? 3 + (m[1] || "").length : 2;
+            pos.from -= snip;
+            pos.to -= snip;
+          }
+        positions.push(new FieldPos(found, lines.length, m.index, m.index + name2.length));
+        line = line.slice(0, m.index) + rawName + line.slice(m.index + m[0].length);
+      }
+      line = line.replace(/\\([{}])/g, (_, brace, index) => {
+        for (let pos of positions)
+          if (pos.line == lines.length && pos.from > index) {
+            pos.from--;
+            pos.to--;
+          }
+        return brace;
+      });
+      lines.push(line);
+    }
+    return new _Snippet(lines, positions);
+  }
+};
+var fieldMarker = /* @__PURE__ */ Decoration.widget({ widget: /* @__PURE__ */ new class extends WidgetType {
+  toDOM() {
+    let span = document.createElement("span");
+    span.className = "cm-snippetFieldPosition";
+    return span;
+  }
+  ignoreEvent() {
+    return false;
+  }
+}() });
+var fieldRange = /* @__PURE__ */ Decoration.mark({ class: "cm-snippetField" });
+var ActiveSnippet = class _ActiveSnippet {
+  constructor(ranges, active) {
+    this.ranges = ranges;
+    this.active = active;
+    this.deco = Decoration.set(ranges.map((r) => (r.from == r.to ? fieldMarker : fieldRange).range(r.from, r.to)), true);
+  }
+  map(changes) {
+    let ranges = [];
+    for (let r of this.ranges) {
+      let mapped = r.map(changes);
+      if (!mapped)
+        return null;
+      ranges.push(mapped);
+    }
+    return new _ActiveSnippet(ranges, this.active);
+  }
+  selectionInsideField(sel) {
+    return sel.ranges.every((range) => this.ranges.some((r) => r.field == this.active && r.from <= range.from && r.to >= range.to));
+  }
+};
+var setActive = /* @__PURE__ */ StateEffect.define({
+  map(value, changes) {
+    return value && value.map(changes);
+  }
+});
+var moveToField = /* @__PURE__ */ StateEffect.define();
+var snippetState = /* @__PURE__ */ StateField.define({
+  create() {
+    return null;
+  },
+  update(value, tr) {
+    for (let effect of tr.effects) {
+      if (effect.is(setActive))
+        return effect.value;
+      if (effect.is(moveToField) && value)
+        return new ActiveSnippet(value.ranges, effect.value);
+    }
+    if (value && tr.docChanged)
+      value = value.map(tr.changes);
+    if (value && tr.selection && !value.selectionInsideField(tr.selection))
+      value = null;
+    return value;
+  },
+  provide: (f) => EditorView.decorations.from(f, (val) => val ? val.deco : Decoration.none)
+});
+function fieldSelection(ranges, field) {
+  return EditorSelection.create(ranges.filter((r) => r.field == field).map((r) => EditorSelection.range(r.from, r.to)));
+}
+function snippet(template) {
+  let snippet2 = Snippet.parse(template);
+  return (editor, completion, from, to) => {
+    let { text, ranges } = snippet2.instantiate(editor.state, from);
+    let { main } = editor.state.selection;
+    let spec = {
+      changes: { from, to: to == main.from ? main.to : to, insert: Text2.of(text) },
+      scrollIntoView: true,
+      annotations: completion ? [pickedCompletion.of(completion), Transaction.userEvent.of("input.complete")] : void 0
+    };
+    if (ranges.length)
+      spec.selection = fieldSelection(ranges, 0);
+    if (ranges.some((r) => r.field > 0)) {
+      let active = new ActiveSnippet(ranges, 0);
+      let effects = spec.effects = [setActive.of(active)];
+      if (editor.state.field(snippetState, false) === void 0)
+        effects.push(StateEffect.appendConfig.of([snippetState, addSnippetKeymap, snippetPointerHandler, baseTheme2]));
+    }
+    editor.dispatch(editor.state.update(spec));
+  };
+}
+function moveField(dir) {
+  return ({ state, dispatch }) => {
+    let active = state.field(snippetState, false);
+    if (!active || dir < 0 && active.active == 0)
+      return false;
+    let next = active.active + dir, last2 = dir > 0 && !active.ranges.some((r) => r.field == next + dir);
+    dispatch(state.update({
+      selection: fieldSelection(active.ranges, next),
+      effects: setActive.of(last2 ? null : new ActiveSnippet(active.ranges, next)),
+      scrollIntoView: true
+    }));
+    return true;
+  };
+}
+var clearSnippet = ({ state, dispatch }) => {
+  let active = state.field(snippetState, false);
+  if (!active)
+    return false;
+  dispatch(state.update({ effects: setActive.of(null) }));
+  return true;
+};
+var nextSnippetField = /* @__PURE__ */ moveField(1);
+var prevSnippetField = /* @__PURE__ */ moveField(-1);
+var defaultSnippetKeymap = [
+  { key: "Tab", run: nextSnippetField, shift: prevSnippetField },
+  { key: "Escape", run: clearSnippet }
+];
+var snippetKeymap = /* @__PURE__ */ Facet.define({
+  combine(maps) {
+    return maps.length ? maps[0] : defaultSnippetKeymap;
+  }
+});
+var addSnippetKeymap = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.compute([snippetKeymap], (state) => state.facet(snippetKeymap)));
+function snippetCompletion(template, completion) {
+  return { ...completion, apply: snippet(template) };
+}
+var snippetPointerHandler = /* @__PURE__ */ EditorView.domEventHandlers({
+  mousedown(event, view) {
+    let active = view.state.field(snippetState, false), pos;
+    if (!active || (pos = view.posAtCoords({ x: event.clientX, y: event.clientY })) == null)
+      return false;
+    let match2 = active.ranges.find((r) => r.from <= pos && r.to >= pos);
+    if (!match2 || match2.field == active.active)
+      return false;
+    view.dispatch({
+      selection: fieldSelection(active.ranges, match2.field),
+      effects: setActive.of(active.ranges.some((r) => r.field > match2.field) ? new ActiveSnippet(active.ranges, match2.field) : null),
+      scrollIntoView: true
+    });
+    return true;
+  }
+});
+var closedBracket = /* @__PURE__ */ new class extends RangeValue {
+}();
+closedBracket.startSide = 1;
+closedBracket.endSide = -1;
+var android = typeof navigator == "object" && /* @__PURE__ */ /Android\b/.test(navigator.userAgent);
+function autocompletion(config = {}) {
+  return [
+    commitCharacters,
+    completionState,
+    completionConfig.of(config),
+    completionPlugin,
+    completionKeymapExt,
+    baseTheme2
+  ];
+}
+var completionKeymap = [
+  { key: "Ctrl-Space", run: startCompletion },
+  { mac: "Alt-`", run: startCompletion },
+  { mac: "Alt-i", run: startCompletion },
+  { key: "Escape", run: closeCompletion },
+  { key: "ArrowDown", run: /* @__PURE__ */ moveCompletionSelection(true) },
+  { key: "ArrowUp", run: /* @__PURE__ */ moveCompletionSelection(false) },
+  { key: "PageDown", run: /* @__PURE__ */ moveCompletionSelection(true, "page") },
+  { key: "PageUp", run: /* @__PURE__ */ moveCompletionSelection(false, "page") },
+  { key: "Enter", run: acceptCompletion }
+];
+var completionKeymapExt = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.computeN([completionConfig], (state) => state.facet(completionConfig).defaultKeymap ? [completionKeymap] : []));
+function completionStatus(state) {
+  let cState = state.field(completionState, false);
+  return cState && cState.active.some((a) => a.isPending) ? "pending" : cState && cState.active.some(
+    (a) => a.state != 0
+    /* State.Inactive */
+  ) ? "active" : null;
+}
 
 // node_modules/@codemirror/legacy-modes/mode/stex.js
 function mkStex(mathMode) {
@@ -62120,8 +64132,8 @@ function initVim(CM) {
       return new Pos2(line, findFirstNonWhiteSpaceCharacter(cm.getLine(line)));
     },
     expandToLine: function(_cm, head, motionArgs) {
-      var cur = head;
-      return new Pos2(cur.line + motionArgs.repeat - 1, Infinity);
+      var cur2 = head;
+      return new Pos2(cur2.line + motionArgs.repeat - 1, Infinity);
     },
     findNext: function(cm, _head, motionArgs) {
       var state = getSearchState(cm);
@@ -62251,14 +64263,14 @@ function initVim(CM) {
       return best;
     },
     moveByCharacters: function(_cm, head, motionArgs) {
-      var cur = head;
+      var cur2 = head;
       var repeat = motionArgs.repeat;
-      var ch = motionArgs.forward ? cur.ch + repeat : cur.ch - repeat;
-      return new Pos2(cur.line, ch);
+      var ch = motionArgs.forward ? cur2.ch + repeat : cur2.ch - repeat;
+      return new Pos2(cur2.line, ch);
     },
     moveByLines: function(cm, head, motionArgs, vim2) {
-      var cur = head;
-      var endCh = cur.ch;
+      var cur2 = head;
+      var endCh = cur2.ch;
       switch (vim2.lastMotion) {
         case this.moveByLines:
         case this.moveByDisplayLines:
@@ -62271,18 +64283,18 @@ function initVim(CM) {
           vim2.lastHPos = endCh;
       }
       var repeat = motionArgs.repeat + (motionArgs.repeatOffset || 0);
-      var line = motionArgs.forward ? cur.line + repeat : cur.line - repeat;
+      var line = motionArgs.forward ? cur2.line + repeat : cur2.line - repeat;
       var first = cm.firstLine();
       var last2 = cm.lastLine();
-      var posV = cm.findPosV(cur, motionArgs.forward ? repeat : -repeat, "line", vim2.lastHSPos);
+      var posV = cm.findPosV(cur2, motionArgs.forward ? repeat : -repeat, "line", vim2.lastHSPos);
       var hasMarkedText = motionArgs.forward ? posV.line > line : posV.line < line;
       if (hasMarkedText) {
         line = posV.line;
         endCh = posV.ch;
       }
-      if (line < first && cur.line == first) {
+      if (line < first && cur2.line == first) {
         return this.moveToStartOfLine(cm, head, motionArgs, vim2);
-      } else if (line > last2 && cur.line == last2) {
+      } else if (line > last2 && cur2.line == last2) {
         return moveToEol(cm, head, motionArgs, vim2, true);
       }
       if (motionArgs.toFirstChar) {
@@ -62293,7 +64305,7 @@ function initVim(CM) {
       return new Pos2(line, endCh);
     },
     moveByDisplayLines: function(cm, head, motionArgs, vim2) {
-      var cur = head;
+      var cur2 = head;
       switch (vim2.lastMotion) {
         case this.moveByDisplayLines:
         case this.moveByScroll:
@@ -62302,17 +64314,17 @@ function initVim(CM) {
         case this.moveToEol:
           break;
         default:
-          vim2.lastHSPos = cm.charCoords(cur, "div").left;
+          vim2.lastHSPos = cm.charCoords(cur2, "div").left;
       }
       var repeat = Math.round(motionArgs.repeat);
       for (var i2 = 0; i2 < repeat; i2++) {
-        var res = cm.findPosV(cur, motionArgs.forward ? 1 : -1, "line", vim2.lastHSPos);
+        var res = cm.findPosV(cur2, motionArgs.forward ? 1 : -1, "line", vim2.lastHSPos);
         if (res.hitSide) break;
-        cur = res;
+        cur2 = res;
       }
-      if (cur != head)
-        vim2.lastHPos = cur.ch;
-      return cur;
+      if (cur2 != head)
+        vim2.lastHPos = cur2.ch;
+      return cur2;
     },
     moveByPage: function(cm, head, motionArgs) {
       var curStart = head;
@@ -63092,7 +65104,7 @@ function initVim(CM) {
       }
     },
     continuePaste: function(cm, actionArgs, vim2, text, register) {
-      var cur = copyCursor(cm.getCursor());
+      var cur2 = copyCursor(cm.getCursor());
       if (!text) {
         return;
       }
@@ -63134,19 +65146,19 @@ function initVim(CM) {
         for (var i2 = 0; i2 < textLines.length; i2++) {
           textLines[i2] = textLines[i2] == "" ? " " : textLines[i2];
         }
-        cur.ch += actionArgs.after ? 1 : 0;
-        cur.ch = Math.min(lineLength(cm, cur.line), cur.ch);
+        cur2.ch += actionArgs.after ? 1 : 0;
+        cur2.ch = Math.min(lineLength(cm, cur2.line), cur2.ch);
       } else if (linewise) {
         if (vim2.visualMode) {
           text = vim2.visualLine ? text.slice(0, -1) : "\n" + text.slice(0, text.length - 1) + "\n";
         } else if (actionArgs.after) {
           text = "\n" + text.slice(0, text.length - 1);
-          cur.ch = lineLength(cm, cur.line);
+          cur2.ch = lineLength(cm, cur2.line);
         } else {
-          cur.ch = 0;
+          cur2.ch = 0;
         }
       } else {
-        cur.ch += actionArgs.after ? 1 : 0;
+        cur2.ch += actionArgs.after ? 1 : 0;
       }
       var curPosFinal;
       if (vim2.visualMode) {
@@ -63186,28 +65198,28 @@ function initVim(CM) {
         }
       } else {
         if (blockwise && textLines) {
-          cm.setCursor(cur);
+          cm.setCursor(cur2);
           for (var i2 = 0; i2 < textLines.length; i2++) {
-            var line = cur.line + i2;
+            var line = cur2.line + i2;
             if (line > cm.lastLine()) {
               cm.replaceRange("\n", new Pos2(line, 0));
             }
             var lastCh = lineLength(cm, line);
-            if (lastCh < cur.ch) {
-              extendLineToColumn(cm, line, cur.ch);
+            if (lastCh < cur2.ch) {
+              extendLineToColumn(cm, line, cur2.ch);
             }
           }
-          cm.setCursor(cur);
-          selectBlock(cm, new Pos2(cur.line + textLines.length - 1, cur.ch));
+          cm.setCursor(cur2);
+          selectBlock(cm, new Pos2(cur2.line + textLines.length - 1, cur2.ch));
           cm.replaceSelections(textLines);
-          curPosFinal = cur;
+          curPosFinal = cur2;
         } else {
-          cm.replaceRange(text, cur);
+          cm.replaceRange(text, cur2);
           if (linewise) {
-            var line = actionArgs.after ? cur.line + 1 : cur.line;
+            var line = actionArgs.after ? cur2.line + 1 : cur2.line;
             curPosFinal = new Pos2(line, findFirstNonWhiteSpaceCharacter(cm.getLine(line)));
           } else {
-            curPosFinal = copyCursor(cur);
+            curPosFinal = copyCursor(cur2);
             if (!/\n/.test(text)) {
               curPosFinal.ch += text.length - (actionArgs.after ? 1 : 0);
             }
@@ -63303,8 +65315,8 @@ function initVim(CM) {
       }
     },
     incrementNumberToken: function(cm, actionArgs) {
-      var cur = cm.getCursor();
-      var lineStr = cm.getLine(cur.line);
+      var cur2 = cm.getCursor();
+      var lineStr = cm.getLine(cur2.line);
       var re = /(-?)(?:(0x)([\da-f]+)|(0b|0|)(\d+))/gi;
       var match2;
       var start;
@@ -63313,9 +65325,9 @@ function initVim(CM) {
       while ((match2 = re.exec(lineStr)) !== null) {
         start = match2.index;
         end = start + match2[0].length;
-        if (cur.ch < end) break;
+        if (cur2.ch < end) break;
       }
-      if (!actionArgs.backtrack && end <= cur.ch) return;
+      if (!actionArgs.backtrack && end <= cur2.ch) return;
       if (match2) {
         var baseStr = match2[2] || match2[4];
         var digits = match2[3] || match2[5];
@@ -63329,13 +65341,13 @@ function initVim(CM) {
         } else {
           numberStr = baseStr + zeroPadding + numberStr;
         }
-        var from = new Pos2(cur.line, start);
-        var to = new Pos2(cur.line, end);
+        var from = new Pos2(cur2.line, start);
+        var to = new Pos2(cur2.line, end);
         cm.replaceRange(numberStr, from, to);
       } else {
         return;
       }
-      cm.setCursor(new Pos2(cur.line, start + numberStr.length - 1));
+      cm.setCursor(new Pos2(cur2.line, start + numberStr.length - 1));
     },
     repeatLastEdit: function(cm, actionArgs, vim2) {
       var lastEditInputState = vim2.lastEditInputState;
@@ -63366,13 +65378,13 @@ function initVim(CM) {
   function defineAction(name2, fn) {
     actions[name2] = fn;
   }
-  function clipCursorToContent(cm, cur, oldCur) {
+  function clipCursorToContent(cm, cur2, oldCur) {
     var vim2 = cm.state.vim;
     var includeLineBreak = vim2.insertMode || vim2.visualMode;
-    var line = Math.min(Math.max(cm.firstLine(), cur.line), cm.lastLine());
+    var line = Math.min(Math.max(cm.firstLine(), cur2.line), cm.lastLine());
     var text = cm.getLine(line);
     var maxCh = text.length - 1 + Number(!!includeLineBreak);
-    var ch = Math.min(Math.max(0, cur.ch), maxCh);
+    var ch = Math.min(Math.max(0, cur2.ch), maxCh);
     var charCode = text.charCodeAt(ch);
     if (56320 <= charCode && charCode <= 57343) {
       var direction = 1;
@@ -63399,12 +65411,12 @@ function initVim(CM) {
       ret
     );
   }
-  function offsetCursor(cur, offsetLine, offsetCh) {
+  function offsetCursor(cur2, offsetLine, offsetCh) {
     if (typeof offsetLine === "object") {
       offsetCh = offsetLine.ch;
       offsetLine = offsetLine.line;
     }
-    return new Pos2(cur.line + offsetLine, cur.ch + offsetCh);
+    return new Pos2(cur2.line + offsetLine, cur2.ch + offsetCh);
   }
   function commandMatches(keys2, keyMap, context, inputState) {
     if (inputState.operator) context = "operatorPending";
@@ -63466,8 +65478,8 @@ function initVim(CM) {
       }
     };
   }
-  function copyCursor(cur) {
-    return new Pos2(cur.line, cur.ch);
+  function copyCursor(cur2) {
+    return new Pos2(cur2.line, cur2.ch);
   }
   function cursorEqual(cur1, cur2) {
     return cur1.ch == cur2.ch && cur1.line == cur2.line;
@@ -63682,11 +65694,11 @@ function initVim(CM) {
     throw "never happens";
   }
   function getHead(cm) {
-    var cur = cm.getCursor("head");
+    var cur2 = cm.getCursor("head");
     if (cm.getSelection().length == 1) {
-      cur = cursorMin(cur, cm.getCursor("anchor"));
+      cur2 = cursorMin(cur2, cm.getCursor("anchor"));
     }
-    return cur;
+    return cur2;
   }
   function exitVisualMode(cm, moveHead) {
     var vim2 = cm.state.vim;
@@ -63729,12 +65741,12 @@ function initVim(CM) {
     return firstNonWS == -1 ? text.length : firstNonWS;
   }
   function expandWordUnderCursor(cm, { inclusive, innerWord, bigWord, noSymbol, multiline }, cursor) {
-    var cur = cursor || getHead(cm);
-    var line = cm.getLine(cur.line);
+    var cur2 = cursor || getHead(cm);
+    var line = cm.getLine(cur2.line);
     var endLine = line;
-    var startLineNumber = cur.line;
+    var startLineNumber = cur2.line;
     var endLineNumber = startLineNumber;
-    var idx = cur.ch;
+    var idx = cur2.ch;
     var wordOnNextLine;
     var test = noSymbol ? wordCharTest[0] : bigWordCharTest[0];
     if (innerWord && /\s/.test(line.charAt(idx))) {
@@ -63747,7 +65759,7 @@ function initVim(CM) {
         if (idx >= line.length) {
           if (!multiline) return null;
           idx--;
-          wordOnNextLine = findWord(cm, cur, true, bigWord, true);
+          wordOnNextLine = findWord(cm, cur2, true, bigWord, true);
           break;
         }
       }
@@ -63777,7 +65789,7 @@ function initVim(CM) {
     }
     if (inclusive) {
       var wordEnd = end;
-      var startsWithSpace = cur.ch <= start && /\s/.test(line.charAt(cur.ch));
+      var startsWithSpace = cur2.ch <= start && /\s/.test(line.charAt(cur2.ch));
       if (!startsWithSpace) {
         while (/\s/.test(endLine.charAt(end)) && end < endLine.length) {
           end++;
@@ -63796,13 +65808,13 @@ function initVim(CM) {
     return { start: new Pos2(startLineNumber, start), end: new Pos2(endLineNumber, end) };
   }
   function expandTagUnderCursor(cm, head, inclusive) {
-    var cur = head;
+    var cur2 = head;
     if (!CM.findMatchingTag || !CM.findEnclosingTag) {
-      return { start: cur, end: cur };
+      return { start: cur2, end: cur2 };
     }
     var tags2 = CM.findMatchingTag(cm, head) || CM.findEnclosingTag(cm, head);
     if (!tags2 || !tags2.open || !tags2.close) {
-      return { start: cur, end: cur };
+      return { start: cur2, end: cur2 };
     }
     if (inclusive) {
       return { start: tags2.open.from, end: tags2.close.to };
@@ -63898,11 +65910,11 @@ function initVim(CM) {
     }
   };
   function findSymbol(cm, repeat, forward, symb) {
-    var cur = copyCursor(cm.getCursor());
+    var cur2 = copyCursor(cm.getCursor());
     var increment = forward ? 1 : -1;
     var endLine = forward ? cm.lineCount() : -1;
-    var curCh = cur.ch;
-    var line = cur.line;
+    var curCh = cur2.ch;
+    var line = cur2.line;
     var lineText = cm.getLine(line);
     var state = {
       lineText,
@@ -63916,7 +65928,7 @@ function initVim(CM) {
       curMoveThrough: false
     };
     var mode = symbolToMode[symb];
-    if (!mode) return cur;
+    if (!mode) return cur2;
     var init = findSymbolModes[mode].init;
     var isComplete = findSymbolModes[mode].isComplete;
     if (init) {
@@ -63937,19 +65949,19 @@ function initVim(CM) {
         state.nextCh = state.lineText.charAt(state.index);
       }
       if (isComplete(state)) {
-        cur.line = line;
-        cur.ch = state.index;
+        cur2.line = line;
+        cur2.ch = state.index;
         repeat--;
       }
     }
     if (state.nextCh || state.curMoveThrough) {
       return new Pos2(line, state.index);
     }
-    return cur;
+    return cur2;
   }
-  function findWord(cm, cur, forward, bigWord, emptyLineIsWord) {
-    var lineNum = cur.line;
-    var pos = cur.ch;
+  function findWord(cm, cur2, forward, bigWord, emptyLineIsWord) {
+    var lineNum = cur2.line;
+    var pos = cur2.ch;
     var line = cm.getLine(lineNum);
     var dir = forward ? 1 : -1;
     var charTests = bigWord ? bigWordCharTest : wordCharTest;
@@ -63977,7 +65989,7 @@ function initVim(CM) {
             }
             wordEnd = pos;
             foundWord = wordStart != wordEnd;
-            if (wordStart == cur.ch && lineNum == cur.line && wordEnd == wordStart + dir) {
+            if (wordStart == cur2.ch && lineNum == cur2.line && wordEnd == wordStart + dir) {
               continue;
             } else {
               return {
@@ -64000,22 +66012,22 @@ function initVim(CM) {
       pos = dir > 0 ? 0 : line.length;
     }
   }
-  function moveToWord(cm, cur, repeat, forward, wordEnd, bigWord) {
-    var curStart = copyCursor(cur);
+  function moveToWord(cm, cur2, repeat, forward, wordEnd, bigWord) {
+    var curStart = copyCursor(cur2);
     var words = [];
     if (forward && !wordEnd || !forward && wordEnd) {
       repeat++;
     }
     var emptyLineIsWord = !(forward && wordEnd);
     for (var i2 = 0; i2 < repeat; i2++) {
-      var word = findWord(cm, cur, forward, bigWord, emptyLineIsWord);
+      var word = findWord(cm, cur2, forward, bigWord, emptyLineIsWord);
       if (!word) {
         var eodCh = lineLength(cm, cm.lastLine());
         words.push(forward ? { line: cm.lastLine(), from: eodCh, to: eodCh } : { line: 0, from: 0, to: 0 });
         break;
       }
       words.push(word);
-      cur = new Pos2(word.line, forward ? word.to - 1 : word.from);
+      cur2 = new Pos2(word.line, forward ? word.to - 1 : word.from);
     }
     var shortCircuit = words.length != repeat;
     var firstWord = words[0];
@@ -64037,8 +66049,8 @@ function initVim(CM) {
     }
   }
   function moveToEol(cm, head, motionArgs, vim2, keepHPos) {
-    var cur = head;
-    var retval = new Pos2(cur.line + motionArgs.repeat - 1, Infinity);
+    var cur2 = head;
+    var retval = new Pos2(cur2.line + motionArgs.repeat - 1, Infinity);
     var end = cm.clipPos(retval);
     end.ch--;
     if (!keepHPos) {
@@ -64049,11 +66061,11 @@ function initVim(CM) {
   }
   function moveToCharacter(cm, repeat, forward, character, head) {
     if (!character) return;
-    var cur = head || cm.getCursor();
-    var start = cur.ch;
+    var cur2 = head || cm.getCursor();
+    var start = cur2.ch;
     var idx;
     for (var i2 = 0; i2 < repeat; i2++) {
-      var line = cm.getLine(cur.line);
+      var line = cm.getLine(cur2.line);
       idx = charIdxInLine(start, line, character, forward, true);
       if (idx == -1) {
         return void 0;
@@ -64147,7 +66159,7 @@ function initVim(CM) {
     start = new Pos2(i2, 0);
     return { start, end };
   }
-  function getSentence(cm, cur, repeat, dir, inclusive) {
+  function getSentence(cm, cur2, repeat, dir, inclusive) {
     function nextChar(curr) {
       if (curr.line === null) return;
       if (curr.pos + curr.dir < 0 || curr.pos + curr.dir >= curr.line.length) {
@@ -64228,8 +66240,8 @@ function initVim(CM) {
       }
     }
     var curr_index = {
-      ln: cur.line,
-      pos: cur.ch
+      ln: cur2.line,
+      pos: cur2.ch
     };
     while (repeat > 0) {
       if (dir < 0) {
@@ -64241,7 +66253,7 @@ function initVim(CM) {
     }
     return new Pos2(curr_index.ln, curr_index.pos);
   }
-  function findSentence(cm, cur, repeat, dir) {
+  function findSentence(cm, cur2, repeat, dir) {
     function nextChar(cm2, idx) {
       if (idx.line === null) return;
       if (idx.pos + idx.dir < 0 || idx.pos + idx.dir >= idx.line.length) {
@@ -64332,8 +66344,8 @@ function initVim(CM) {
       return { ln: last_valid_ln, pos: last_valid_pos };
     }
     var curr_index = {
-      ln: cur.line,
-      pos: cur.ch
+      ln: cur2.line,
+      pos: cur2.ch
     };
     while (repeat > 0) {
       if (dir < 0) {
@@ -64346,7 +66358,7 @@ function initVim(CM) {
     return new Pos2(curr_index.ln, curr_index.pos);
   }
   function selectCompanionObject(cm, head, symb, inclusive) {
-    var cur = head;
+    var cur2 = head;
     var bracketRegexp = {
       "(": /[()]/,
       ")": /[()]/,
@@ -64367,10 +66379,10 @@ function initVim(CM) {
       "<": "<",
       ">": "<"
     }[symb];
-    var curChar = cm.getLine(cur.line).charAt(cur.ch);
+    var curChar = cm.getLine(cur2.line).charAt(cur2.ch);
     var offset = curChar === openSym ? 1 : 0;
-    var startBracket = cm.scanForBracket(new Pos2(cur.line, cur.ch + offset), -1, void 0, { "bracketRegex": bracketRegexp });
-    var endBracket = cm.scanForBracket(new Pos2(cur.line, cur.ch + offset), 1, void 0, { "bracketRegex": bracketRegexp });
+    var startBracket = cm.scanForBracket(new Pos2(cur2.line, cur2.ch + offset), -1, void 0, { "bracketRegex": bracketRegexp });
+    var endBracket = cm.scanForBracket(new Pos2(cur2.line, cur2.ch + offset), 1, void 0, { "bracketRegex": bracketRegexp });
     if (!startBracket || !endBracket) return null;
     var start = startBracket.pos;
     var end = endBracket.pos;
@@ -64387,26 +66399,26 @@ function initVim(CM) {
     return { start, end };
   }
   function findBeginningAndEnd(cm, head, symb, inclusive) {
-    var cur = copyCursor(head);
-    var line = cm.getLine(cur.line);
+    var cur2 = copyCursor(head);
+    var line = cm.getLine(cur2.line);
     var chars = line.split("");
     var start, end, i2, len;
     var firstIndex = chars.indexOf(symb);
-    if (cur.ch < firstIndex) {
-      cur.ch = firstIndex;
-    } else if (firstIndex < cur.ch && chars[cur.ch] == symb) {
+    if (cur2.ch < firstIndex) {
+      cur2.ch = firstIndex;
+    } else if (firstIndex < cur2.ch && chars[cur2.ch] == symb) {
       var stringAfter = /string/.test(cm.getTokenTypeAt(offsetCursor(head, 0, 1)));
       var stringBefore = /string/.test(cm.getTokenTypeAt(head));
       var isStringStart = stringAfter && !stringBefore;
       if (!isStringStart) {
-        end = cur.ch;
-        --cur.ch;
+        end = cur2.ch;
+        --cur2.ch;
       }
     }
-    if (chars[cur.ch] == symb && !end) {
-      start = cur.ch + 1;
+    if (chars[cur2.ch] == symb && !end) {
+      start = cur2.ch + 1;
     } else {
-      for (i2 = cur.ch; i2 > -1 && !start; i2--) {
+      for (i2 = cur2.ch; i2 > -1 && !start; i2--) {
         if (chars[i2] == symb) {
           start = i2 + 1;
         }
@@ -64420,15 +66432,15 @@ function initVim(CM) {
       }
     }
     if (!start || !end) {
-      return { start: cur, end: cur };
+      return { start: cur2, end: cur2 };
     }
     if (inclusive) {
       --start;
       ++end;
     }
     return {
-      start: new Pos2(cur.line, start),
-      end: new Pos2(cur.line, end)
+      start: new Pos2(cur2.line, start),
+      end: new Pos2(cur2.line, end)
     };
   }
   defineOption("pcre", true, "boolean");
@@ -67167,8 +69179,8 @@ var CodeMirror = class _CodeMirror {
     else if (name2 == "goLineRight") {
       cursorLineBoundaryForward(this.cm6);
       let state = this.cm6.state;
-      let cur = state.selection.main.head;
-      if (cur < state.doc.length && state.sliceDoc(cur, cur + 1) !== "\n") {
+      let cur2 = state.selection.main.head;
+      if (cur2 < state.doc.length && state.sliceDoc(cur2, cur2 + 1) !== "\n") {
         cursorCharBackward(this.cm6);
       }
     } else
@@ -67414,7 +69426,7 @@ var CodeMirror = class _CodeMirror {
   }
   onBeforeEndOperation() {
     var op = this.curOp;
-    var scrollIntoView3 = false;
+    var scrollIntoView4 = false;
     if (op) {
       if (op.change) {
         signalTo(op.changeHandlers, this, op.change);
@@ -67422,17 +69434,17 @@ var CodeMirror = class _CodeMirror {
       if (op && op.cursorActivity) {
         signalTo(op.cursorActivityHandlers, this, null);
         if (op.isVimOp)
-          scrollIntoView3 = true;
+          scrollIntoView4 = true;
       }
       this.curOp = null;
     }
-    if (scrollIntoView3)
+    if (scrollIntoView4)
       this.scrollIntoView();
   }
   moveH(increment, unit) {
     if (unit == "char") {
-      var cur = this.getCursor();
-      this.setCursor(cur.line, cur.ch + increment);
+      var cur2 = this.getCursor();
+      this.setCursor(cur2.line, cur2.ch + increment);
     }
   }
   setOption(name2, val) {
@@ -68420,6 +70432,113 @@ function getCM(view) {
   return view.cm || null;
 }
 
+// src/latexFormatting.js
+var LATEX_BOLD_WRAPPERS = [{ open: "\\textbf{", close: "}" }];
+var LATEX_ITALIC_WRAPPERS = [
+  { open: "\\textit{", close: "}" },
+  { open: "\\emph{", close: "}" }
+];
+function latexEmphasisChange(state, range, wrappers) {
+  const from = range.from;
+  const to = range.to;
+  const primary = wrappers[0];
+  if (from === to) {
+    return {
+      changes: { from, to, insert: `${primary.open}${primary.close}` },
+      selection: { anchor: from + primary.open.length, head: from + primary.open.length }
+    };
+  }
+  const selected = state.sliceDoc(from, to);
+  for (const wrapper of wrappers) {
+    if (selected.startsWith(wrapper.open) && selected.endsWith(wrapper.close) && selected.length >= wrapper.open.length + wrapper.close.length) {
+      const inner = selected.slice(wrapper.open.length, selected.length - wrapper.close.length);
+      return {
+        changes: { from, to, insert: inner },
+        selection: { anchor: from, head: from + inner.length }
+      };
+    }
+    const beforeStart = from - wrapper.open.length;
+    const afterEnd = to + wrapper.close.length;
+    if (beforeStart >= 0 && afterEnd <= state.doc.length && state.sliceDoc(beforeStart, from) === wrapper.open && state.sliceDoc(to, afterEnd) === wrapper.close) {
+      return {
+        changes: [
+          { from: beforeStart, to: from, insert: "" },
+          { from: to, to: afterEnd, insert: "" }
+        ],
+        selection: { anchor: beforeStart, head: beforeStart + selected.length }
+      };
+    }
+  }
+  const insert2 = `${primary.open}${selected}${primary.close}`;
+  return {
+    changes: { from, to, insert: insert2 },
+    selection: { anchor: from + primary.open.length, head: to + primary.open.length }
+  };
+}
+
+// src/environmentSync.js
+function inComment(text, offset) {
+  const lineStart = text.lastIndexOf("\n", Math.max(0, offset - 1)) + 1;
+  for (let index = lineStart; index < offset; index++) {
+    if (text[index] !== "%") continue;
+    let backslashes = 0;
+    for (let cursor = index - 1; cursor >= lineStart && text[cursor] === "\\"; cursor--) backslashes++;
+    if (backslashes % 2 === 0) return true;
+  }
+  return false;
+}
+function scanEnvironments(text) {
+  const tokens = [];
+  const pairByBegin = /* @__PURE__ */ new Map();
+  const pairByEnd = /* @__PURE__ */ new Map();
+  const stack = [];
+  const pattern = /\\(begin|end)\s*\{([^{}]*)\}/g;
+  let match2;
+  while ((match2 = pattern.exec(text)) !== null) {
+    if (inComment(text, match2.index)) continue;
+    const name2 = match2[2];
+    const brace = match2[0].indexOf("{");
+    const nameStart = match2.index + brace + 1;
+    const token = {
+      type: match2[1],
+      name: name2,
+      start: match2.index,
+      nameStart,
+      nameEnd: nameStart + name2.length
+    };
+    tokens.push(token);
+    if (token.type === "begin") {
+      stack.push(tokens.length - 1);
+    } else if (stack.length > 0) {
+      const begin = stack.pop();
+      pairByBegin.set(begin, tokens.length - 1);
+      pairByEnd.set(tokens.length - 1, begin);
+    }
+  }
+  return { tokens, pairByBegin, pairByEnd };
+}
+function environmentNameSyncChange(oldState, newState, changes, cursor) {
+  const oldText = oldState.doc.toString();
+  const { tokens, pairByBegin, pairByEnd } = scanEnvironments(oldText);
+  const index = tokens.findIndex((token2) => {
+    const start = changes.mapPos(token2.nameStart, -1);
+    const end = changes.mapPos(token2.nameEnd, 1);
+    return cursor >= start && cursor <= end;
+  });
+  if (index < 0) return null;
+  const token = tokens[index];
+  const counterpartIndex = token.type === "begin" ? pairByBegin.get(index) : pairByEnd.get(index);
+  if (counterpartIndex === void 0) return null;
+  const counterpart = tokens[counterpartIndex];
+  const editedStart = changes.mapPos(token.nameStart, -1);
+  const editedEnd = changes.mapPos(token.nameEnd, 1);
+  const newName = newState.sliceDoc(editedStart, editedEnd);
+  const counterpartStart = changes.mapPos(counterpart.nameStart, -1);
+  const counterpartEnd = changes.mapPos(counterpart.nameEnd, 1);
+  if (newState.sliceDoc(counterpartStart, counterpartEnd) === newName) return null;
+  return { from: counterpartStart, to: counterpartEnd, insert: newName };
+}
+
 // src/SourceEditor.jsx
 var latexHighlight = HighlightStyle.define([
   { tag: tags.tagName, color: "var(--dsh-src-syntax-command)" },
@@ -68441,6 +70560,43 @@ function insertSourceIndent(view) {
   view.dispatch(changes, { userEvent: "input" });
   return true;
 }
+function lineHasComment(text) {
+  for (let index = 0; index < text.length; index++) {
+    if (text[index] !== "%") continue;
+    let backslashes = 0;
+    for (let cursor = index - 1; cursor >= 0 && text[cursor] === "\\"; cursor--) backslashes++;
+    if (backslashes % 2 === 0) return true;
+  }
+  return false;
+}
+function hasLatexCompletionContext(state, pos) {
+  const doc2 = state.doc;
+  const line = doc2.lineAt(pos);
+  const lineBefore = doc2.sliceString(line.from, pos);
+  if (lineHasComment(lineBefore)) return false;
+  if (/(?:^|[^\\])\\[A-Za-z@]*$/.test(lineBefore)) return true;
+  const before = doc2.sliceString(0, pos);
+  return /\\[A-Za-z@]+\*?(?:\s*\[[^\]]*\])*\s*\{[^{}]*$/.test(before);
+}
+function shouldRequestCompletion(context) {
+  return context.explicit || hasLatexCompletionContext(context.state, context.pos);
+}
+function handleSourceTab(view) {
+  if (completionStatus(view.state) === "active" && acceptCompletion(view)) return true;
+  if (hasLatexCompletionContext(view.state, view.state.selection.main.head)) {
+    return startCompletion(view);
+  }
+  return insertSourceIndent(view);
+}
+function completionType(kind) {
+  if (kind === 14) return "keyword";
+  if (kind === 15) return "snippet";
+  if (kind === 17) return "file";
+  if (kind === 9) return "namespace";
+  if (kind === 7) return "class";
+  if (kind === 3) return "function";
+  return "text";
+}
 function SourceCodeEditor({
   initialValue,
   initialLine,
@@ -68453,12 +70609,13 @@ function SourceCodeEditor({
   onCursor,
   onScroll,
   onAltClick,
-  onSave
+  onSave,
+  onComplete
 }) {
   const hostRef = React.useRef(null);
   const viewRef = React.useRef(null);
-  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave });
-  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave };
+  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete });
+  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete };
   const vimCompartment = React.useMemo(() => new Compartment(), []);
   const wrapCompartment = React.useMemo(() => new Compartment(), []);
   const styleCompartment = React.useMemo(() => new Compartment(), []);
@@ -68467,6 +70624,44 @@ function SourceCodeEditor({
   const styleModeRef = React.useRef(sourceStyle);
   React.useEffect(() => {
     if (hostRef.current === null) return void 0;
+    const completeLatex = async (context) => {
+      if (!shouldRequestCompletion(context)) return null;
+      const onComplete2 = callbacksRef.current.onComplete;
+      if (typeof onComplete2 !== "function") return null;
+      context.addEventListener("abort", () => {
+      }, { onDocChange: true });
+      const doc2 = context.state.doc;
+      const line = doc2.lineAt(context.pos);
+      let result;
+      try {
+        result = await onComplete2({
+          document: doc2.toString(),
+          position: { line: line.number - 1, character: context.pos - line.from }
+        });
+      } catch {
+        return null;
+      }
+      if (context.aborted) return null;
+      if (result === null || result === void 0 || !Array.isArray(result.items)) return null;
+      const from = Number.isInteger(result.from) ? result.from : null;
+      if (from === null || from < 0 || from > context.pos) return null;
+      const options = [];
+      for (const item of result.items) {
+        if (item === null || typeof item !== "object") continue;
+        if (typeof item.label !== "string" || item.label.length === 0) continue;
+        const insertText = typeof item.insertText === "string" ? item.insertText : item.label;
+        const type = completionType(item.kind);
+        const detail = typeof item.detail === "string" && item.detail.length > 0 ? item.detail : void 0;
+        if (item.snippet === true) {
+          options.push(snippetCompletion(insertText, { label: item.label, type, detail }));
+        } else {
+          const option = { label: item.label, type, ...detail === void 0 ? {} : { detail } };
+          if (insertText !== item.label) option.apply = insertText;
+          options.push(option);
+        }
+      }
+      return options.length > 0 ? { from, options } : null;
+    };
     const view = new EditorView({
       doc: initialValue,
       parent: hostRef.current,
@@ -68482,11 +70677,29 @@ function SourceCodeEditor({
         // The LaTeX streaming mode also supplies the `%` comment metadata used
         // by toggleComment. Keep it active in the plain-text appearance too.
         latexLanguage,
+        autocompletion({
+          override: [completeLatex],
+          activateOnTyping: true,
+          maxRenderedOptions: 80,
+          tooltipClass: () => "dsh-texedit-completion-tooltip"
+        }),
         EditorView.contentAttributes.of({ "aria-label": ariaLabel, spellcheck: "false" }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const next = update.state.doc.toString();
             callbacksRef.current.onChange(next);
+            const head = update.state.selection.main.head;
+            const line = update.state.doc.lineAt(head);
+            const lineBefore = update.state.sliceDoc(line.from, head);
+            if (/\\(?:begin|end)\s*\{[^{}]*$/.test(lineBefore)) {
+              const sync = environmentNameSyncChange(update.startState, update.state, update.changes, head);
+              if (sync !== null) {
+                update.view.dispatch({
+                  changes: sync,
+                  annotations: Transaction.addToHistory.of(false)
+                });
+              }
+            }
           }
           if (update.selectionSet || update.docChanged || update.focusChanged) {
             const head = update.state.selection.main.head;
@@ -68509,7 +70722,7 @@ function SourceCodeEditor({
           { key: "Mod-/", run: toggleComment },
           ...defaultKeymap,
           ...historyKeymap,
-          { key: "Tab", run: insertSourceIndent }
+          { key: "Tab", run: handleSourceTab }
         ])
       ]
     });
@@ -68530,6 +70743,21 @@ function SourceCodeEditor({
       toggleComment(view);
     };
     window.addEventListener("keydown", onCommentKeyDown, true);
+    const onFormatKeyDown = (event) => {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
+      if (!view.dom.contains(document.activeElement)) return;
+      const key = event.code === "KeyB" || event.key.toLowerCase() === "b" ? "b" : event.code === "KeyI" || event.key.toLowerCase() === "i" ? "i" : null;
+      if (key === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const change = latexEmphasisChange(
+        view.state,
+        view.state.selection.main,
+        key === "b" ? LATEX_BOLD_WRAPPERS : LATEX_ITALIC_WRAPPERS
+      );
+      view.dispatch({ ...change, userEvent: "input" });
+    };
+    window.addEventListener("keydown", onFormatKeyDown, true);
     const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1));
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: "center" }) });
     callbacksRef.current.onView?.({
@@ -68592,6 +70820,7 @@ function SourceCodeEditor({
       callbacksRef.current.onView?.(null);
       view.scrollDOM.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", onCommentKeyDown, true);
+      window.removeEventListener("keydown", onFormatKeyDown, true);
       view.destroy();
     };
   }, []);
@@ -70542,7 +72771,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-file" }, match2.file.relative, ":", match2.line),
           /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-line" }, match2.snippet)
         )))),
-        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
+        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Tab"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
       )
     ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement(
       "div",
@@ -70663,6 +72892,16 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         onScroll: captureEditorScroll,
         onSave: () => {
           void saveCurrent();
+        },
+        onComplete: (request2) => {
+          const file = activeRef.current;
+          if (file === null || !/\.(tex|sty|cls)$/i.test(file.path)) return Promise.resolve(null);
+          return bridgePost("/completion", {
+            projectDir: project.projectDir,
+            filePath: file.path,
+            document: request2.document,
+            position: request2.position
+          });
         },
         onAltClick: (line) => {
           if (activeRef.current !== null && activeRef.current.ext === "tex") {
@@ -72142,6 +74381,7 @@ function FastPdfLayout({
   const pdfSnapshotRef = useRef4(null);
   const pdfSnapshotTimerRef = useRef4(null);
   const pdfViewerRef = useRef4(null);
+  const pdfLinkServiceRef = useRef4(null);
   const outlineRef = useRef4(null);
   const currentPageRef = useRef4(1);
   const anchorRef = useRef4(null);
@@ -72553,10 +74793,17 @@ function FastPdfLayout({
   useEffect4(() => {
     if (scrollerNode === null || pdfHostRef.current === null) return void 0;
     const eventBus = new EventBus();
+    const linkService = new PDFLinkService({
+      eventBus,
+      externalLinkTarget: LinkTarget.BLANK,
+      externalLinkRel: "noopener noreferrer",
+      ignoreDestinationZoom: true
+    });
     const viewer = new PDFViewer({
       container: scrollerNode,
       viewer: pdfHostRef.current,
       eventBus,
+      linkService,
       l10n: PDF_VIEWER_L10N,
       annotationMode: AnnotationMode.ENABLE,
       annotationEditorMode: AnnotationEditorType.DISABLE,
@@ -72564,6 +74811,9 @@ function FastPdfLayout({
       enableSelectionRendering: false,
       imageResourcesPath: "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E#"
     });
+    linkService.setViewer(viewer);
+    linkService.setDocument(pdfDocumentRef.current);
+    pdfLinkServiceRef.current = linkService;
     pdfViewerRef.current = viewer;
     viewerDocumentRef.current = pdfDocumentRef.current;
     const onPagesInit = () => {
@@ -72584,6 +74834,11 @@ function FastPdfLayout({
       }
       eventBus.off("pagesinit", onPagesInit);
       if (pdfViewerRef.current === viewer) pdfViewerRef.current = null;
+      if (pdfLinkServiceRef.current === linkService) pdfLinkServiceRef.current = null;
+      try {
+        linkService.setDocument(null);
+      } catch {
+      }
       viewerDocumentRef.current = null;
       try {
         viewer.setDocument(null);
@@ -72602,6 +74857,7 @@ function FastPdfLayout({
     const captured = capturePdfSnapshot(pdfSnapshotRef.current, scrollerNode, pdfHostRef.current);
     setPdfRefreshing(scrollerNode, captured);
     viewerDocumentRef.current = pdfDocument;
+    pdfLinkServiceRef.current?.setDocument(pdfDocument);
     viewer.setDocument(pdfDocument);
     watchPdfSnapshot();
   }, [pdfDocument, scrollerNode, watchPdfSnapshot]);
@@ -74186,6 +76442,9 @@ var zh = {
   texHelpCompile: "\u7F16\u8BD1\u5E76\u5237\u65B0 PDF",
   texHelpSearch: "\u6253\u5F00\u641C\u7D22\u4E0E\u66FF\u6362\uFF0C\u53EF\u641C\u7D22\u6574\u4E2A\u9879\u76EE",
   texHelpComment: "\u4E3A\u5F53\u524D\u884C\u6216\u9009\u4E2D\u7684\u884C\u6DFB\u52A0/\u79FB\u9664 % \u6CE8\u91CA",
+  texHelpBold: "\u52A0\u7C97\u9009\u4E2D\u6587\u5B57\uFF1B\u65E0\u9009\u533A\u65F6\u63D2\u5165 \\textbf{}\uFF0C\u518D\u6B21\u6309\u53EF\u53D6\u6D88\u5DF2\u6709\u5305\u88F9",
+  texHelpItalic: "\u659C\u4F53\u9009\u4E2D\u6587\u5B57\uFF1B\u65E0\u9009\u533A\u65F6\u63D2\u5165 \\textit{}\uFF0C\u4E5F\u8BC6\u522B \\emph{}",
+  texHelpCompletion: "\u89E6\u53D1 LaTeX \u8865\u5168\uFF1B\u8865\u5168\u5217\u8868\u6253\u5F00\u65F6\u518D\u6309 Tab \u63A5\u53D7\uFF0C\u5176\u4ED6\u4F4D\u7F6E\u4ECD\u63D2\u5165\u7F29\u8FDB\uFF08Ctrl+Space \u4E5F\u53EF\u624B\u52A8\u89E6\u53D1\uFF09",
   texCommentToggle: "\u6CE8\u91CA",
   texCommentToggleHint: "\u5207\u6362\u5F53\u524D\u884C\u6216\u9009\u4E2D\u884C\u7684 % \u6CE8\u91CA\uFF08Ctrl+Shift+/\uFF09",
   texHelpLocate: "\u6E90\u7801\u4E0E PDF \u53CC\u5411\u5B9A\u4F4D",
@@ -74489,6 +76748,9 @@ var en = {
   texHelpCompile: "Compile and refresh the PDF",
   texHelpSearch: "Open search and replace, including whole-project search",
   texHelpComment: "Add or remove % comments on the current or selected lines",
+  texHelpBold: "Bold the selection, or insert \\textbf{} at the caret; press again inside a wrapped selection to remove it",
+  texHelpItalic: "Italicize the selection, or insert \\textit{} at the caret; \\emph{} is also recognized",
+  texHelpCompletion: "Trigger LaTeX completion; Tab accepts the selected item while the list is open, and indents elsewhere (Ctrl+Space also works)",
   texCommentToggle: "Comment",
   texCommentToggleHint: "Toggle % comments on the current or selected lines (Ctrl+Shift+/)",
   texHelpLocate: "Jump between source and PDF",
