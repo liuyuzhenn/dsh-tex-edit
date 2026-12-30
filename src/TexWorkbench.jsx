@@ -4,7 +4,7 @@ import { SOURCE_THEMES, SOURCE_THEME_KEY, SOURCE_THEME_EVENT, loadSourceTheme, t
 import { SOURCE_CJK_FONT_KEY, SOURCE_CJK_FONTS, SOURCE_LATIN_FONT_KEY, SOURCE_LATIN_FONTS, sourceFontById } from './sourceFonts.js'
 import { SourceCodeEditor } from './SourceEditor.jsx'
 
-const { useCallback, useEffect, useMemo, useRef, useState } = React
+const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 const SOURCE_FONT_SIZE_KEY = 'dsh-tex-edit:source-font-size'
 const VIM_ENABLED_KEY = 'dsh-tex-edit:vim-mode'
 const SOURCE_STYLE_KEY = 'dsh-tex-edit:source-style'
@@ -1182,6 +1182,42 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     }
   }, [leftTool, searchScope, searchQuery, searchCaseSensitive, files, doc.path, doc.content, projectSearchNonce])
 
+  useLayoutEffect(() => {
+    if (!settingsOpen) return undefined
+    const panel = settingsPanelRef.current
+    const host = panel?.parentElement
+    if (panel === null || panel === undefined || host === null || host === undefined) return undefined
+    const place = () => {
+      const bounds = host.getBoundingClientRect()
+      const width = Math.max(0, Math.min(304, bounds.width - 51))
+      const left = Math.max(0, Math.min(Math.max(0, window.innerWidth - width), bounds.left + 44))
+      const bottom = Math.max(0, window.innerHeight - bounds.bottom + 6)
+      panel.style.left = `${left}px`
+      panel.style.bottom = `${bottom}px`
+      panel.style.top = 'auto'
+      panel.style.width = `${width}px`
+      panel.style.maxWidth = `${width}px`
+      panel.style.maxHeight = `${Math.max(0, Math.min(bounds.height - 18, window.innerHeight - 12))}px`
+    }
+    place()
+    if (typeof panel.showPopover === 'function') {
+      try {
+        if (!panel.matches(':popover-open')) panel.showPopover()
+      } catch {}
+      place()
+    }
+    window.addEventListener('resize', place)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    observer?.observe(host)
+    return () => {
+      window.removeEventListener('resize', place)
+      observer?.disconnect()
+      try {
+        if (panel.matches(':popover-open')) panel.hidePopover()
+      } catch {}
+    }
+  }, [settingsOpen])
+
   useEffect(() => {
     if (!settingsOpen) return undefined
     const onPointerDown = (event) => {
@@ -1450,7 +1486,8 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       data-latin-font={latinFontId} data-cjk-font={cjkFontId} aria-label={t('texSourcePanel')}>
       {settingsOpen && (
         <div ref={settingsPanelRef} id="dsh-texedit-source-settings"
-          className="dsh-texedit-settings-panel" role="dialog" aria-label={t('texSettingsTitle')}>
+          className="dsh-texedit-settings-panel" role="dialog" popover="manual"
+          aria-label={t('texSettingsTitle')}>
           <section className="dsh-texedit-settings-section" aria-labelledby="dsh-texedit-settings-appearance">
             <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-appearance">
               {t('texSettingsAppearance')}

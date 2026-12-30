@@ -1848,6 +1848,7 @@ function FastPdfLayout({
 
   return (
     <div ref={readerRootRef} className="dsh-texview-root" data-tex-preview data-tex-edit-reader
+      style={themeStyle(sourceTheme)}
       role="region" aria-label={t('readerLabel')} onMouseUp={handleTextMouseUp}
       onPointerDownCapture={trackSourcePanePointer}>
       {selectionAction !== null && (
@@ -2132,8 +2133,6 @@ function AnnotationPanel({
   const visibleAnnotationEntries = annotations
     .map((annotation, index) => ({ annotation, index }))
     .filter(({ annotation }) => showResolved || annotation.status !== 'resolved')
-  const hasFocusedAnnotation = activeAnnotation !== null
-    && visibleAnnotationEntries.some(({ annotation }) => annotation.id === activeAnnotation)
   const fillTitle = selectedAnnotations.length > 0
     ? t('sendToAiHint')
     : selectableAnnotations.length > 0
@@ -2291,7 +2290,6 @@ function AnnotationPanel({
     <aside ref={panelRef} className={`dsh-texedit-panel${overlay ? ' dsh-texedit-panel-overlay' : ''}`}
       style={{ ...panelStyle, ...themeStyle(sourceTheme) }} data-source-theme={sourceThemeId}
       data-source-active={overlay && sourceActive ? 'true' : undefined}
-      data-card-focus={hasFocusedAnnotation ? 'true' : undefined}
       aria-label={t('annotations')}>
       <div className="dsh-texedit-panel-sticky">
         <div className="dsh-texedit-panel-head" title={overlay ? t('panelDragHint') : undefined}
@@ -2370,6 +2368,13 @@ function AnnotationPanel({
               onClick={() => { onActive(annotation.id); onGoToPage(annotation.page) }}>
               <span className="dsh-texedit-badge">{index + 1}</span>
               <span className="dsh-texedit-where">{pagePositionLabel(annotation.page, labels, t)}</span>
+              {annotation.source && (
+                <span className="dsh-texedit-source-ref"
+                  title={`${annotation.source.file}:${annotation.source.line}${annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : ''}`}>
+                  {annotation.source.file}:{annotation.source.line}
+                  {annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : ''}
+                </span>
+              )}
             </button>
             {annotation.status === 'working' || annotation.status === 'review' ? (
               <span className="dsh-texedit-ai-status" data-status={annotation.status}
@@ -2399,17 +2404,7 @@ function AnnotationPanel({
           </div>
           {(annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === 'stale') && (
             <ScrollFade className="dsh-texedit-source-content" role="group" aria-label={t('sourceContentLabel')}
-              header={(
-                <div className="dsh-texedit-source-head">
-                <div className="dsh-texedit-agent-label">{t('sourceContentLabel')}</div>
-                {annotation.source && (
-                  <div className="dsh-texedit-source-ref">
-                    {annotation.source.file}:{annotation.source.line}
-                    {annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : ''}
-                  </div>
-                )}
-                </div>
-              )}>
+              header={<div className="dsh-texedit-agent-label">{t('sourceContentLabel')}</div>}>
               {annotation.quote.length > 0 && (
                 <blockquote className="dsh-texedit-quote">{annotation.quote}</blockquote>
               )}
@@ -2419,7 +2414,8 @@ function AnnotationPanel({
             </ScrollFade>
           )}
           {(!annotation.reviewId || annotation.comment.length > 0) && (
-            <ScrollFade className="dsh-texedit-annotation-comment" role="group" aria-label={t('annotationCommentLabel')}
+            <ScrollFade className={`dsh-texedit-annotation-comment${annotation.reviewId ? '' : ' dsh-texedit-annotation-comment-input'}`}
+              role="group" aria-label={t('annotationCommentLabel')}
               header={<div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>}>
               {annotation.reviewId ? (
                 <div>{annotation.comment}</div>
