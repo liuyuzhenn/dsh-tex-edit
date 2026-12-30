@@ -13,10 +13,10 @@ import path from 'node:path'
 import { BRIDGE_PORTS } from './src/bridgeConstants.js'
 import {
   acceptPendingReviews, decideProjectReview, readProjectAnnotations, reanchorProjectAnnotations, rememberAnnotationProject,
-  writeProjectAnnotations,
+  stagePendingReviews, writeProjectAnnotations,
 } from './src/annotationStore.js'
 import { restoreFileSnapshot, saveFileSnapshot } from './src/fileSnapshots.js'
-import { readReview } from './src/reviewStore.js'
+import { ensureReviewStaged, saveReviewEdits } from './src/reviewStore.js'
 
 const ALLOWED_ROOTS = new Set()
 const SOURCE_RE = /\.(tex|bib|sty|cls|bst|bbl)$/i
@@ -786,6 +786,9 @@ async function handle(req, res, state) {
         reply(200, { ok: true, tex: null })
         return
       }
+      await stagePendingReviews(project.projectDir).catch(error => {
+        console.warn('[dsh-tex-edit] could not stage pending reviews', error)
+      })
       reply(200, project)
       return
     }
@@ -891,13 +894,20 @@ async function handle(req, res, state) {
     if (req.url === '/review-get' && req.method === 'POST') {
       const projectDir = absolute(body.projectDir, 'projectDir')
       if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
-      reply(200, { ok: true, review: await readReview(projectDir, body.id) })
+      reply(200, { ok: true, review: await ensureReviewStaged(projectDir, body.id) })
       return
     }
     if (req.url === '/review-decide' && req.method === 'POST') {
       const projectDir = absolute(body.projectDir, 'projectDir')
       if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
       reply(200, { ok: true, ...(await decideProjectReview(projectDir, body.id, body.decision, body.note)) })
+      return
+    }
+    if (req.url === '/review-save' && req.method === 'POST') {
+      const projectDir = absolute(body.projectDir, 'projectDir')
+      if (![...ALLOWED_ROOTS].some(root => samePath(root, projectDir))) throw new Error('Project was not inspected')
+      if (!Array.isArray(body.files)) throw new Error('files must be an array')
+      reply(200, { ok: true, review: await saveReviewEdits(projectDir, body.id, body.files) })
       return
     }
     if (req.url === '/read' && req.method === 'POST') {

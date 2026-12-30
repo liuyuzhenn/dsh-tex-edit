@@ -20,6 +20,7 @@ import { bridgePost, fetchCompiledPdf } from './texBridge.js'
 import { TexWorkbench } from './TexWorkbench.jsx'
 import { makeSourceAnchor } from './sourceAnchors.js'
 import { ReviewBox } from './ReviewBox.jsx'
+import { SOURCE_THEME_EVENT, loadSourceTheme, themeById, themeStyle } from './sourceThemes.js'
 
 const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 const PAGE_GAP = 12
@@ -297,6 +298,21 @@ export function FastPdfBody(props) {
   if (resolvedPath !== '') resolvedPathRef.current.path = resolvedPath
   const documentLabel = resolvedPathRef.current.path || resolvedPath || String(props.resourceAddress ?? 'PDF')
   const [attempt, setAttempt] = useState(0)
+  const [sourceTheme, setSourceTheme] = useState(loadSourceTheme)
+  useEffect(() => {
+    const onChange = event => setSourceTheme(themeById(event?.detail))
+    const onStorage = event => {
+      if (event.key === null || String(event.key).endsWith(':source-theme')) {
+        setSourceTheme(loadSourceTheme())
+      }
+    }
+    window.addEventListener(SOURCE_THEME_EVENT, onChange)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener(SOURCE_THEME_EVENT, onChange)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
   const [compiledData, setCompiledData] = useState(null)
   const [remoteBytes, setRemoteBytes] = useState(null)
   const [remoteFailure, setRemoteFailure] = useState(undefined)
@@ -481,6 +497,7 @@ export function FastPdfBody(props) {
       refreshError={session.refreshError}
       onRetry={retryPdf}
       scrollportRef={props.scrollportRef}
+      sourceTheme={sourceTheme}
       t={t}
     />
   )
@@ -488,7 +505,7 @@ export function FastPdfBody(props) {
 
 function FastPdfDocumentView({
   document: pdfDocument, workerFailure, storageKey, inputActions, composerDraft, composerPhase, documentLabel, onPdfCompiled,
-  refreshError, onRetry, scrollportRef, t,
+  refreshError, onRetry, scrollportRef, sourceTheme, t,
 }) {
   const [failure, setFailure] = useState(undefined)
   const [attempt, setAttempt] = useState(0)
@@ -548,6 +565,7 @@ function FastPdfDocumentView({
       refreshError={failure ?? refreshError}
       onRetry={onRetry}
       scrollportRef={scrollportRef}
+      sourceTheme={sourceTheme}
       t={t}
     />
   )
@@ -555,7 +573,7 @@ function FastPdfDocumentView({
 
 function FastPdfLayout({
   document: pdfDocument, sizes, outline, labels, storageKey, inputActions, composerDraft,
-  composerPhase, documentLabel, onPdfCompiled, refreshError, onRetry, scrollportRef, t,
+  composerPhase, documentLabel, onPdfCompiled, refreshError, onRetry, scrollportRef, sourceTheme, t,
 }) {
   const total = sizes.length
   const initialUiRef = useRef(null)
@@ -1721,6 +1739,7 @@ function FastPdfLayout({
             labels={labels}
             toast={toast}
             storageFailed={storageFailed}
+            sourceTheme={sourceTheme}
             t={t}
           />
         )}
@@ -1783,6 +1802,7 @@ function FastPdfLayout({
             labels={labels}
             toast={toast}
             storageFailed={storageFailed}
+            sourceTheme={sourceTheme}
             t={t}
           />
         )}
@@ -1829,6 +1849,7 @@ function AnnotationPanel({
   labels,
   toast,
   storageFailed,
+  sourceTheme,
   t,
 }) {
   const cardRefs = useRef(new Map())
@@ -1961,9 +1982,11 @@ function AnnotationPanel({
     try { event.currentTarget.releasePointerCapture(event.pointerId) } catch {}
     try { window.localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(drag.ratio)) } catch {}
   }
+  const sourceThemeId = sourceTheme?.id ?? 'default'
   return (
     <aside ref={panelRef} className={`dsh-texedit-panel${overlay ? ' dsh-texedit-panel-overlay' : ''}`}
-      style={panelStyle} aria-label={t('annotations')}>
+      style={{ ...panelStyle, ...themeStyle(sourceTheme) }} data-source-theme={sourceThemeId}
+      aria-label={t('annotations')}>
       <div className="dsh-texedit-panel-head" title={overlay ? t('panelDragHint') : undefined}
         onPointerDown={beginPanelDrag} onPointerMove={movePanelDrag}
         onPointerUp={endPanelDrag} onPointerCancel={endPanelDrag}>
@@ -2006,21 +2029,37 @@ function AnnotationPanel({
             <span className="dsh-texedit-badge" aria-hidden="true">＋</span>
             <span className="dsh-texedit-where">{pagePositionLabel(pending.page, labels, t)}</span>
           </div>
-          {pending.sourceState === 'locating' && <div className="dsh-texedit-source-ref" data-state="locating">{t('texLocating')}</div>}
-          {pending.source !== null && pending.source !== undefined && (
-            <div className="dsh-texedit-source-ref">
-              {t('texSourceRef', { file: pending.source.file, line: pending.source.line,
-                range: pending.source.endLine > pending.source.line ? `–${pending.source.endLine}` : '' })}
+          {(pending.quote.length > 0
+            || (pending.source !== null && pending.source !== undefined)
+            || pending.sourceState === 'locating'
+            || pending.sourceState === 'unmapped') && (
+            <div className="dsh-texedit-source-content">
+              <div className="dsh-texedit-source-head">
+                <div className="dsh-texedit-agent-label">{t('sourceContentLabel')}</div>
+                {pending.sourceState === 'locating' && (
+                  <div className="dsh-texedit-source-ref" data-state="locating">{t('texLocating')}</div>
+                )}
+                {pending.source !== null && pending.source !== undefined && (
+                  <div className="dsh-texedit-source-ref">
+                    {pending.source.file}:{pending.source.line}
+                    {pending.source.endLine > pending.source.line ? `–${pending.source.endLine}` : ''}
+                  </div>
+                )}
+                {pending.sourceState === 'unmapped' && (
+                  <div className="dsh-texedit-source-ref" data-state="unmapped">{t('texLocatingFailed')}</div>
+                )}
+              </div>
+              {pending.quote.length > 0 && <blockquote className="dsh-texedit-quote">{pending.quote}</blockquote>}
             </div>
           )}
-          {pending.sourceState === 'unmapped' && <div className="dsh-texedit-source-ref" data-state="unmapped">{t('texLocatingFailed')}</div>}
-          {pending.quote.length > 0 && <blockquote className="dsh-texedit-quote">{pending.quote}</blockquote>}
-          <textarea autoFocus className="dsh-texedit-comment" rows={3}
-            aria-label={t('newCommentLabel')} placeholder={t('commentPlaceholder')}
-            value={draftComment} onChange={event => onDraftComment(event.target.value)}
-            onKeyDown={draftKeyDown} />
+          <div className="dsh-texedit-annotation-comment">
+            <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
+            <textarea autoFocus className="dsh-texedit-comment" rows={3}
+              aria-label={t('newCommentLabel')} placeholder={t('commentPlaceholder')}
+              value={draftComment} onChange={event => onDraftComment(event.target.value)}
+              onKeyDown={draftKeyDown} />
+          </div>
           <div className="dsh-texedit-card-actions">
-            <span className="dsh-texedit-hint">{t('saveHint')}</span>
             <div>
               <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small" onClick={onCancelPending}>{t('cancel')}</button>
               <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary"
@@ -2057,13 +2096,6 @@ function AnnotationPanel({
               <span className="dsh-texedit-badge">{index + 1}</span>
               <span className="dsh-texedit-where">{pagePositionLabel(annotation.page, labels, t)}</span>
             </button>
-            {!annotation.reviewId && (
-              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger"
-                aria-label={t('deleteAnnotationNumbered', { number: index + 1 })} title={t('deleteAnnotation')}
-                onClick={() => onDelete(annotation.id)}>{t('delete')}</button>
-            )}
-          </div>
-          <div className="dsh-texedit-status-row">
             {annotation.status === 'working' || annotation.status === 'review' ? (
               <span className="dsh-texedit-ai-status" data-status={annotation.status}
                 title={t('annotationAiStateHint')}>
@@ -2084,7 +2116,31 @@ function AnnotationPanel({
                 </button>
               </div>
             )}
+            {!annotation.reviewId && (
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger"
+                aria-label={t('deleteAnnotationNumbered', { number: index + 1 })} title={t('deleteAnnotation')}
+                onClick={() => onDelete(annotation.id)}>{t('delete')}</button>
+            )}
           </div>
+          {(annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === 'stale') && (
+            <div className="dsh-texedit-source-content">
+              <div className="dsh-texedit-source-head">
+                <div className="dsh-texedit-agent-label">{t('sourceContentLabel')}</div>
+                {annotation.source && (
+                  <div className="dsh-texedit-source-ref">
+                    {annotation.source.file}:{annotation.source.line}
+                    {annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : ''}
+                  </div>
+                )}
+              </div>
+              {annotation.quote.length > 0 && (
+                <blockquote className="dsh-texedit-quote">{annotation.quote}</blockquote>
+              )}
+              {annotation.source?.anchorState === 'stale' && (
+                <div className="dsh-texedit-anchor-warning">{t('texAnchorStale')}</div>
+              )}
+            </div>
+          )}
           {(!annotation.reviewId || annotation.comment.length > 0) && (
             <div className="dsh-texedit-annotation-comment">
               <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
@@ -2096,18 +2152,6 @@ function AnnotationPanel({
                   onChange={event => onUpdate(annotation.id, event.target.value)} />
               )}
             </div>
-          )}
-          {annotation.source && (
-            <div className="dsh-texedit-source-ref">
-              {t('texSourceRef', { file: annotation.source.file, line: annotation.source.line,
-                range: annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : '' })}
-            </div>
-          )}
-          {annotation.quote.length > 0 && (
-            <blockquote className="dsh-texedit-quote">{annotation.quote}</blockquote>
-          )}
-          {annotation.source?.anchorState === 'stale' && (
-            <div className="dsh-texedit-anchor-warning">{t('texAnchorStale')}</div>
           )}
           {annotation.agentReply && (
             <div className="dsh-texedit-agent-reply">
@@ -2121,22 +2165,12 @@ function AnnotationPanel({
               <div>{annotation.reviewNote}</div>
             </div>
           )}
-          {Array.isArray(annotation.changes) && annotation.changes.length > 0 && (
-            <div className="dsh-texedit-agent-changes">
-              <div className="dsh-texedit-agent-label">{t('agentChangesLabel')}</div>
-              {annotation.changes.map((change, changeIndex) => (
-                <div key={changeIndex}>
-                  <code>{change.file}{change.line ? `:${change.line}${change.endLine && change.endLine !== change.line ? `–${change.endLine}` : ''}` : ''}</code>
-                  <span> · {change.summary}</span>
-                </div>
-              ))}
-            </div>
+          {annotation.reviewId && annotation.status === 'review' && (
+            <ReviewBox annotation={annotation} projectDir={projectDir} t={t}
+              busy={reviewBusyId === annotation.id} onDecision={onReviewDecision} />
           )}
-          <ReviewBox annotation={annotation} projectDir={projectDir} t={t}
-            busy={reviewBusyId === annotation.id} onDecision={onReviewDecision} />
         </div>
       ))}
-      {visibleAnnotationEntries.length > 0 && <span className="dsh-texedit-hint">{t('autosaveHint')}</span>}
     </aside>
   )
 }

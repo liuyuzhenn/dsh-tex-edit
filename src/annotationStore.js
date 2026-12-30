@@ -4,7 +4,7 @@ import fsSync from 'node:fs'
 import path from 'node:path'
 import { makeSourceAnchor, relocateSourceAnchor } from './sourceAnchors.js'
 import {
-  beginReview, deleteReview, finalizeReview, readReview, restoreBefore,
+  beginReview, applyReviewAfter, deleteReview, ensureReviewStaged, finalizeReview, readReview,
 } from './reviewStore.js'
 import { reviewScopePaths } from './reviewDiff.js'
 
@@ -206,15 +206,20 @@ export async function decideProjectReview(projectDir, id, decision, note) {
   if (!annotation.reviewId) throw new Error('This annotation has no pending AI change to review')
   const record = await readReview(projectDir, annotation.reviewId)
   if (decision === 'accept') {
+    await applyReviewAfter(projectDir, record.id)
     annotation.status = 'resolved'
     annotation.reviewDecision = 'accepted'
     delete annotation.reviewId
     delete annotation.reviewNote
     await deleteReview(projectDir, record.id)
   } else if (decision === 'reject') {
-    await restoreBefore(projectDir, record, reviewScopePaths(annotation, projectDir))
+    await ensureReviewStaged(projectDir, record.id)
     annotation.status = 'open'
     annotation.reviewDecision = 'rejected'
+    // Rejecting discards the AI's proposal: do not leave the old reply or
+    // rejected change summary attached to the reopened annotation.
+    delete annotation.agentReply
+    delete annotation.changes
     delete annotation.reviewId
     delete annotation.reviewNote
     await deleteReview(projectDir, record.id)
@@ -243,6 +248,8 @@ export async function acceptPendingReviews(projectDir) {
   for (const annotation of current.annotations) {
     if (!annotation?.reviewId) { annotations.push(annotation); continue }
     changed = true
+    const record = await readReview(projectDir, annotation.reviewId).catch(() => null)
+    if (record?.status === 'pending') await applyReviewAfter(projectDir, annotation.reviewId)
     await deleteReview(projectDir, annotation.reviewId)
     const next = { ...annotation, status: 'resolved', reviewDecision: 'accepted' }
     delete next.reviewId
@@ -252,6 +259,15 @@ export async function acceptPendingReviews(projectDir) {
   }
   if (changed) await writeProjectAnnotations(projectDir, annotations)
   return { changed, annotations }
+}
+
+export async function stagePendingReviews(projectDir) {
+  const current = await readProjectAnnotations(projectDir)
+  if (!current.exists) return
+  for (const annotation of current.annotations) {
+    if (annotation?.status !== 'review' || !annotation.reviewId) continue
+    try { await ensureReviewStaged(projectDir, annotation.reviewId) } catch {}
+  }
 }
 
 export async function reanchorProjectAnnotations(projectDir, annotations) {

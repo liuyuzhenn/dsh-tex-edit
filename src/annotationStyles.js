@@ -173,12 +173,18 @@ export const ANNOTATION_CSS = `
   overflow: auto;
   padding: 8px 8px 18px;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-base);
+  /* Match the plugin background (the host page base). When a glass theme
+     makes that base transparent, keep the panel opaque with the solid
+     document-preview surface underneath instead of showing the PDF. */
+  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
   --dsh-scrollbar-width: 8px;
   --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
   --dsh-scrollbar-thumb-border: 2px;
   --dsh-scrollbar-track-margin: 4px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .dsh-texedit-panel-head {
@@ -189,9 +195,36 @@ export const ANNOTATION_CSS = `
   padding: 2px 4px 8px;
 }
 
+/* An explicit source palette also colors the annotation panel and its review
+   surfaces, so they match the source pane instead of the host page theme. */
+.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]) {
+  --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-document-preview: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-gutter-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-label-tertiary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  background-color: var(--dsh-src-bg);
+  background-image: none;
+  color: var(--dsh-src-fg);
+}
+
+.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-diff-dialog {
+  --we-panel-color: var(--dsh-src-bg);
+  background: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
+}
+
 .dsh-texedit-panel-title {
   flex: 1 1 auto;
   min-width: 0;
+  font-size: 14px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
@@ -208,7 +241,7 @@ export const ANNOTATION_CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -267,7 +300,7 @@ export const ANNOTATION_CSS = `
   border-radius: 999px;
   background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
   color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -310,7 +343,7 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-btn-small {
   min-height: 22px;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .dsh-texedit-empty {
@@ -318,14 +351,6 @@ export const ANNOTATION_CSS = `
   padding: 12px 6px;
   color: var(--dsw-alias-label-secondary);
   line-height: 1.65;
-}
-
-.dsh-texedit-hint {
-  display: block;
-  margin: 4px 1px 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 1.5;
 }
 
 .dsh-texedit-card {
@@ -341,23 +366,13 @@ export const ANNOTATION_CSS = `
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
 }
 
-.dsh-texedit-card[data-draft="true"] {
-  border-color: var(--dsw-alias-state-warn-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));
-}
-
 .dsh-texedit-card[data-status="resolved"] {
   opacity: 0.7;
 }
 
-.dsh-texedit-status-row {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 0 5px;
-}
-
 .dsh-texedit-status-switch {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 1px;
   padding: 2px;
@@ -367,15 +382,15 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-status-choice {
-  height: 20px;
+  height: 22px;
   padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 11px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 22px;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease;
 }
@@ -401,11 +416,11 @@ export const ANNOTATION_CSS = `
   align-items: center;
   gap: 5px;
   box-sizing: border-box;
-  height: 24px;
+  height: 26px;
   padding: 0 8px;
   border: 0.5px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
   cursor: default;
@@ -432,6 +447,7 @@ export const ANNOTATION_CSS = `
   color: color-mix(in srgb, #15803d 82%, var(--dsw-alias-label-primary));
 }
 
+.dsh-texedit-source-content,
 .dsh-texedit-annotation-comment,
 .dsh-texedit-agent-reply,
 .dsh-texedit-agent-changes {
@@ -441,9 +457,14 @@ export const ANNOTATION_CSS = `
   border-left-width: 2px;
   border-radius: 6px;
   color: var(--dsw-alias-label-primary);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 12.5px;
+  line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+.dsh-texedit-source-content {
+  border-left-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 4%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-annotation-comment {
@@ -452,8 +473,8 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-agent-reply {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 68%, var(--dsw-alias-border-l2));
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1));
+  border-left-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 68%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 6%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-agent-changes {
@@ -474,8 +495,21 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-agent-label {
   margin-bottom: 2px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
+}
+
+.dsh-texedit-source-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dsh-texedit-source-head > .dsh-texedit-agent-label {
+  flex: none;
+  margin-bottom: 0;
+  color: color-mix(in srgb, var(--dsw-alias-label-secondary) 82%, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-annotation-comment > .dsh-texedit-agent-label,
@@ -484,7 +518,7 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-agent-reply:not(.dsh-texedit-review-note) > .dsh-texedit-agent-label {
-  color: color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, var(--dsw-alias-label-primary));
+  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 80%, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-agent-changes > .dsh-texedit-agent-label {
@@ -492,7 +526,7 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-agent-changes code {
-  font: 11.5px/1.45 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.45 Consolas, 'SFMono-Regular', monospace;
 }
 
 .dsh-texedit-review {
@@ -500,7 +534,127 @@ export const ANNOTATION_CSS = `
   padding: 8px 9px;
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-base);
+  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+}
+
+.dsh-texedit-diff-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  width: min(920px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  font: inherit;
+}
+
+.dsh-texedit-diff-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.dsh-texedit-diff-dialog-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100vh - 32px);
+  box-sizing: border-box;
+}
+
+.dsh-texedit-diff-dialog-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.dsh-texedit-diff-dialog-title {
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dsh-texedit-diff-dialog-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dsh-texedit-diff-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+
+.dsh-texedit-diff-dialog-body .dsh-texedit-review-details {
+  margin-top: 0;
+}
+
+.dsh-texedit-review-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dsh-texedit-review-edit-hint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dsh-texedit-review-edit-file {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dsh-texedit-review-edit-name {
+  color: var(--dsw-alias-label-primary);
+  font: 600 12.5px/1.45 Consolas, 'SFMono-Regular', monospace;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texedit-review-edit-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 220px;
+  max-height: min(48vh, 520px);
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  overflow: auto;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: 13px/1.55 Consolas, 'SFMono-Regular', monospace;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.dsh-texedit-review-edit-input:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+
+.dsh-texedit-diff-dialog-body .dsh-texedit-diff {
+  max-height: min(58vh, 560px);
 }
 
 .dsh-texedit-review-head {
@@ -512,7 +666,7 @@ export const ANNOTATION_CSS = `
 
 .dsh-texedit-review-title {
   color: var(--dsw-alias-label-primary);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -522,7 +676,7 @@ export const ANNOTATION_CSS = `
   border-radius: 6px;
   background: transparent;
   color: var(--dsw-alias-brand-primary);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.35;
 }
 
@@ -545,7 +699,7 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-review-section-title {
   margin-bottom: 6px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -560,14 +714,14 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-review-summary-loc {
   display: block;
   color: var(--dsw-alias-brand-primary);
-  font: 12px/1.45 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.45 Consolas, 'SFMono-Regular', monospace;
   overflow-wrap: anywhere;
 }
 
 .dsh-texedit-review-summary-text {
   margin-top: 2px;
   color: var(--dsw-alias-label-primary);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -576,7 +730,7 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-review-note-line {
   margin-top: 8px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -603,7 +757,7 @@ export const ANNOTATION_CSS = `
   flex: 0 1 auto;
   overflow: hidden;
   color: var(--dsw-alias-label-primary);
-  font: 12px/1.4 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.4 Consolas, 'SFMono-Regular', monospace;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -612,7 +766,7 @@ export const ANNOTATION_CSS = `
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -632,7 +786,7 @@ export const ANNOTATION_CSS = `
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  font-size: 12px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -653,7 +807,7 @@ export const ANNOTATION_CSS = `
   padding: 3px 0;
   background: var(--dsw-alias-bg-layer-1);
   font-family: ui-monospace, Consolas, 'SFMono-Regular', 'Courier New', monospace;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   tab-size: 2;
   scrollbar-width: thin;
@@ -688,14 +842,14 @@ export const ANNOTATION_CSS = `
 
 .dsh-texedit-diff-no {
   color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
-  font-size: 12px;
+  font-size: 12.5px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 
 .dsh-texedit-diff-mark {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-align: center;
   user-select: none;
@@ -744,7 +898,7 @@ export const ANNOTATION_CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
   cursor: pointer;
   text-align: center;
@@ -788,7 +942,7 @@ export const ANNOTATION_CSS = `
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -807,18 +961,19 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-review-actions .dsh-texedit-btn-small {
   min-height: 28px;
   padding: 4px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .dsh-texedit-anchor-warning {
   margin: 5px 0;
   color: var(--dsw-alias-state-warn-primary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .dsh-texedit-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   margin-bottom: 4px;
@@ -826,8 +981,8 @@ export const ANNOTATION_CSS = `
 
 .dsh-texedit-ai-select {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   margin: 0 1px 0 2px;
   accent-color: #3b82f6;
   cursor: pointer;
@@ -851,7 +1006,7 @@ export const ANNOTATION_CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
@@ -865,15 +1020,15 @@ export const ANNOTATION_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   box-sizing: border-box;
   border-radius: 999px;
   appearance: none;
   background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
   color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -895,10 +1050,21 @@ export const ANNOTATION_CSS = `
   border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.dsh-texedit-source-content > .dsh-texedit-quote {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .dsh-texedit-comment {
@@ -915,7 +1081,7 @@ export const ANNOTATION_CSS = `
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -931,7 +1097,7 @@ export const ANNOTATION_CSS = `
 .dsh-texedit-card-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 6px;
   margin-top: 6px;
 }
@@ -947,7 +1113,7 @@ export const ANNOTATION_CSS = `
   border-radius: 6px;
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
@@ -958,7 +1124,7 @@ export const ANNOTATION_CSS = `
   border-radius: 6px;
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
   color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
@@ -1058,12 +1224,12 @@ export const ANNOTATION_CSS = `
   width: 318px;
   min-width: 240px;
   min-height: 180px;
-  max-width: min(560px, 72%);
   height: auto;
   resize: both;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 19%, transparent);
+  max-width: calc(100% - 16px);
 }
 
 .dsh-texedit-panel-overlay .dsh-texedit-panel-head {
@@ -1082,7 +1248,19 @@ export const ANNOTATION_CSS = `
   border-radius: 5px;
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
   color: var(--dsw-alias-brand-primary);
-  font: 11px/1.5 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.5 Consolas, 'SFMono-Regular', monospace;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texedit-source-head > .dsh-texedit-source-ref {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -1171,6 +1349,10 @@ export const ANNOTATION_CSS = `
   --dsh-src-font-latin: Consolas, 'Cascadia Mono', 'SFMono-Regular';
   --dsh-src-font-cjk: 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC';
   --dsh-texedit-control-font-size: 12.5px;
+  /* Keep checkbox and switch surfaces solid even when Wallpaper Engine makes
+     the shared page token transparent. The default source palette still uses
+     Wallpaper Engine's own theme-aware panel color. */
+  --dsh-texedit-control-bg: var(--we-panel-color, var(--dsh-src-bg));
   display: flex;
   flex-direction: column;
   position: relative;
@@ -1180,9 +1362,23 @@ export const ANNOTATION_CSS = `
   min-height: 0;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsh-src-bg);
   color: var(--dsw-alias-label-primary);
   font-size: 12px;
+}
+
+/* The source pane background follows an explicit tex-edit palette. The
+   "default" palette intentionally stays on the DSH/Wallpaper Engine
+   background. Keep control surfaces opaque; do not remap the whole pane. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) {
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-label-tertiary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
 }
 
 .dsh-texedit-code-tabbar {
@@ -1279,10 +1475,45 @@ export const ANNOTATION_CSS = `
   padding: 6px 12px 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-base);
+  /* Floating settings stay opaque. Wallpaper Engine's solid theme panel color
+     is used while its glass token mapping is active. */
+  background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
   font-size: var(--dsh-texedit-control-font-size);
+}
+
+/* The settings popover matches the selected source palette, but this remap
+   is scoped to the popover and does not restyle the rest of the source pane. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel {
+  --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  background: var(--dsh-src-bg);
+}
+
+/* Wallpaper Engine also rewrites the dialog's background tokens, which made
+   native selects dark while their text followed the light tex-edit palette.
+   Keep the explicit-theme controls on the same solid palette. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select {
+  background-color: var(--dsh-src-bg) !important;
+  color: var(--dsh-src-fg) !important;
+}
+
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option {
+  background-color: var(--dsh-src-gutter-bg);
+  color: var(--dsh-src-fg);
+}
+
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option:checked {
+  background-color: var(--dsh-src-accent);
+  color: var(--dsh-src-bg);
 }
 
 .dsh-texedit-settings-section + .dsh-texedit-settings-section {
@@ -1410,7 +1641,8 @@ export const ANNOTATION_CSS = `
   border-radius: 999px;
   appearance: none;
   outline: none;
-  background: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 38%,
+    var(--dsh-texedit-control-bg, #ffffff));
   cursor: pointer;
   transition: background 120ms ease;
 }
@@ -1423,14 +1655,14 @@ export const ANNOTATION_CSS = `
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--dsw-alias-bg-base);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition: transform 120ms ease;
 }
 
 .dsh-texedit-switch:checked {
-  background: #7fb1e5;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #3b82f6 24%, transparent);
+  background: var(--dsw-alias-brand-primary);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #000000 12%, transparent);
 }
 
 .dsh-texedit-switch:checked::after {
@@ -1438,7 +1670,7 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-switch:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
 }
 
@@ -1778,22 +2010,24 @@ export const ANNOTATION_CSS = `
   border-radius: 3.5px;
   appearance: none;
   -webkit-appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, var(--dsw-alias-bg-base));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%,
+    var(--dsh-texedit-control-bg, #ffffff));
   cursor: pointer;
 }
 
 .dsh-texedit-search-case input:hover {
   border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%,
+    var(--dsh-texedit-control-bg, #ffffff));
 }
 
 .dsh-texedit-search-case input:checked {
-  border-color: #3b82f6;
-  background: #3b82f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.2 2.2 4.8-5' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-brand-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.2 2.2 4.8-5' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
 }
 
 .dsh-texedit-search-case input:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -2462,6 +2696,19 @@ export const ANNOTATION_CSS = `
   background: var(--dsh-src-bg);
   color: var(--dsh-src-fg);
   font-size: var(--dsh-src-font-size);
+}
+
+/* Wallpaper Engine claims right-sidebar CodeMirror surfaces and paints them
+   with its own dark/light content background (!important). An explicit
+   tex-edit palette owns this pane, so win over that surface colour while the
+   default palette continues to receive the wallpaper-engine treatment. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-main,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-edit,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm .cm-editor,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm .cm-scroller {
+  background-color: var(--dsh-src-bg) !important;
+  color: var(--dsh-src-fg) !important;
 }
 
 .dsh-texedit-code-cm .cm-editor.cm-focused {

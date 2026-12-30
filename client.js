@@ -730,12 +730,18 @@ var ANNOTATION_CSS = `
   overflow: auto;
   padding: 8px 8px 18px;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-base);
+  /* Match the plugin background (the host page base). When a glass theme
+     makes that base transparent, keep the panel opaque with the solid
+     document-preview surface underneath instead of showing the PDF. */
+  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
   --dsh-scrollbar-width: 8px;
   --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
   --dsh-scrollbar-thumb-border: 2px;
   --dsh-scrollbar-track-margin: 4px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .dsh-texedit-panel-head {
@@ -746,9 +752,36 @@ var ANNOTATION_CSS = `
   padding: 2px 4px 8px;
 }
 
+/* An explicit source palette also colors the annotation panel and its review
+   surfaces, so they match the source pane instead of the host page theme. */
+.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]) {
+  --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-document-preview: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-gutter-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-label-tertiary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  background-color: var(--dsh-src-bg);
+  background-image: none;
+  color: var(--dsh-src-fg);
+}
+
+.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-diff-dialog {
+  --we-panel-color: var(--dsh-src-bg);
+  background: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
+}
+
 .dsh-texedit-panel-title {
   flex: 1 1 auto;
   min-width: 0;
+  font-size: 14px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
@@ -765,7 +798,7 @@ var ANNOTATION_CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -824,7 +857,7 @@ var ANNOTATION_CSS = `
   border-radius: 999px;
   background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
   color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -867,7 +900,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-btn-small {
   min-height: 22px;
   padding: 2px 6px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .dsh-texedit-empty {
@@ -875,14 +908,6 @@ var ANNOTATION_CSS = `
   padding: 12px 6px;
   color: var(--dsw-alias-label-secondary);
   line-height: 1.65;
-}
-
-.dsh-texedit-hint {
-  display: block;
-  margin: 4px 1px 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 1.5;
 }
 
 .dsh-texedit-card {
@@ -898,23 +923,13 @@ var ANNOTATION_CSS = `
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
 }
 
-.dsh-texedit-card[data-draft="true"] {
-  border-color: var(--dsw-alias-state-warn-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));
-}
-
 .dsh-texedit-card[data-status="resolved"] {
   opacity: 0.7;
 }
 
-.dsh-texedit-status-row {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 0 5px;
-}
-
 .dsh-texedit-status-switch {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 1px;
   padding: 2px;
@@ -924,15 +939,15 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-status-choice {
-  height: 20px;
+  height: 22px;
   padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 11px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 22px;
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease;
 }
@@ -958,11 +973,11 @@ var ANNOTATION_CSS = `
   align-items: center;
   gap: 5px;
   box-sizing: border-box;
-  height: 24px;
+  height: 26px;
   padding: 0 8px;
   border: 0.5px solid transparent;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
   cursor: default;
@@ -989,6 +1004,7 @@ var ANNOTATION_CSS = `
   color: color-mix(in srgb, #15803d 82%, var(--dsw-alias-label-primary));
 }
 
+.dsh-texedit-source-content,
 .dsh-texedit-annotation-comment,
 .dsh-texedit-agent-reply,
 .dsh-texedit-agent-changes {
@@ -998,9 +1014,14 @@ var ANNOTATION_CSS = `
   border-left-width: 2px;
   border-radius: 6px;
   color: var(--dsw-alias-label-primary);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 12.5px;
+  line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+.dsh-texedit-source-content {
+  border-left-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 4%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-annotation-comment {
@@ -1009,8 +1030,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-agent-reply {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 68%, var(--dsw-alias-border-l2));
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1));
+  border-left-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 68%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 6%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-agent-changes {
@@ -1031,8 +1052,21 @@ var ANNOTATION_CSS = `
 .dsh-texedit-agent-label {
   margin-bottom: 2px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
+}
+
+.dsh-texedit-source-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dsh-texedit-source-head > .dsh-texedit-agent-label {
+  flex: none;
+  margin-bottom: 0;
+  color: color-mix(in srgb, var(--dsw-alias-label-secondary) 82%, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-annotation-comment > .dsh-texedit-agent-label,
@@ -1041,7 +1075,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-agent-reply:not(.dsh-texedit-review-note) > .dsh-texedit-agent-label {
-  color: color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, var(--dsw-alias-label-primary));
+  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 80%, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-agent-changes > .dsh-texedit-agent-label {
@@ -1049,7 +1083,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-agent-changes code {
-  font: 11.5px/1.45 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.45 Consolas, 'SFMono-Regular', monospace;
 }
 
 .dsh-texedit-review {
@@ -1057,7 +1091,127 @@ var ANNOTATION_CSS = `
   padding: 8px 9px;
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-base);
+  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+}
+
+.dsh-texedit-diff-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  width: min(920px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  font: inherit;
+}
+
+.dsh-texedit-diff-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.dsh-texedit-diff-dialog-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100vh - 32px);
+  box-sizing: border-box;
+}
+
+.dsh-texedit-diff-dialog-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.dsh-texedit-diff-dialog-title {
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dsh-texedit-diff-dialog-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dsh-texedit-diff-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+
+.dsh-texedit-diff-dialog-body .dsh-texedit-review-details {
+  margin-top: 0;
+}
+
+.dsh-texedit-review-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dsh-texedit-review-edit-hint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dsh-texedit-review-edit-file {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dsh-texedit-review-edit-name {
+  color: var(--dsw-alias-label-primary);
+  font: 600 12.5px/1.45 Consolas, 'SFMono-Regular', monospace;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texedit-review-edit-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 220px;
+  max-height: min(48vh, 520px);
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  overflow: auto;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: 13px/1.55 Consolas, 'SFMono-Regular', monospace;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.dsh-texedit-review-edit-input:focus-visible {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+
+.dsh-texedit-diff-dialog-body .dsh-texedit-diff {
+  max-height: min(58vh, 560px);
 }
 
 .dsh-texedit-review-head {
@@ -1069,7 +1223,7 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-review-title {
   color: var(--dsw-alias-label-primary);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -1079,7 +1233,7 @@ var ANNOTATION_CSS = `
   border-radius: 6px;
   background: transparent;
   color: var(--dsw-alias-brand-primary);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.35;
 }
 
@@ -1102,7 +1256,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-review-section-title {
   margin-bottom: 6px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -1117,14 +1271,14 @@ var ANNOTATION_CSS = `
 .dsh-texedit-review-summary-loc {
   display: block;
   color: var(--dsw-alias-brand-primary);
-  font: 12px/1.45 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.45 Consolas, 'SFMono-Regular', monospace;
   overflow-wrap: anywhere;
 }
 
 .dsh-texedit-review-summary-text {
   margin-top: 2px;
   color: var(--dsw-alias-label-primary);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1133,7 +1287,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-review-note-line {
   margin-top: 8px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -1160,7 +1314,7 @@ var ANNOTATION_CSS = `
   flex: 0 1 auto;
   overflow: hidden;
   color: var(--dsw-alias-label-primary);
-  font: 12px/1.4 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.4 Consolas, 'SFMono-Regular', monospace;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1169,7 +1323,7 @@ var ANNOTATION_CSS = `
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1189,7 +1343,7 @@ var ANNOTATION_CSS = `
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  font-size: 12px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1210,7 +1364,7 @@ var ANNOTATION_CSS = `
   padding: 3px 0;
   background: var(--dsw-alias-bg-layer-1);
   font-family: ui-monospace, Consolas, 'SFMono-Regular', 'Courier New', monospace;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   tab-size: 2;
   scrollbar-width: thin;
@@ -1245,14 +1399,14 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-diff-no {
   color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
-  font-size: 12px;
+  font-size: 12.5px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 
 .dsh-texedit-diff-mark {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-align: center;
   user-select: none;
@@ -1301,7 +1455,7 @@ var ANNOTATION_CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
   cursor: pointer;
   text-align: center;
@@ -1345,7 +1499,7 @@ var ANNOTATION_CSS = `
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -1364,18 +1518,19 @@ var ANNOTATION_CSS = `
 .dsh-texedit-review-actions .dsh-texedit-btn-small {
   min-height: 28px;
   padding: 4px 10px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .dsh-texedit-anchor-warning {
   margin: 5px 0;
   color: var(--dsw-alias-state-warn-primary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .dsh-texedit-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   margin-bottom: 4px;
@@ -1383,8 +1538,8 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-ai-select {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   margin: 0 1px 0 2px;
   accent-color: #3b82f6;
   cursor: pointer;
@@ -1408,7 +1563,7 @@ var ANNOTATION_CSS = `
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
@@ -1422,15 +1577,15 @@ var ANNOTATION_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   box-sizing: border-box;
   border-radius: 999px;
   appearance: none;
   background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
   color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1452,10 +1607,21 @@ var ANNOTATION_CSS = `
   border-radius: 0 4px 4px 0;
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.dsh-texedit-source-content > .dsh-texedit-quote {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .dsh-texedit-comment {
@@ -1472,7 +1638,7 @@ var ANNOTATION_CSS = `
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -1488,7 +1654,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-card-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 6px;
   margin-top: 6px;
 }
@@ -1504,7 +1670,7 @@ var ANNOTATION_CSS = `
   border-radius: 6px;
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
@@ -1515,7 +1681,7 @@ var ANNOTATION_CSS = `
   border-radius: 6px;
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
   color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
@@ -1615,12 +1781,12 @@ var ANNOTATION_CSS = `
   width: 318px;
   min-width: 240px;
   min-height: 180px;
-  max-width: min(560px, 72%);
   height: auto;
   resize: both;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 19%, transparent);
+  max-width: calc(100% - 16px);
 }
 
 .dsh-texedit-panel-overlay .dsh-texedit-panel-head {
@@ -1639,7 +1805,19 @@ var ANNOTATION_CSS = `
   border-radius: 5px;
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
   color: var(--dsw-alias-brand-primary);
-  font: 11px/1.5 Consolas, 'SFMono-Regular', monospace;
+  font: 12.5px/1.5 Consolas, 'SFMono-Regular', monospace;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texedit-source-head > .dsh-texedit-source-ref {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
@@ -1728,6 +1906,10 @@ var ANNOTATION_CSS = `
   --dsh-src-font-latin: Consolas, 'Cascadia Mono', 'SFMono-Regular';
   --dsh-src-font-cjk: 'Microsoft YaHei', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC';
   --dsh-texedit-control-font-size: 12.5px;
+  /* Keep checkbox and switch surfaces solid even when Wallpaper Engine makes
+     the shared page token transparent. The default source palette still uses
+     Wallpaper Engine's own theme-aware panel color. */
+  --dsh-texedit-control-bg: var(--we-panel-color, var(--dsh-src-bg));
   display: flex;
   flex-direction: column;
   position: relative;
@@ -1737,9 +1919,23 @@ var ANNOTATION_CSS = `
   min-height: 0;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsh-src-bg);
   color: var(--dsw-alias-label-primary);
   font-size: 12px;
+}
+
+/* The source pane background follows an explicit tex-edit palette. The
+   "default" palette intentionally stays on the DSH/Wallpaper Engine
+   background. Keep control surfaces opaque; do not remap the whole pane. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) {
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-label-tertiary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
 }
 
 .dsh-texedit-code-tabbar {
@@ -1836,10 +2032,45 @@ var ANNOTATION_CSS = `
   padding: 6px 12px 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-base);
+  /* Floating settings stay opaque. Wallpaper Engine's solid theme panel color
+     is used while its glass token mapping is active. */
+  background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
   font-size: var(--dsh-texedit-control-font-size);
+}
+
+/* The settings popover matches the selected source palette, but this remap
+   is scoped to the popover and does not restyle the rest of the source pane. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel {
+  --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  background: var(--dsh-src-bg);
+}
+
+/* Wallpaper Engine also rewrites the dialog's background tokens, which made
+   native selects dark while their text followed the light tex-edit palette.
+   Keep the explicit-theme controls on the same solid palette. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select {
+  background-color: var(--dsh-src-bg) !important;
+  color: var(--dsh-src-fg) !important;
+}
+
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option {
+  background-color: var(--dsh-src-gutter-bg);
+  color: var(--dsh-src-fg);
+}
+
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option:checked {
+  background-color: var(--dsh-src-accent);
+  color: var(--dsh-src-bg);
 }
 
 .dsh-texedit-settings-section + .dsh-texedit-settings-section {
@@ -1967,7 +2198,8 @@ var ANNOTATION_CSS = `
   border-radius: 999px;
   appearance: none;
   outline: none;
-  background: var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 38%,
+    var(--dsh-texedit-control-bg, #ffffff));
   cursor: pointer;
   transition: background 120ms ease;
 }
@@ -1980,14 +2212,14 @@ var ANNOTATION_CSS = `
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--dsw-alias-bg-base);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition: transform 120ms ease;
 }
 
 .dsh-texedit-switch:checked {
-  background: #7fb1e5;
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #3b82f6 24%, transparent);
+  background: var(--dsw-alias-brand-primary);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #000000 12%, transparent);
 }
 
 .dsh-texedit-switch:checked::after {
@@ -1995,7 +2227,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-switch:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
 }
 
@@ -2335,22 +2567,24 @@ var ANNOTATION_CSS = `
   border-radius: 3.5px;
   appearance: none;
   -webkit-appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, var(--dsw-alias-bg-base));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%,
+    var(--dsh-texedit-control-bg, #ffffff));
   cursor: pointer;
 }
 
 .dsh-texedit-search-case input:hover {
   border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-base));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%,
+    var(--dsh-texedit-control-bg, #ffffff));
 }
 
 .dsh-texedit-search-case input:checked {
-  border-color: #3b82f6;
-  background: #3b82f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.2 2.2 4.8-5' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-brand-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.2 2.2 4.8-5' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
 }
 
 .dsh-texedit-search-case input:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -3019,6 +3253,19 @@ var ANNOTATION_CSS = `
   background: var(--dsh-src-bg);
   color: var(--dsh-src-fg);
   font-size: var(--dsh-src-font-size);
+}
+
+/* Wallpaper Engine claims right-sidebar CodeMirror surfaces and paints them
+   with its own dark/light content background (!important). An explicit
+   tex-edit palette owns this pane, so win over that surface colour while the
+   default palette continues to receive the wallpaper-engine treatment. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-main,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-edit,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm .cm-editor,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm .cm-scroller {
+  background-color: var(--dsh-src-bg) !important;
+  color: var(--dsh-src-fg) !important;
 }
 
 .dsh-texedit-code-cm .cm-editor.cm-focused {
@@ -40808,6 +41055,8 @@ var React2 = __toESM(require("react"), 1);
 
 // src/sourceThemes.js
 var SOURCE_THEME_KEY = "dsh-tex-edit:source-theme";
+var SOURCE_THEME_EVENT = "dsh-tex-edit:source-theme-change";
+var LEGACY_SOURCE_THEME_KEY = "dsh-pdf-edit:source-theme";
 var SOURCE_THEMES = [
   { id: "default", labelKey: "themeDefault", vars: null },
   {
@@ -40908,6 +41157,15 @@ var SOURCE_THEMES = [
 ];
 function themeById(id) {
   return SOURCE_THEMES.find((theme2) => theme2.id === id) ?? SOURCE_THEMES[0];
+}
+function loadSourceTheme() {
+  try {
+    const saved = window.localStorage.getItem(SOURCE_THEME_KEY) ?? window.localStorage.getItem(LEGACY_SOURCE_THEME_KEY) ?? "default";
+    const id = saved === "overleaf" ? "warm-light" : saved;
+    return themeById(id);
+  } catch {
+    return SOURCE_THEMES[0];
+  }
 }
 function themeStyle(theme2) {
   if (!theme2?.vars) return {};
@@ -68343,14 +68601,6 @@ function loadVimEnabled() {
     return false;
   }
 }
-function loadSourceTheme() {
-  try {
-    const saved = readPreference(SOURCE_THEME_KEY) ?? "default";
-    return themeById(saved === "overleaf" ? "warm-light" : saved);
-  } catch {
-    return SOURCE_THEMES[0];
-  }
-}
 function loadSourceStyle() {
   try {
     return readPreference(SOURCE_STYLE_KEY) === "text" ? "text" : "code";
@@ -69278,6 +69528,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       window.localStorage.setItem(SOURCE_THEME_KEY, sourceTheme.id);
     } catch {
     }
+    window.dispatchEvent(new CustomEvent(SOURCE_THEME_EVENT, { detail: sourceTheme.id }));
   }, [sourceTheme]);
   useEffect2(() => {
     try {
@@ -69743,6 +69994,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       className: "dsh-texedit-code",
       style: editorStyle,
       "data-source-theme": sourceTheme.id,
+      "data-we-surface-preserve": sourceTheme.id === "default" ? void 0 : "",
       "data-source-style": sourceStyle,
       "data-wrap-lines": wrapLines ? "true" : "false",
       "data-latin-font": latinFontId,
@@ -70350,30 +70602,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           }
         }
       }
-    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline", title: status.text ? void 0 : t2("texAltClickHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.text || /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-alt-cap" }, t2("texAltCap")), " ", /* @__PURE__ */ React2.createElement("span", null, t2("texAltHint")))), /* @__PURE__ */ React2.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texedit-status-action",
-        title: t2("texCommentToggleHint"),
-        onMouseDown: (event) => event.preventDefault(),
-        onClick: () => {
-          cmApiRef.current?.toggleComment?.();
-        }
-      },
-      t2("texCommentToggle")
-    ), lastSnapshot !== null && fileConflict === null && /* @__PURE__ */ React2.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texedit-status-action",
-        disabled: fileBusy,
-        title: t2("texUndoExternalHint"),
-        onClick: () => void restoreLastSnapshot()
-      },
-      "\u21B6 ",
-      t2("texUndoExternal")
-    ), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
+    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline", title: status.text ? void 0 : t2("texAltClickHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.text || /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-alt-cap" }, t2("texAltCap")), " ", /* @__PURE__ */ React2.createElement("span", null, t2("texAltHint")))), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
     fileMenu !== null && fileMenuPosition !== null && /* @__PURE__ */ React2.createElement(
       "div",
       {
@@ -70674,7 +70903,7 @@ function formatChangeLocation(item) {
 }
 
 // src/ReviewBox.jsx
-var { useEffect: useEffect3, useMemo: useMemo3, useState: useState2 } = React3;
+var { useEffect: useEffect3, useMemo: useMemo3, useRef: useRef3, useState: useState2 } = React3;
 function DiffLines({ file, diff, expanded, onToggleGap, t: t2 }) {
   return /* @__PURE__ */ React3.createElement(React3.Fragment, null, diff.rows.map((row, index) => {
     if (row.k !== "gap") {
@@ -70693,19 +70922,25 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
   const [error, setError] = useState2("");
   const [open, setOpen] = useState2(false);
   const [expanded, setExpanded] = useState2(() => /* @__PURE__ */ new Set());
-  const [adjusting, setAdjusting] = useState2(false);
-  const [note, setNote] = useState2("");
+  const [editing, setEditing] = useState2(false);
+  const [drafts, setDrafts] = useState2({});
+  const [saving, setSaving] = useState2(false);
+  const [saveError, setSaveError] = useState2("");
+  const dialogRef = useRef3(null);
   useEffect3(() => {
     setReview(null);
     setLoading(false);
     setError("");
     setOpen(false);
     setExpanded(/* @__PURE__ */ new Set());
-    setAdjusting(false);
-    setNote("");
-  }, [annotation.reviewId, projectDir]);
+    setEditing(false);
+    setDrafts({});
+    setSaving(false);
+    setSaveError("");
+  }, [annotation.reviewId, annotation.status, annotation.reviewDecision, projectDir]);
   useEffect3(() => {
     if (!open || !annotation.reviewId || review !== null) return void 0;
+    if (annotation.status !== "review") return void 0;
     let alive = true;
     setLoading(true);
     setError("");
@@ -70719,12 +70954,22 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
     return () => {
       alive = false;
     };
-  }, [open, annotation.reviewId, projectDir, review]);
+  }, [open, annotation.reviewId, annotation.status, projectDir, review]);
+  useEffect3(() => {
+    const dialog = dialogRef.current;
+    if (dialog === null) return;
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [open, annotation.reviewId]);
   const summaries = useMemo3(
     () => (Array.isArray(annotation.changes) ? annotation.changes : []).filter((item) => item !== null && typeof item === "object" && typeof item.summary === "string" && item.summary.trim().length > 0),
     [annotation.changes]
   );
   const files = useMemo3(() => filterReviewFiles(review?.files, annotation, projectDir).map((file) => ({ file, diff: computeUnifiedDiff(file.before, file.after, { context: 2 }) })).filter((entry) => entry.diff.hasChanges), [review, annotation, projectDir]);
+  const editableFiles = useMemo3(() => files.map((entry) => entry.file).filter((file) => file.after !== null), [files]);
   if (!annotation.reviewId) return null;
   const toggleGap = (gapKey) => {
     setExpanded((previous) => {
@@ -70735,55 +70980,57 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
     });
   };
   const submit = (decision) => {
-    if (decision === "adjust" && note.trim().length === 0) return;
-    void onDecision(annotation.id, decision, decision === "adjust" ? note.trim() : void 0);
+    void onDecision(annotation.id, decision);
   };
-  return /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-title" }, t2("reviewPending")), /* @__PURE__ */ React3.createElement(
+  const startEditing = () => {
+    setDrafts(Object.fromEntries(editableFiles.map((file) => [file.path, file.after ?? ""])));
+    setSaveError("");
+    setEditing(true);
+  };
+  const cancelEditing = () => {
+    if (saving) return;
+    setEditing(false);
+    setDrafts({});
+    setSaveError("");
+  };
+  const saveEdits = async () => {
+    if (saving) return;
+    const edits = editableFiles.filter((file) => (drafts[file.path] ?? file.after ?? "") !== (file.after ?? "")).map((file) => ({ path: file.path, content: drafts[file.path] ?? "" }));
+    if (edits.length === 0) {
+      setEditing(false);
+      setDrafts({});
+      setSaveError("");
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    try {
+      const result = await bridgePost("/review-save", {
+        projectDir,
+        id: annotation.reviewId,
+        files: edits
+      });
+      setReview(result.review);
+      setEditing(false);
+      setDrafts({});
+      setExpanded(/* @__PURE__ */ new Set());
+    } catch (reason) {
+      const message = String(reason?.message ?? reason);
+      setSaveError(message.includes("Unknown bridge action") ? t2("reviewHostReloadRequired") : message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return /* @__PURE__ */ React3.createElement(React3.Fragment, null, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-title" }, t2("reviewPending")), /* @__PURE__ */ React3.createElement(
     "button",
     {
       type: "button",
       className: "dsh-texedit-status-action dsh-texedit-review-toggle",
-      "aria-expanded": open,
-      onClick: () => setOpen((value) => !value)
+      "aria-haspopup": "dialog",
+      onClick: () => setOpen(true)
     },
-    open ? t2("reviewHideDiff") : t2("reviewShowDiff")
-  )), open && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-details" }, summaries.length > 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-section-title" }, t2("reviewDetailsLabel")), summaries.map((item, index) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-item", key: `summary-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-summary-loc" }, formatChangeLocation(item)), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-text" }, item.summary)))), error !== "" && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, error), error === "" && loading && review === null && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, t2("reviewLoadingDiff")), files.map(({ file, diff }) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-file", key: file.path }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-fname", title: file.path }, file.path), file.before === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge added" }, t2("reviewFileAdded")), file.after === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge deleted" }, t2("reviewFileDeleted")), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-stat" }, diff.added > 0 && /* @__PURE__ */ React3.createElement("span", { className: "add" }, "+", diff.added), diff.removed > 0 && /* @__PURE__ */ React3.createElement("span", { className: "del" }, "\u2212", diff.removed))), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff", role: "region", tabIndex: 0, "aria-label": file.path }, /* @__PURE__ */ React3.createElement(DiffLines, { file, diff, expanded, onToggleGap: toggleGap, t: t2 })))), review !== null && files.length === 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, summaries.length > 0 ? t2("reviewSummaryOnly") : t2("reviewNoDiff"))), adjusting ? /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-adjust" }, /* @__PURE__ */ React3.createElement(
-    "textarea",
-    {
-      rows: 2,
-      value: note,
-      placeholder: t2("reviewAdjustPlaceholder"),
-      "aria-label": t2("reviewAdjustPlaceholder"),
-      onChange: (event) => setNote(event.target.value)
-    }
-  ), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-actions" }, /* @__PURE__ */ React3.createElement(
-    "button",
-    {
-      type: "button",
-      className: "dsh-texedit-btn dsh-texedit-btn-small",
-      disabled: busy,
-      onClick: () => setAdjusting(false)
-    },
-    t2("reviewCancel")
-  ), /* @__PURE__ */ React3.createElement(
-    "button",
-    {
-      type: "button",
-      className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary",
-      disabled: busy || note.trim().length === 0,
-      onClick: () => submit("adjust")
-    },
-    t2("reviewSubmitAdjust")
-  ))) : /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-actions" }, /* @__PURE__ */ React3.createElement(
-    "button",
-    {
-      type: "button",
-      className: "dsh-texedit-btn dsh-texedit-btn-small",
-      disabled: busy,
-      onClick: () => setAdjusting(true)
-    },
-    t2("reviewAdjust")
-  ), /* @__PURE__ */ React3.createElement(
+    t2("reviewShowDiff")
+  )), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-actions" }, /* @__PURE__ */ React3.createElement(
     "button",
     {
       type: "button",
@@ -70801,11 +71048,81 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       onClick: () => submit("accept")
     },
     t2("reviewAccept")
-  )));
+  ))), /* @__PURE__ */ React3.createElement(
+    "dialog",
+    {
+      ref: dialogRef,
+      className: "dsh-texedit-diff-dialog",
+      "aria-label": t2("reviewDiffTitle"),
+      onClose: () => {
+        setOpen(false);
+        setEditing(false);
+        setDrafts({});
+      },
+      onCancel: (event) => {
+        if (!editing) return;
+        event.preventDefault();
+        if (!saving) cancelEditing();
+      },
+      onClick: (event) => {
+        if (event.target === event.currentTarget && !editing && !saving) setOpen(false);
+      }
+    },
+    /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-card" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-dialog-title" }, t2("reviewDiffTitle")), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-actions" }, editing ? /* @__PURE__ */ React3.createElement(React3.Fragment, null, /* @__PURE__ */ React3.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsh-texedit-btn dsh-texedit-btn-small",
+        disabled: saving,
+        onClick: cancelEditing
+      },
+      t2("reviewCancel")
+    ), /* @__PURE__ */ React3.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary",
+        disabled: saving,
+        onClick: () => {
+          void saveEdits();
+        }
+      },
+      saving ? t2("reviewSavingEdit") : t2("reviewConfirmEdit")
+    )) : /* @__PURE__ */ React3.createElement(React3.Fragment, null, editableFiles.length > 0 && /* @__PURE__ */ React3.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary",
+        onClick: startEditing
+      },
+      t2("reviewContinueEditing")
+    ), /* @__PURE__ */ React3.createElement(
+      "button",
+      {
+        type: "button",
+        className: "dsh-texedit-btn dsh-texedit-btn-small",
+        onClick: () => setOpen(false)
+      },
+      t2("reviewClose")
+    )))), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-body" }, editing ? /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-edit" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-edit-hint" }, t2("reviewEditHint")), saveError !== "" && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, saveError), editableFiles.map((file) => /* @__PURE__ */ React3.createElement("label", { className: "dsh-texedit-review-edit-file", key: file.path }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-edit-name", title: file.path }, file.path), /* @__PURE__ */ React3.createElement(
+      "textarea",
+      {
+        className: "dsh-texedit-review-edit-input",
+        wrap: "off",
+        spellCheck: false,
+        "aria-label": file.path,
+        value: drafts[file.path] ?? file.after ?? "",
+        onChange: (event) => setDrafts((previous) => ({
+          ...previous,
+          [file.path]: event.target.value
+        }))
+      }
+    )))) : /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-details" }, summaries.length > 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-section-title" }, t2("reviewDetailsLabel")), summaries.map((item, index) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-item", key: `summary-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-summary-loc" }, formatChangeLocation(item)), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-text" }, item.summary)))), error !== "" && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, error), error === "" && loading && review === null && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, t2("reviewLoadingDiff")), files.map(({ file, diff }) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-file", key: file.path }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-fname", title: file.path }, file.path), file.before === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge added" }, t2("reviewFileAdded")), file.after === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge deleted" }, t2("reviewFileDeleted")), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-stat" }, diff.added > 0 && /* @__PURE__ */ React3.createElement("span", { className: "add" }, "+", diff.added), diff.removed > 0 && /* @__PURE__ */ React3.createElement("span", { className: "del" }, "\u2212", diff.removed))), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff", role: "region", tabIndex: 0, "aria-label": file.path }, /* @__PURE__ */ React3.createElement(DiffLines, { file, diff, expanded, onToggleGap: toggleGap, t: t2 })))), review !== null && files.length === 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, summaries.length > 0 ? t2("reviewSummaryOnly") : t2("reviewNoDiff")))))
+  ));
 }
 
 // src/FastPdf.jsx
-var { useCallback: useCallback2, useEffect: useEffect4, useLayoutEffect, useMemo: useMemo4, useRef: useRef3, useState: useState3 } = React4;
+var { useCallback: useCallback2, useEffect: useEffect4, useLayoutEffect, useMemo: useMemo4, useRef: useRef4, useState: useState3 } = React4;
 var PAGE_GAP = 12;
 var PAGE_INSET = 12;
 var HORIZONTAL_INSET = 24;
@@ -71014,7 +71331,7 @@ function FastPdfBody(props) {
   const composerDraft = inputState?.draft ?? "";
   const composerPhase = inputState?.phase ?? "plain";
   const fileMeta = typeof props.useResource === "function" ? props.useResource(props.resourceAddress) : void 0;
-  const resolvedPathRef = useRef3({ address: props.resourceAddress, path: "" });
+  const resolvedPathRef = useRef4({ address: props.resourceAddress, path: "" });
   if (resolvedPathRef.current.address !== props.resourceAddress) {
     resolvedPathRef.current = { address: props.resourceAddress, path: "" };
   }
@@ -71022,14 +71339,29 @@ function FastPdfBody(props) {
   if (resolvedPath !== "") resolvedPathRef.current.path = resolvedPath;
   const documentLabel = resolvedPathRef.current.path || resolvedPath || String(props.resourceAddress ?? "PDF");
   const [attempt, setAttempt] = useState3(0);
+  const [sourceTheme, setSourceTheme] = useState3(loadSourceTheme);
+  useEffect4(() => {
+    const onChange = (event) => setSourceTheme(themeById(event?.detail));
+    const onStorage = (event) => {
+      if (event.key === null || String(event.key).endsWith(":source-theme")) {
+        setSourceTheme(loadSourceTheme());
+      }
+    };
+    window.addEventListener(SOURCE_THEME_EVENT, onChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(SOURCE_THEME_EVENT, onChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
   const [compiledData, setCompiledData] = useState3(null);
   const [remoteBytes, setRemoteBytes] = useState3(null);
   const [remoteFailure, setRemoteFailure] = useState3(void 0);
   const [session, setSession] = useState3({ status: "loading" });
-  const openedRef = useRef3(null);
-  const compiledRef = useRef3(null);
-  const compileSeqRef = useRef3(0);
-  const readPdfBytesRef = useRef3(props.readPdfBytes);
+  const openedRef = useRef4(null);
+  const compiledRef = useRef4(null);
+  const compileSeqRef = useRef4(0);
+  const readPdfBytesRef = useRef4(props.readPdfBytes);
   readPdfBytesRef.current = props.readPdfBytes;
   const request2 = content2.kind === "renderer" ? content2 : void 0;
   const revision = request2?.revision;
@@ -71179,6 +71511,7 @@ function FastPdfBody(props) {
       refreshError: session.refreshError,
       onRetry: retryPdf,
       scrollportRef: props.scrollportRef,
+      sourceTheme,
       t: t2
     }
   );
@@ -71195,6 +71528,7 @@ function FastPdfDocumentView({
   refreshError,
   onRetry,
   scrollportRef,
+  sourceTheme,
   t: t2
 }) {
   const [failure, setFailure] = useState3(void 0);
@@ -71255,6 +71589,7 @@ function FastPdfDocumentView({
       refreshError: failure ?? refreshError,
       onRetry,
       scrollportRef,
+      sourceTheme,
       t: t2
     }
   );
@@ -71273,10 +71608,11 @@ function FastPdfLayout({
   refreshError,
   onRetry,
   scrollportRef,
+  sourceTheme,
   t: t2
 }) {
   const total = sizes.length;
-  const initialUiRef = useRef3(null);
+  const initialUiRef = useRef4(null);
   if (initialUiRef.current === null) {
     const cached = pdfViewUiCache.get(storageKey) ?? {};
     initialUiRef.current = {
@@ -71299,18 +71635,18 @@ function FastPdfLayout({
   const [zoomPreference, setZoomPreference] = useState3(initialUi.zoomPreference);
   const [scrollerNode, setScrollerNode] = useState3(null);
   const [selectionAction, setSelectionAction] = useState3(null);
-  const scrollerRef = useRef3(null);
-  const pdfHostRef = useRef3(null);
-  const pdfSnapshotRef = useRef3(null);
-  const pdfSnapshotTimerRef = useRef3(null);
-  const pdfViewerRef = useRef3(null);
-  const outlineRef = useRef3(null);
-  const currentPageRef = useRef3(1);
-  const anchorRef = useRef3(null);
-  const jumpRef = useRef3(null);
-  const pendingScrollRef = useRef3(null);
-  const viewportWidthRef = useRef3(0);
-  const zoomTargetRef = useRef3(null);
+  const scrollerRef = useRef4(null);
+  const pdfHostRef = useRef4(null);
+  const pdfSnapshotRef = useRef4(null);
+  const pdfSnapshotTimerRef = useRef4(null);
+  const pdfViewerRef = useRef4(null);
+  const outlineRef = useRef4(null);
+  const currentPageRef = useRef4(1);
+  const anchorRef = useRef4(null);
+  const jumpRef = useRef4(null);
+  const pendingScrollRef = useRef4(null);
+  const viewportWidthRef = useRef4(0);
+  const zoomTargetRef = useRef4(null);
   const [annotations, setAnnotations] = useState3(() => loadAnnotations(storageKey, total));
   const [highlightsVisible, setHighlightsVisible] = useState3(initialUi.highlightsVisible);
   const [annotationsOpen, setAnnotationsOpen] = useState3(initialUi.annotationsOpen);
@@ -71324,14 +71660,14 @@ function FastPdfLayout({
   const [reviewBusyId, setReviewBusyId] = useState3(null);
   const [excludedAiIds, setExcludedAiIds] = useState3(() => /* @__PURE__ */ new Set());
   const [showResolvedAnnotations, setShowResolvedAnnotations] = useState3(initialUi.showResolvedAnnotations);
-  const annotationsRef = useRef3(annotations);
-  const pdfDocumentRef = useRef3(pdfDocument);
+  const annotationsRef = useRef4(annotations);
+  const pdfDocumentRef = useRef4(pdfDocument);
   pdfDocumentRef.current = pdfDocument;
-  const viewerDocumentRef = useRef3(null);
-  const annotationSyncRef = useRef3({ projectDir: null, ready: false, lastSerialized: null, saving: false });
-  const toastTimerRef = useRef3(null);
-  const mainRef = useRef3(null);
-  const moreRef = useRef3(null);
+  const viewerDocumentRef = useRef4(null);
+  const annotationSyncRef = useRef4({ projectDir: null, ready: false, lastSerialized: null, saving: false });
+  const toastTimerRef = useRef4(null);
+  const mainRef = useRef4(null);
+  const moreRef = useRef4(null);
   const [texProject, setTexProject] = useState3(null);
   const [texProjectError, setTexProjectError] = useState3("");
   const [texProjectNonce, setTexProjectNonce] = useState3(0);
@@ -71340,8 +71676,8 @@ function FastPdfLayout({
   const [texShare, setTexShare] = useState3(initialUi.texShare);
   const [texSyncTarget, setTexSyncTarget] = useState3(null);
   const [texPulse, setTexPulse] = useState3(null);
-  const lastReadingAnchorRef = useRef3(null);
-  const reloadReadingAnchorRef = useRef3(null);
+  const lastReadingAnchorRef = useRef4(null);
+  const reloadReadingAnchorRef = useRef4(null);
   useEffect4(() => {
     rememberPdfViewUi(storageKey, {
       outlineOpen,
@@ -71370,10 +71706,10 @@ function FastPdfLayout({
     return () => observer?.disconnect();
   }, [outlineOpen, texProject, texOpen]);
   annotationsRef.current = annotations;
-  const splitDragRef = useRef3(null);
-  const pulseTimerRef = useRef3(null);
+  const splitDragRef = useRef4(null);
+  const pulseTimerRef = useRef4(null);
   const layout = useMemo4(() => makeLayout(sizes, viewportWidth, zoomPreference), [sizes, viewportWidth, zoomPreference]);
-  const layoutRef = useRef3(layout);
+  const layoutRef = useRef4(layout);
   layoutRef.current = layout;
   viewportWidthRef.current = viewportWidth;
   const showToast = useCallback2((message) => {
@@ -72464,6 +72800,7 @@ ${prompt2}` : prompt2);
         labels,
         toast,
         storageFailed,
+        sourceTheme,
         t: t2
       }
     ), workbenchActive && texPane, texSplitter, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-scroller-shell", style: { order: texOnRight ? 1 : 3 } }, /* @__PURE__ */ React4.createElement("div", { ref: bindScroller, className: "dsh-texview-scroller", "data-document-zoom-scrollport": true, tabIndex: -1 }, /* @__PURE__ */ React4.createElement(
@@ -72518,6 +72855,7 @@ ${prompt2}` : prompt2);
         labels,
         toast,
         storageFailed,
+        sourceTheme,
         t: t2
       }
     ))
@@ -72558,11 +72896,12 @@ function AnnotationPanel({
   labels,
   toast,
   storageFailed,
+  sourceTheme,
   t: t2
 }) {
-  const cardRefs = useRef3(/* @__PURE__ */ new Map());
-  const panelRef = useRef3(null);
-  const panelDragRef = useRef3(null);
+  const cardRefs = useRef4(/* @__PURE__ */ new Map());
+  const panelRef = useRef4(null);
+  const panelDragRef = useRef4(null);
   const [panelPosition, setPanelPosition] = useState3(loadPanelPosition);
   const [panelSize, setPanelSize] = useState3(loadPanelSize);
   const [panelBounds, setPanelBounds] = useState3({ x: 0, y: 0 });
@@ -72690,12 +73029,14 @@ function AnnotationPanel({
     } catch {
     }
   };
+  const sourceThemeId = sourceTheme?.id ?? "default";
   return /* @__PURE__ */ React4.createElement(
     "aside",
     {
       ref: panelRef,
       className: `dsh-texedit-panel${overlay ? " dsh-texedit-panel-overlay" : ""}`,
-      style: panelStyle,
+      style: { ...panelStyle, ...themeStyle(sourceTheme) },
+      "data-source-theme": sourceThemeId,
       "aria-label": t2("annotations")
     },
     /* @__PURE__ */ React4.createElement(
@@ -72762,11 +73103,7 @@ function AnnotationPanel({
       selectedAnnotations.length > 0 && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-fill-count", "aria-hidden": "true" }, selectedAnnotations.length)
     ), canUndoDelete && /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: onUndoDelete }, t2("undoDelete"))),
     storageFailed && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")),
-    pending !== null && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card", "data-draft": "true", "data-kind": pending.kind }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-head" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-badge", "aria-hidden": "true" }, "\uFF0B"), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(pending.page, labels, t2))), pending.sourceState === "locating" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "locating" }, t2("texLocating")), pending.source !== null && pending.source !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, t2("texSourceRef", {
-      file: pending.source.file,
-      line: pending.source.line,
-      range: pending.source.endLine > pending.source.line ? `\u2013${pending.source.endLine}` : ""
-    })), pending.sourceState === "unmapped" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "unmapped" }, t2("texLocatingFailed")), pending.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, pending.quote), /* @__PURE__ */ React4.createElement(
+    pending !== null && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card", "data-draft": "true", "data-kind": pending.kind }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-head" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-badge", "aria-hidden": "true" }, "\uFF0B"), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(pending.page, labels, t2))), (pending.quote.length > 0 || pending.source !== null && pending.source !== void 0 || pending.sourceState === "locating" || pending.sourceState === "unmapped") && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-content" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-head" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel")), pending.sourceState === "locating" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "locating" }, t2("texLocating")), pending.source !== null && pending.source !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, pending.source.file, ":", pending.source.line, pending.source.endLine > pending.source.line ? `\u2013${pending.source.endLine}` : ""), pending.sourceState === "unmapped" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "unmapped" }, t2("texLocatingFailed"))), pending.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, pending.quote)), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-annotation-comment" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel")), /* @__PURE__ */ React4.createElement(
       "textarea",
       {
         autoFocus: true,
@@ -72778,7 +73115,7 @@ function AnnotationPanel({
         onChange: (event) => onDraftComment(event.target.value),
         onKeyDown: draftKeyDown
       }
-    ), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-actions" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-hint" }, t2("saveHint")), /* @__PURE__ */ React4.createElement("div", null, /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn dsh-texedit-btn-small", onClick: onCancelPending }, t2("cancel")), /* @__PURE__ */ React4.createElement(
+    )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-actions" }, /* @__PURE__ */ React4.createElement("div", null, /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn dsh-texedit-btn-small", onClick: onCancelPending }, t2("cancel")), /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
@@ -72827,18 +73164,7 @@ function AnnotationPanel({
         },
         /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-badge" }, index + 1),
         /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(annotation.page, labels, t2))
-      ), !annotation.reviewId && /* @__PURE__ */ React4.createElement(
-        "button",
-        {
-          type: "button",
-          className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger",
-          "aria-label": t2("deleteAnnotationNumbered", { number: index + 1 }),
-          title: t2("deleteAnnotation"),
-          onClick: () => onDelete(annotation.id)
-        },
-        t2("delete")
-      )),
-      /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-status-row" }, annotation.status === "working" || annotation.status === "review" ? /* @__PURE__ */ React4.createElement(
+      ), annotation.status === "working" || annotation.status === "review" ? /* @__PURE__ */ React4.createElement(
         "span",
         {
           className: "dsh-texedit-ai-status",
@@ -72877,7 +73203,18 @@ function AnnotationPanel({
           },
           t2("annotationStatusResolved")
         )
+      ), !annotation.reviewId && /* @__PURE__ */ React4.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger",
+          "aria-label": t2("deleteAnnotationNumbered", { number: index + 1 }),
+          title: t2("deleteAnnotation"),
+          onClick: () => onDelete(annotation.id)
+        },
+        t2("delete")
       )),
+      (annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === "stale") && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-content" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-head" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel")), annotation.source && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, annotation.source.file, ":", annotation.source.line, annotation.source.endLine > annotation.source.line ? `\u2013${annotation.source.endLine}` : "")), annotation.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, annotation.quote), annotation.source?.anchorState === "stale" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-anchor-warning" }, t2("texAnchorStale"))),
       (!annotation.reviewId || annotation.comment.length > 0) && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-annotation-comment" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel")), annotation.reviewId ? /* @__PURE__ */ React4.createElement("div", null, annotation.comment) : /* @__PURE__ */ React4.createElement(
         "textarea",
         {
@@ -72889,17 +73226,9 @@ function AnnotationPanel({
           onChange: (event) => onUpdate(annotation.id, event.target.value)
         }
       )),
-      annotation.source && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, t2("texSourceRef", {
-        file: annotation.source.file,
-        line: annotation.source.line,
-        range: annotation.source.endLine > annotation.source.line ? `\u2013${annotation.source.endLine}` : ""
-      })),
-      annotation.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, annotation.quote),
-      annotation.source?.anchorState === "stale" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-anchor-warning" }, t2("texAnchorStale")),
       annotation.agentReply && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-reply" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("agentReplyLabel")), /* @__PURE__ */ React4.createElement("div", null, annotation.agentReply)),
       annotation.reviewNote && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-reply dsh-texedit-review-note" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("reviewNoteLabel")), /* @__PURE__ */ React4.createElement("div", null, annotation.reviewNote)),
-      Array.isArray(annotation.changes) && annotation.changes.length > 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-changes" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("agentChangesLabel")), annotation.changes.map((change, changeIndex) => /* @__PURE__ */ React4.createElement("div", { key: changeIndex }, /* @__PURE__ */ React4.createElement("code", null, change.file, change.line ? `:${change.line}${change.endLine && change.endLine !== change.line ? `\u2013${change.endLine}` : ""}` : ""), /* @__PURE__ */ React4.createElement("span", null, " \xB7 ", change.summary)))),
-      /* @__PURE__ */ React4.createElement(
+      annotation.reviewId && annotation.status === "review" && /* @__PURE__ */ React4.createElement(
         ReviewBox,
         {
           annotation,
@@ -72909,8 +73238,7 @@ function AnnotationPanel({
           onDecision: onReviewDecision
         }
       )
-    )),
-    visibleAnnotationEntries.length > 0 && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-hint" }, t2("autosaveHint"))
+    ))
   );
 }
 function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
@@ -73106,11 +73434,19 @@ var zh = {
   annotationStatusWorking: "AI \u5904\u7406\u4E2D",
   annotationStatusReview: "AI \u5DF2\u4FEE\u6539\uFF0C\u5F85\u786E\u8BA4",
   annotationStatusResolved: "\u5DF2\u89E3\u51B3",
+  sourceContentLabel: "\u6B63\u6587\u5185\u5BB9",
   agentReplyLabel: "AI \u56DE\u590D",
   agentChangesLabel: "AI \u4FEE\u6539",
   reviewPending: "\u5F85\u5BA1\u9605 AI \u4FEE\u6539",
   reviewShowDiff: "\u67E5\u770B\u5DEE\u5F02",
   reviewHideDiff: "\u6536\u8D77\u5DEE\u5F02",
+  reviewDiffTitle: "\u6539\u52A8\u8BE6\u60C5",
+  reviewClose: "\u5173\u95ED",
+  reviewContinueEditing: "\u7EE7\u7EED\u8C03\u6574",
+  reviewConfirmEdit: "\u786E\u8BA4\u4FEE\u6539",
+  reviewSavingEdit: "\u6B63\u5728\u4FDD\u5B58\u2026",
+  reviewEditHint: "\u76F4\u63A5\u4FEE\u6539 AI \u7684\u6700\u7EC8\u5185\u5BB9\uFF1B\u786E\u8BA4\u540E\u53EA\u66F4\u65B0\u5BA1\u9605\u5DEE\u5F02\uFF0C\u70B9\u201C\u63A5\u53D7\u201D\u624D\u4F1A\u5E94\u7528\u5230\u6E90\u7801\u3002",
+  reviewHostReloadRequired: "\u5F53\u524D\u8FD0\u884C\u7684\u63D2\u4EF6 Host \u8FD8\u6CA1\u6709\u4FDD\u5B58\u63A5\u53E3\uFF0C\u8BF7\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6 Host \u6216\u91CD\u542F DSH \u540E\u91CD\u8BD5\u3002",
   reviewAccept: "\u63A5\u53D7",
   reviewReject: "\u62D2\u7EDD",
   reviewAdjust: "\u7EE7\u7EED\u8C03\u6574\u2026",
@@ -73264,9 +73600,9 @@ var zh = {
   themeSolarizedDark: "Solarized \u6DF1\u8272",
   themeMonokai: "Monokai",
   themeTomorrowNight: "Tomorrow Night",
-  texThemeLabel: "\u80CC\u666F",
-  texThemeAria: "\u6E90\u7801\u80CC\u666F\u914D\u8272",
-  texThemeHint: "\u66F4\u6362\u6E90\u7801\u533A\u57DF\u7684\u80CC\u666F\u914D\u8272\uFF08\u6696\u767D\u3001Solarized\u3001Monokai\u3001Tomorrow Night \u7B49\uFF09\u3002\u9009\u62E9\u81EA\u52A8\u4FDD\u5B58\u5728\u672C\u673A\u3002",
+  texThemeLabel: "\u4E3B\u9898",
+  texThemeAria: "\u6E90\u7801\u4E3B\u9898\u914D\u8272",
+  texThemeHint: "\u66F4\u6362\u6E90\u7801\u533A\u57DF\u7684\u4E3B\u9898\u914D\u8272\uFF08\u6696\u767D\u3001Solarized\u3001Monokai\u3001Tomorrow Night \u7B49\uFF09\u3002\u9009\u62E9\u81EA\u52A8\u4FDD\u5B58\u5728\u672C\u673A\u3002",
   texVimLabel: "Vim \u5FEB\u6377\u952E",
   texVimAria: "Vim \u5FEB\u6377\u952E\u6A21\u5F0F",
   texVimOnHint: "Vim \u6A21\u5F0F\u5DF2\u5F00\u542F\uFF08\u9ED8\u8BA4 Normal\uFF09\uFF1Ai \u8FDB\u5165\u63D2\u5165\uFF0CEsc \u8FD4\u56DE Normal\uFF1B\u652F\u6301 hjkl \u79FB\u52A8\u3001dd/yy/p \u7B49\u64CD\u4F5C\uFF0Cu/Ctrl+r \u64A4\u9500\u91CD\u505A\u3001:w \u4FDD\u5B58\u3002\u70B9\u51FB\u5173\u95ED\u3002",
@@ -73397,11 +73733,19 @@ var en = {
   annotationStatusWorking: "AI working",
   annotationStatusReview: "AI edited \u2014 needs confirmation",
   annotationStatusResolved: "Resolved",
+  sourceContentLabel: "Source content",
   agentReplyLabel: "AI reply",
   agentChangesLabel: "AI changes",
   reviewPending: "AI changes awaiting review",
   reviewShowDiff: "View changes",
   reviewHideDiff: "Hide changes",
+  reviewDiffTitle: "Change details",
+  reviewClose: "Close",
+  reviewContinueEditing: "Continue editing",
+  reviewConfirmEdit: "Apply changes",
+  reviewSavingEdit: "Saving\u2026",
+  reviewEditHint: "Edit the AI's final content directly; confirming updates the staged diff only. The source is applied when you accept.",
+  reviewHostReloadRequired: "The running plugin Host does not have the save endpoint yet. Reload the plugin Host or restart DSH and try again.",
   reviewAccept: "Accept",
   reviewReject: "Reject",
   reviewAdjust: "Continue adjusting\u2026",

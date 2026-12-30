@@ -1,5 +1,7 @@
 /** Source-pane palettes with light, warm, high-contrast and dark options. */
 export const SOURCE_THEME_KEY = 'dsh-tex-edit:source-theme'
+export const SOURCE_THEME_EVENT = 'dsh-tex-edit:source-theme-change'
+const LEGACY_SOURCE_THEME_KEY = 'dsh-pdf-edit:source-theme'
 
 export const SOURCE_THEMES = [
   { id: 'default', labelKey: 'themeDefault', vars: null },
@@ -52,6 +54,19 @@ export const SOURCE_THEMES = [
 
 export function themeById(id) {
   return SOURCE_THEMES.find(theme => theme.id === id) ?? SOURCE_THEMES[0]
+}
+
+/** Read the persisted source palette, tolerating the pre-rename preference key. */
+export function loadSourceTheme() {
+  try {
+    const saved = window.localStorage.getItem(SOURCE_THEME_KEY)
+      ?? window.localStorage.getItem(LEGACY_SOURCE_THEME_KEY)
+      ?? 'default'
+    const id = saved === 'overleaf' ? 'warm-light' : saved
+    return themeById(id)
+  } catch {
+    return SOURCE_THEMES[0]
+  }
 }
 
 /** CSS custom properties consumed by the source editor. */

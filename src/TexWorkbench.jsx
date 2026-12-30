@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { bridgePost } from './texBridge.js'
-import { SOURCE_THEMES, SOURCE_THEME_KEY, themeById, themeStyle } from './sourceThemes.js'
+import { SOURCE_THEMES, SOURCE_THEME_KEY, SOURCE_THEME_EVENT, loadSourceTheme, themeById, themeStyle } from './sourceThemes.js'
 import { SOURCE_CJK_FONT_KEY, SOURCE_CJK_FONTS, SOURCE_LATIN_FONT_KEY, SOURCE_LATIN_FONTS, sourceFontById } from './sourceFonts.js'
 import { SourceCodeEditor } from './SourceEditor.jsx'
 
@@ -40,13 +40,6 @@ function loadSourceFontSize() {
 
 function loadVimEnabled() {
   try { return readPreference(VIM_ENABLED_KEY) === '1' } catch { return false }
-}
-
-function loadSourceTheme() {
-  try {
-    const saved = readPreference(SOURCE_THEME_KEY) ?? 'default'
-    return themeById(saved === 'overleaf' ? 'warm-light' : saved)
-  } catch { return SOURCE_THEMES[0] }
 }
 
 function loadSourceStyle() {
@@ -975,6 +968,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
 
   useEffect(() => {
     try { window.localStorage.setItem(SOURCE_THEME_KEY, sourceTheme.id) } catch {}
+    window.dispatchEvent(new CustomEvent(SOURCE_THEME_EVENT, { detail: sourceTheme.id }))
   }, [sourceTheme])
 
   useEffect(() => {
@@ -1446,6 +1440,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
 
   return (
     <section className="dsh-texedit-code" style={editorStyle} data-source-theme={sourceTheme.id}
+      data-we-surface-preserve={sourceTheme.id === 'default' ? undefined : ''}
       data-source-style={sourceStyle} data-wrap-lines={wrapLines ? 'true' : 'false'}
       data-latin-font={latinFontId} data-cjk-font={cjkFontId} aria-label={t('texSourcePanel')}>
       {settingsOpen && (
@@ -1874,18 +1869,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               </>
             )}
           </span>
-          <button type="button" className="dsh-texedit-status-action"
-            title={t('texCommentToggleHint')}
-            onMouseDown={event => event.preventDefault()}
-            onClick={() => { cmApiRef.current?.toggleComment?.() }}>
-            {t('texCommentToggle')}
-          </button>
-          {lastSnapshot !== null && fileConflict === null && (
-            <button type="button" className="dsh-texedit-status-action" disabled={fileBusy}
-              title={t('texUndoExternalHint')} onClick={() => void restoreLastSnapshot()}>
-              ↶ {t('texUndoExternal')}
-            </button>
-          )}
           <span className="dsh-texedit-code-cursor">{t('texCursor', { line: cursor.line, column: cursor.column })}</span>
         </div>
         {status.detail && <pre className="dsh-texedit-code-log">{status.detail}</pre>}
