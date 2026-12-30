@@ -36,6 +36,7 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texview-pdf-host .textLayer {
+  --dsh-pdf-selection-blue: #0066cc;
   color-scheme: only light;
   position: absolute;
   inset: 0;
@@ -89,13 +90,14 @@ export const ANNOTATION_CSS = `
   display: contents;
 }
 
-.dsh-texview-pdf-host .textLayer ::selection {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
-  color: transparent;
+.dsh-texview-pdf-host .textLayer::selection,
+.dsh-texview-pdf-host .textLayer *::selection {
+  background-color: color-mix(in srgb, var(--dsh-pdf-selection-blue) 42%, transparent) !important;
+  color: transparent !important;
 }
 
 .dsh-texview-pdf-host .textLayer br::selection {
-  background: transparent;
+  background-color: transparent !important;
 }
 
 .dsh-texview-pdf-host .textLayer .endOfContent {
@@ -430,19 +432,41 @@ export const ANNOTATION_CSS = `
   color: color-mix(in srgb, #15803d 82%, var(--dsw-alias-label-primary));
 }
 
+.dsh-texedit-annotation-comment,
 .dsh-texedit-agent-reply,
 .dsh-texedit-agent-changes {
   margin: 6px 0;
-  padding: 5px 7px;
-  border-left: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent);
-  border-radius: 0 5px 5px 0;
-  background: var(--dsw-alias-bg-base);
+  padding: 7px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-left-width: 2px;
+  border-radius: 6px;
   color: var(--dsw-alias-label-primary);
   font-size: 11px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
+.dsh-texedit-annotation-comment {
+  border-left-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 72%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+
+.dsh-texedit-agent-reply {
+  border-left-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 68%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+
+.dsh-texedit-agent-changes {
+  border-left-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 68%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 6%, var(--dsw-alias-bg-layer-1));
+}
+
+.dsh-texedit-review-note {
+  border-left-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 68%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1));
+}
+
+.dsh-texedit-annotation-comment > div:last-child,
 .dsh-texedit-agent-reply > div:last-child {
   white-space: pre-wrap;
 }
@@ -454,15 +478,28 @@ export const ANNOTATION_CSS = `
   font-weight: 600;
 }
 
+.dsh-texedit-annotation-comment > .dsh-texedit-agent-label,
+.dsh-texedit-review-note > .dsh-texedit-agent-label {
+  color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 70%, var(--dsw-alias-label-primary));
+}
+
+.dsh-texedit-agent-reply:not(.dsh-texedit-review-note) > .dsh-texedit-agent-label {
+  color: color-mix(in srgb, var(--dsw-alias-brand-primary) 80%, var(--dsw-alias-label-primary));
+}
+
+.dsh-texedit-agent-changes > .dsh-texedit-agent-label {
+  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 80%, var(--dsw-alias-label-primary));
+}
+
 .dsh-texedit-agent-changes code {
-  font: 10px/1.4 Consolas, 'SFMono-Regular', monospace;
+  font: 11.5px/1.45 Consolas, 'SFMono-Regular', monospace;
 }
 
 .dsh-texedit-review {
-  margin: 6px 0;
-  padding: 6px 7px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  margin: 8px 0;
+  padding: 8px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
   background: var(--dsw-alias-bg-base);
 }
 
@@ -475,55 +512,264 @@ export const ANNOTATION_CSS = `
 
 .dsh-texedit-review-title {
   color: var(--dsw-alias-label-primary);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
-.dsh-texedit-review-files {
-  margin-top: 5px;
+.dsh-texedit-review .dsh-texedit-review-toggle {
+  padding: 3px 9px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-brand-primary);
+  font-size: 12.5px;
+  line-height: 1.35;
 }
 
-.dsh-texedit-review-file {
-  margin-top: 4px;
+.dsh-texedit-review .dsh-texedit-review-toggle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+  color: var(--dsw-alias-brand-primary);
 }
 
-.dsh-texedit-review-file-name {
+.dsh-texedit-review-details {
+  margin-top: 8px;
+}
+
+.dsh-texedit-review-summary {
+  padding: 8px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1));
+}
+
+.dsh-texedit-review-section-title {
+  margin-bottom: 6px;
   color: var(--dsw-alias-label-secondary);
-  font: 10px/1.45 Consolas, 'SFMono-Regular', monospace;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dsh-texedit-review-summary-item {
+  margin-top: 6px;
+}
+
+.dsh-texedit-review-section-title + .dsh-texedit-review-summary-item {
+  margin-top: 0;
+}
+
+.dsh-texedit-review-summary-loc {
+  display: block;
+  color: var(--dsw-alias-brand-primary);
+  font: 12px/1.45 Consolas, 'SFMono-Regular', monospace;
   overflow-wrap: anywhere;
 }
 
-.dsh-texedit-review-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  margin-top: 4px;
+.dsh-texedit-review-summary-text {
+  margin-top: 2px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.dsh-texedit-review-pair > div {
-  min-width: 0;
-}
-
-.dsh-texedit-review-label {
-  margin-bottom: 2px;
+.dsh-texedit-review-note-line {
+  margin-top: 8px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dsh-texedit-review-file {
+  margin-top: 8px;
+  overflow: hidden;
+  border: 0.5px solid var(--dsw-alias-border-l1);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.dsh-texedit-diff-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.dsh-texedit-diff-fname {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font: 12px/1.4 Consolas, 'SFMono-Regular', monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-texedit-diff-badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.dsh-texedit-diff-badge.added {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.dsh-texedit-diff-badge.deleted {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texedit-diff-stat {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-texedit-diff-stat .add {
+  color: var(--dsw-alias-state-success-primary);
   font-weight: 600;
 }
 
-.dsh-texedit-review-pair pre {
-  box-sizing: border-box;
-  max-height: 140px;
-  margin: 0;
-  padding: 4px 5px;
+.dsh-texedit-diff-stat .del {
+  color: var(--dsw-alias-state-error-primary);
+  font-weight: 600;
+}
+
+.dsh-texedit-diff {
+  min-height: 0;
+  max-height: 320px;
   overflow: auto;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 4px;
+  padding: 3px 0;
   background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font: 9px/1.45 Consolas, 'SFMono-Regular', monospace;
-  white-space: pre;
+  font-family: ui-monospace, Consolas, 'SFMono-Regular', 'Courier New', monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
   tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, transparent) transparent;
+}
+
+.dsh-texedit-diff::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.dsh-texedit-diff::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.dsh-texedit-diff::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, transparent);
+  background-clip: padding-box;
+}
+
+.dsh-texedit-diff-line {
+  display: grid;
+  grid-template-columns: 28px 28px 14px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 4px;
+  padding: 1px 8px 1px 4px;
+}
+
+.dsh-texedit-diff-no {
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.dsh-texedit-diff-mark {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  user-select: none;
+}
+
+.dsh-texedit-diff-text {
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dsh-texedit-diff-line.add {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+}
+
+.dsh-texedit-diff-line.add .dsh-texedit-diff-mark {
+  color: var(--dsw-alias-state-success-primary);
+}
+
+.dsh-texedit-diff-line.add .dsh-texedit-diff-text {
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-state-success-primary));
+}
+
+.dsh-texedit-diff-line.del {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
+}
+
+.dsh-texedit-diff-line.del .dsh-texedit-diff-mark {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texedit-diff-line.del .dsh-texedit-diff-text {
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-state-error-primary));
+}
+
+.dsh-texedit-diff-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 3px 0;
+  padding: 3px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+  text-align: center;
+}
+
+.dsh-texedit-diff-gap::before,
+.dsh-texedit-diff-gap::after {
+  content: '';
+  flex: 1 1 auto;
+  border-top: 1px dashed color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
+}
+
+.dsh-texedit-diff-gap span {
+  flex: none;
+}
+
+.dsh-texedit-diff-gap:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
+  color: var(--dsw-alias-brand-primary);
+}
+
+.dsh-texedit-diff-gap:focus-visible,
+.dsh-texedit-diff:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
 }
 
 .dsh-texedit-review-adjust {
@@ -542,8 +788,8 @@ export const ANNOTATION_CSS = `
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 11px;
-  line-height: 1.45;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .dsh-texedit-review-adjust textarea:focus-visible {
@@ -555,7 +801,13 @@ export const ANNOTATION_CSS = `
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
-  margin-top: 5px;
+  margin-top: 8px;
+}
+
+.dsh-texedit-review-actions .dsh-texedit-btn-small {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12.5px;
 }
 
 .dsh-texedit-anchor-warning {

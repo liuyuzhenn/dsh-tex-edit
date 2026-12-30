@@ -52,16 +52,23 @@ export async function beginReview(projectDir, annotationId) {
   return record.id
 }
 
-export async function finalizeReview(projectDir, id) {
+export async function finalizeReview(projectDir, id, scopePaths) {
   let record
   try { record = JSON.parse(await fs.readFile(reviewPath(projectDir, id), 'utf8')) } catch { return null }
   const before = new Map(record.files.map(file => [file.path, file.content]))
   const current = new Map((await sourceContents(projectDir)).map(file => [file.path, file.content]))
-  const files = []
+  let files = []
   for (const key of new Set([...before.keys(), ...current.keys()])) {
     const oldText = before.has(key) ? before.get(key) : null
     const newText = current.has(key) ? current.get(key) : null
     if (oldText !== newText) files.push({ path: key, before: oldText, after: newText })
+  }
+  // Scope the stored change set to this annotation. Otherwise concurrent
+  // annotations editing the project capture each other's files in one review.
+  if (Array.isArray(scopePaths) && scopePaths.length > 0) {
+    const allowed = new Set(scopePaths)
+    const scoped = files.filter(file => allowed.has(file.path))
+    if (scoped.length > 0) files = scoped
   }
   record.files = files
   record.status = 'pending'
@@ -80,9 +87,11 @@ export async function deleteReview(projectDir, id) {
   await fs.rm(reviewPath(projectDir, id), { force: true }).catch(() => {})
 }
 
-export async function restoreBefore(projectDir, record) {
+export async function restoreBefore(projectDir, record, scopePaths) {
+  const allowed = Array.isArray(scopePaths) && scopePaths.length > 0 ? new Set(scopePaths) : null
+  const files = allowed ? record.files.filter(file => allowed.has(file.path)) : record.files
   const targets = []
-  for (const file of record.files) {
+  for (const file of files) {
     const target = path.resolve(projectDir, file.path)
     if (!within(projectDir, target) || !SOURCE_RE.test(target)) throw new Error('Review path is outside project sources')
     let current = null

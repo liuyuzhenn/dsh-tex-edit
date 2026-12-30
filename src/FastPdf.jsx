@@ -2085,8 +2085,18 @@ function AnnotationPanel({
               </div>
             )}
           </div>
-          <ReviewBox annotation={annotation} projectDir={projectDir} t={t}
-            busy={reviewBusyId === annotation.id} onDecision={onReviewDecision} />
+          {(!annotation.reviewId || annotation.comment.length > 0) && (
+            <div className="dsh-texedit-annotation-comment">
+              <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
+              {annotation.reviewId ? (
+                <div>{annotation.comment}</div>
+              ) : (
+                <textarea className="dsh-texedit-comment" rows={3} value={annotation.comment}
+                  aria-label={t('commentNumbered', { number: index + 1 })} placeholder={t('commentPlaceholder')}
+                  onChange={event => onUpdate(annotation.id, event.target.value)} />
+              )}
+            </div>
+          )}
           {annotation.source && (
             <div className="dsh-texedit-source-ref">
               {t('texSourceRef', { file: annotation.source.file, line: annotation.source.line,
@@ -2106,7 +2116,7 @@ function AnnotationPanel({
             </div>
           )}
           {annotation.reviewNote && (
-            <div className="dsh-texedit-agent-reply">
+            <div className="dsh-texedit-agent-reply dsh-texedit-review-note">
               <div className="dsh-texedit-agent-label">{t('reviewNoteLabel')}</div>
               <div>{annotation.reviewNote}</div>
             </div>
@@ -2122,18 +2132,8 @@ function AnnotationPanel({
               ))}
             </div>
           )}
-          {annotation.reviewId ? (
-            annotation.comment.length > 0 && (
-              <div className="dsh-texedit-agent-reply">
-                <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
-                <div>{annotation.comment}</div>
-              </div>
-            )
-          ) : (
-            <textarea className="dsh-texedit-comment" rows={3} value={annotation.comment}
-              aria-label={t('commentNumbered', { number: index + 1 })} placeholder={t('commentPlaceholder')}
-              onChange={event => onUpdate(annotation.id, event.target.value)} />
-          )}
+          <ReviewBox annotation={annotation} projectDir={projectDir} t={t}
+            busy={reviewBusyId === annotation.id} onDecision={onReviewDecision} />
         </div>
       ))}
       {visibleAnnotationEntries.length > 0 && <span className="dsh-texedit-hint">{t('autosaveHint')}</span>}

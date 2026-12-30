@@ -51,6 +51,7 @@
     "src/fileSnapshots.js",
     "src/hostTools.js",
     "src/reviewStore.js",
+    "src/reviewDiff.js",
     "src/sourceAnchors.js",
     "client.js",
     "cordis.patch.yml",

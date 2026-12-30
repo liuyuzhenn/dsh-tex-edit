@@ -6,6 +6,7 @@ import { makeSourceAnchor, relocateSourceAnchor } from './sourceAnchors.js'
 import {
   beginReview, deleteReview, finalizeReview, readReview, restoreBefore,
 } from './reviewStore.js'
+import { reviewScopePaths } from './reviewDiff.js'
 
 export const ANNOTATION_STATUSES = ['open', 'working', 'review', 'resolved']
 const STORE_DIR = '.dsh-tex-edit'
@@ -145,6 +146,8 @@ export async function updateProjectAnnotation(projectDir, id, patch) {
   if (index < 0) throw new Error(`Annotation ${id} was not found`)
   const previous = current.annotations[index]
   let next = { ...previous }
+  const patchChanges = patch.changes !== undefined ? cleanChanges(patch.changes) : undefined
+  if (patchChanges !== undefined) next.changes = patchChanges
   const reviewEnabled = await reviewChangesEnabled(projectDir)
   if (patch.status !== undefined) {
     const status = String(patch.status)
@@ -161,7 +164,7 @@ export async function updateProjectAnnotation(projectDir, id, patch) {
     }
     if (status === 'review' && reviewEnabled) {
       if (!next.reviewId) throw new Error('Start with status="working" before editing so a before-change snapshot can be captured.')
-      const review = await finalizeReview(projectDir, next.reviewId)
+      const review = await finalizeReview(projectDir, next.reviewId, reviewScopePaths(next, projectDir))
       if (review === null) throw new Error('The before-change snapshot is missing; use status="working" and try again.')
       next.reviewDecision = 'pending'
     }
@@ -174,10 +177,6 @@ export async function updateProjectAnnotation(projectDir, id, patch) {
     next.status = status
   }
   if (patch.reply !== undefined) next.agentReply = String(patch.reply).trim().slice(0, 4000)
-  if (patch.changes !== undefined) {
-    const changes = cleanChanges(patch.changes)
-    if (changes !== undefined) next.changes = changes
-  }
   next.updatedAt = new Date().toISOString()
   if (next.source?.anchor) {
     try {
@@ -213,7 +212,7 @@ export async function decideProjectReview(projectDir, id, decision, note) {
     delete annotation.reviewNote
     await deleteReview(projectDir, record.id)
   } else if (decision === 'reject') {
-    await restoreBefore(projectDir, record)
+    await restoreBefore(projectDir, record, reviewScopePaths(annotation, projectDir))
     annotation.status = 'open'
     annotation.reviewDecision = 'rejected'
     delete annotation.reviewId
