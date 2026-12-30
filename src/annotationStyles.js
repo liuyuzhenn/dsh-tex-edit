@@ -13,13 +13,14 @@ export const ANNOTATION_CSS = `
   height: 30px;
   padding: 0 10px;
   box-sizing: border-box;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid transparent;
   border-radius: 999px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
   font: inherit;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -27,7 +28,7 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-selection-action:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 92%, #000);
 }
 
 .dsh-texedit-selection-action:focus-visible {
@@ -171,13 +172,15 @@ export const ANNOTATION_CSS = `
   min-width: 230px;
   box-sizing: border-box;
   overflow: auto;
-  padding: 8px 8px 18px;
+  padding: 0 8px 18px;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
   /* Match the plugin background (the host page base). When a glass theme
      makes that base transparent, keep the panel opaque with the solid
      document-preview surface underneath instead of showing the PDF. */
-  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
-  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  --dsh-texedit-panel-bg: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  --dsh-texedit-panel-bg-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-panel-bg-image);
   --dsh-scrollbar-width: 8px;
   --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
@@ -185,6 +188,16 @@ export const ANNOTATION_CSS = `
   --dsh-scrollbar-track-margin: 4px;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.dsh-texedit-panel-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -8px;
+  padding: 8px 8px 0;
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-panel-bg-image);
 }
 
 .dsh-texedit-panel-head {
@@ -210,8 +223,10 @@ export const ANNOTATION_CSS = `
   --dsw-alias-brand-primary: var(--dsh-src-accent);
   --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
   --dsh-texedit-control-bg: var(--dsh-src-bg);
-  background-color: var(--dsh-src-bg);
-  background-image: none;
+  --dsh-texedit-panel-bg: var(--dsh-src-bg);
+  --dsh-texedit-panel-bg-image: none;
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-panel-bg-image);
   color: var(--dsh-src-fg);
 }
 
@@ -296,10 +311,18 @@ export const ANNOTATION_CSS = `
   height: 18px;
   padding: 0 5px;
   box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-bg-base);
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
-  color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
+  /* The counter sits on the primary button; paint the same brand tint over
+     the same panel surface so it reads as part of the button. */
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent),
+      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent)
+    ),
+    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-primary);
   font-size: 12px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -324,15 +347,15 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-btn-primary {
-  border-color: color-mix(in srgb, #3b82f6 32%, transparent);
-  background: color-mix(in srgb, #3b82f6 13%, transparent);
-  color: color-mix(in srgb, #2563eb 74%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-btn-primary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #3b82f6 44%, transparent);
-  background: color-mix(in srgb, #3b82f6 20%, transparent);
-  color: color-mix(in srgb, #1d4ed8 80%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 44%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-btn-danger:hover:not(:disabled) {
@@ -1230,6 +1253,11 @@ export const ANNOTATION_CSS = `
   border-radius: 10px;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 19%, transparent);
   max-width: calc(100% - 16px);
+  transition: opacity 140ms ease;
+}
+
+.dsh-texedit-panel-overlay[data-source-active="true"] {
+  opacity: 0.45;
 }
 
 .dsh-texedit-panel-overlay .dsh-texedit-panel-head {
@@ -1246,7 +1274,7 @@ export const ANNOTATION_CSS = `
   margin: 4px 2px 5px;
   padding: 4px 7px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 11%, transparent);
   color: var(--dsw-alias-brand-primary);
   font: 12.5px/1.5 Consolas, 'SFMono-Regular', monospace;
   overflow-wrap: anywhere;
@@ -1427,16 +1455,16 @@ export const ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab-actions .dsh-texedit-compile-btn {
-  border-color: color-mix(in srgb, #3b82f6 30%, transparent);
-  background: color-mix(in srgb, #3b82f6 12%, transparent);
-  color: color-mix(in srgb, #2563eb 74%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsh-src-fg);
   font-weight: 600;
 }
 
 .dsh-texedit-code-tab-actions .dsh-texedit-compile-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #3b82f6 42%, transparent);
-  background: color-mix(in srgb, #3b82f6 19%, transparent);
-  color: color-mix(in srgb, #1d4ed8 80%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 48%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+  color: var(--dsh-src-fg);
 }
 
 .dsh-texedit-theme-select {
@@ -2758,6 +2786,13 @@ export const ANNOTATION_CSS = `
   background: var(--dsh-src-active-bg);
 }
 
+/* The selection layer sits under the content, so an opaque active-line
+   highlight would paint over the selection on the caret line. Hide that
+   highlight while a range is selected so the selection stays visible. */
+.dsh-texedit-code-cm .cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-activeLine {
+  background: transparent;
+}
+
 .dsh-texedit-code-cm .cm-activeLineGutter {
   background: var(--dsh-src-gutter-active-bg);
   color: var(--dsh-src-accent);
@@ -2812,19 +2847,6 @@ export const ANNOTATION_CSS = `
   color: var(--dsw-alias-label-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dsh-texedit-alt-cap {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 5px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
-  line-height: 1.55;
-}
-
-.dsh-texedit-code-status[data-kind="ok"] .dsh-texedit-code-message {
-  color: var(--dsw-alias-state-success-primary, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-code-status[data-kind="error"] .dsh-texedit-code-message {

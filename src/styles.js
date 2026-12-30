@@ -135,8 +135,7 @@ export const CSS_TEXT = `
   min-width: 0;
 }
 
-.dsh-texview-page-tools,
-.dsh-texview-zoom-tools {
+.dsh-texview-page-tools {
   display: flex;
   flex: none;
   align-items: center;
@@ -169,12 +168,6 @@ export const CSS_TEXT = `
 .dsh-texview-page-input:focus-visible {
   border-color: var(--dsw-alias-brand-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
-}
-
-.dsh-texview-zoom-value {
-  min-width: 52px !important;
-  color: var(--dsw-alias-label-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .dsh-texview-main {
@@ -242,12 +235,13 @@ export const CSS_TEXT = `
 
 .dsh-texview-outline {
   flex: 0 0 270px;
+  order: 4;
   box-sizing: border-box;
   max-width: 42%;
   min-width: 170px;
   overflow: auto;
   padding: 8px 6px 18px;
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
+  border-left: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
   /* The document rail stays prominent; the long outline gets a quieter one. */
   --dsh-scrollbar-width: 8px;
@@ -328,36 +322,6 @@ export const CSS_TEXT = `
 .dsh-texview-snapshot canvas {
   position: absolute;
   display: block;
-}
-
-.dsh-texview-refresh-error {
-  position: absolute;
-  z-index: 6;
-  right: 12px;
-  bottom: 12px;
-  left: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border: 0.5px solid var(--dsw-alias-state-error-primary);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-overlay);
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
-  line-height: 1.45;
-  box-shadow: 0 4px 18px color-mix(in srgb, #000 14%, transparent);
-}
-
-.dsh-texview-refresh-error span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.dsh-texview-refresh-error button {
-  flex: none;
 }
 
 /* PDF.js PDFViewer markup: the same page/text-layer contract DSH's PDF body uses. */

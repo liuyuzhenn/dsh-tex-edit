@@ -31,13 +31,19 @@ function cleanRect(rect) {
 function cleanAnnotation(value, totalPages) {
   if (value === null || typeof value !== 'object') return null
   if (typeof value.id !== 'string' || !Number.isInteger(value.page)) return null
-  if (value.page < 1 || value.page > totalPages) return null
+  if (value.page < 1) return null
   if (value.kind !== 'text' && value.kind !== 'region') return null
   if (!Array.isArray(value.rects)) return null
   const rects = value.rects.map(cleanRect).filter(Boolean)
   if (rects.length === 0) return null
   const comment = typeof value.comment === 'string' ? value.comment : ''
   const quote = typeof value.quote === 'string' ? value.quote : ''
+  const textContext = value.textContext !== null && typeof value.textContext === 'object'
+    ? {
+        before: typeof value.textContext.before === 'string' ? value.textContext.before.slice(-64) : '',
+        after: typeof value.textContext.after === 'string' ? value.textContext.after.slice(0, 64) : '',
+      }
+    : null
   let source = null
   if (value.source !== null && typeof value.source === 'object'
     && typeof value.source.file === 'string' && value.source.file.length > 0 && value.source.file.length < 1024
@@ -53,6 +59,10 @@ function cleanAnnotation(value, totalPages) {
       ...(anchor ? { anchor, anchorState: ['ok', 'moved', 'stale'].includes(value.source.anchorState) ? value.source.anchorState : 'ok' } : {}),
     }
   }
+  // A compile can reduce the page count before annotation projection has a
+  // chance to move a later annotation to its new page. Keep source-backed
+  // annotations until projection can update or explicitly mark them stale.
+  if (source === null && value.page > totalPages) return null
   const status = ANNOTATION_STATUSES.includes(value.status) ? value.status : 'open'
   const agentReply = typeof value.agentReply === 'string' ? value.agentReply : ''
   const reviewId = typeof value.reviewId === 'string' && /^review-[a-z0-9-]+$/.test(value.reviewId) ? value.reviewId : null
@@ -70,6 +80,9 @@ function cleanAnnotation(value, totalPages) {
     kind: value.kind,
     rects,
     quote,
+    ...(textContext !== null && (textContext.before.length > 0 || textContext.after.length > 0)
+      ? { textContext }
+      : {}),
     source,
     comment,
     status,

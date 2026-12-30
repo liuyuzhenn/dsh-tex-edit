@@ -173,8 +173,7 @@ var CSS_TEXT = `
   min-width: 0;
 }
 
-.dsh-texview-page-tools,
-.dsh-texview-zoom-tools {
+.dsh-texview-page-tools {
   display: flex;
   flex: none;
   align-items: center;
@@ -207,12 +206,6 @@ var CSS_TEXT = `
 .dsh-texview-page-input:focus-visible {
   border-color: var(--dsw-alias-brand-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
-}
-
-.dsh-texview-zoom-value {
-  min-width: 52px !important;
-  color: var(--dsw-alias-label-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .dsh-texview-main {
@@ -280,12 +273,13 @@ var CSS_TEXT = `
 
 .dsh-texview-outline {
   flex: 0 0 270px;
+  order: 4;
   box-sizing: border-box;
   max-width: 42%;
   min-width: 170px;
   overflow: auto;
   padding: 8px 6px 18px;
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
+  border-left: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
   /* The document rail stays prominent; the long outline gets a quieter one. */
   --dsh-scrollbar-width: 8px;
@@ -366,36 +360,6 @@ var CSS_TEXT = `
 .dsh-texview-snapshot canvas {
   position: absolute;
   display: block;
-}
-
-.dsh-texview-refresh-error {
-  position: absolute;
-  z-index: 6;
-  right: 12px;
-  bottom: 12px;
-  left: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border: 0.5px solid var(--dsw-alias-state-error-primary);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-overlay);
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
-  line-height: 1.45;
-  box-shadow: 0 4px 18px color-mix(in srgb, #000 14%, transparent);
-}
-
-.dsh-texview-refresh-error span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.dsh-texview-refresh-error button {
-  flex: none;
 }
 
 /* PDF.js PDFViewer markup: the same page/text-layer contract DSH's PDF body uses. */
@@ -570,13 +534,14 @@ var ANNOTATION_CSS = `
   height: 30px;
   padding: 0 10px;
   box-sizing: border-box;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid transparent;
   border-radius: 999px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
   font: inherit;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -584,7 +549,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-selection-action:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 92%, #000);
 }
 
 .dsh-texedit-selection-action:focus-visible {
@@ -728,13 +693,15 @@ var ANNOTATION_CSS = `
   min-width: 230px;
   box-sizing: border-box;
   overflow: auto;
-  padding: 8px 8px 18px;
+  padding: 0 8px 18px;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
   /* Match the plugin background (the host page base). When a glass theme
      makes that base transparent, keep the panel opaque with the solid
      document-preview surface underneath instead of showing the PDF. */
-  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
-  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  --dsh-texedit-panel-bg: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  --dsh-texedit-panel-bg-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-panel-bg-image);
   --dsh-scrollbar-width: 8px;
   --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
@@ -742,6 +709,16 @@ var ANNOTATION_CSS = `
   --dsh-scrollbar-track-margin: 4px;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.dsh-texedit-panel-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -8px;
+  padding: 8px 8px 0;
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-panel-bg-image);
 }
 
 .dsh-texedit-panel-head {
@@ -767,8 +744,10 @@ var ANNOTATION_CSS = `
   --dsw-alias-brand-primary: var(--dsh-src-accent);
   --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
   --dsh-texedit-control-bg: var(--dsh-src-bg);
-  background-color: var(--dsh-src-bg);
-  background-image: none;
+  --dsh-texedit-panel-bg: var(--dsh-src-bg);
+  --dsh-texedit-panel-bg-image: none;
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-panel-bg-image);
   color: var(--dsh-src-fg);
 }
 
@@ -853,10 +832,18 @@ var ANNOTATION_CSS = `
   height: 18px;
   padding: 0 5px;
   box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-bg-base);
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
-  color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
+  /* The counter sits on the primary button; paint the same brand tint over
+     the same panel surface so it reads as part of the button. */
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent),
+      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent)
+    ),
+    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-primary);
   font-size: 12px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -881,15 +868,15 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-btn-primary {
-  border-color: color-mix(in srgb, #3b82f6 32%, transparent);
-  background: color-mix(in srgb, #3b82f6 13%, transparent);
-  color: color-mix(in srgb, #2563eb 74%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-btn-primary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #3b82f6 44%, transparent);
-  background: color-mix(in srgb, #3b82f6 20%, transparent);
-  color: color-mix(in srgb, #1d4ed8 80%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 44%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-btn-danger:hover:not(:disabled) {
@@ -1787,6 +1774,11 @@ var ANNOTATION_CSS = `
   border-radius: 10px;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 19%, transparent);
   max-width: calc(100% - 16px);
+  transition: opacity 140ms ease;
+}
+
+.dsh-texedit-panel-overlay[data-source-active="true"] {
+  opacity: 0.45;
 }
 
 .dsh-texedit-panel-overlay .dsh-texedit-panel-head {
@@ -1803,7 +1795,7 @@ var ANNOTATION_CSS = `
   margin: 4px 2px 5px;
   padding: 4px 7px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 11%, transparent);
   color: var(--dsw-alias-brand-primary);
   font: 12.5px/1.5 Consolas, 'SFMono-Regular', monospace;
   overflow-wrap: anywhere;
@@ -1984,16 +1976,16 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab-actions .dsh-texedit-compile-btn {
-  border-color: color-mix(in srgb, #3b82f6 30%, transparent);
-  background: color-mix(in srgb, #3b82f6 12%, transparent);
-  color: color-mix(in srgb, #2563eb 74%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsh-src-fg);
   font-weight: 600;
 }
 
 .dsh-texedit-code-tab-actions .dsh-texedit-compile-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, #3b82f6 42%, transparent);
-  background: color-mix(in srgb, #3b82f6 19%, transparent);
-  color: color-mix(in srgb, #1d4ed8 80%, var(--dsw-alias-label-primary));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 48%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
+  color: var(--dsh-src-fg);
 }
 
 .dsh-texedit-theme-select {
@@ -3315,6 +3307,13 @@ var ANNOTATION_CSS = `
   background: var(--dsh-src-active-bg);
 }
 
+/* The selection layer sits under the content, so an opaque active-line
+   highlight would paint over the selection on the caret line. Hide that
+   highlight while a range is selected so the selection stays visible. */
+.dsh-texedit-code-cm .cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-activeLine {
+  background: transparent;
+}
+
 .dsh-texedit-code-cm .cm-activeLineGutter {
   background: var(--dsh-src-gutter-active-bg);
   color: var(--dsh-src-accent);
@@ -3369,19 +3368,6 @@ var ANNOTATION_CSS = `
   color: var(--dsw-alias-label-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.dsh-texedit-alt-cap {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 5px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
-  line-height: 1.55;
-}
-
-.dsh-texedit-code-status[data-kind="ok"] .dsh-texedit-code-message {
-  color: var(--dsw-alias-state-success-primary, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-code-status[data-kind="error"] .dsh-texedit-code-message {
@@ -40826,13 +40812,17 @@ function cleanRect(rect) {
 function cleanAnnotation(value, totalPages) {
   if (value === null || typeof value !== "object") return null;
   if (typeof value.id !== "string" || !Number.isInteger(value.page)) return null;
-  if (value.page < 1 || value.page > totalPages) return null;
+  if (value.page < 1) return null;
   if (value.kind !== "text" && value.kind !== "region") return null;
   if (!Array.isArray(value.rects)) return null;
   const rects = value.rects.map(cleanRect).filter(Boolean);
   if (rects.length === 0) return null;
   const comment2 = typeof value.comment === "string" ? value.comment : "";
   const quote = typeof value.quote === "string" ? value.quote : "";
+  const textContext = value.textContext !== null && typeof value.textContext === "object" ? {
+    before: typeof value.textContext.before === "string" ? value.textContext.before.slice(-64) : "",
+    after: typeof value.textContext.after === "string" ? value.textContext.after.slice(0, 64) : ""
+  } : null;
   let source = null;
   if (value.source !== null && typeof value.source === "object" && typeof value.source.file === "string" && value.source.file.length > 0 && value.source.file.length < 1024 && Number.isInteger(value.source.line) && value.source.line > 0) {
     const endLine = Number.isInteger(value.source.endLine) ? Math.max(value.source.line, value.source.endLine) : value.source.line;
@@ -40848,6 +40838,7 @@ function cleanAnnotation(value, totalPages) {
       ...anchor ? { anchor, anchorState: ["ok", "moved", "stale"].includes(value.source.anchorState) ? value.source.anchorState : "ok" } : {}
     };
   }
+  if (source === null && value.page > totalPages) return null;
   const status = ANNOTATION_STATUSES.includes(value.status) ? value.status : "open";
   const agentReply = typeof value.agentReply === "string" ? value.agentReply : "";
   const reviewId = typeof value.reviewId === "string" && /^review-[a-z0-9-]+$/.test(value.reviewId) ? value.reviewId : null;
@@ -40865,6 +40856,7 @@ function cleanAnnotation(value, totalPages) {
     kind: value.kind,
     rects,
     quote,
+    ...textContext !== null && (textContext.before.length > 0 || textContext.after.length > 0) ? { textContext } : {},
     source,
     comment: comment2,
     status,
@@ -70678,7 +70670,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           }
         }
       }
-    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline", title: status.text ? void 0 : t2("texAltClickHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.text || /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-alt-cap" }, t2("texAltCap")), " ", /* @__PURE__ */ React2.createElement("span", null, t2("texAltHint")))), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
+    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.kind === "error" ? status.text : ""), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
     fileMenu !== null && fileMenuPosition !== null && /* @__PURE__ */ React2.createElement(
       "div",
       {
@@ -71197,6 +71189,419 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
   ));
 }
 
+// src/annotationProjection.js
+var MAX_SOURCE_LINES = 200;
+var FORWARD_CONCURRENCY = 4;
+var BOX_TOLERANCE = 0.05;
+var CONTEXT_LIMIT = 64;
+function roundedRect(rect) {
+  const round = (value) => Math.round(value * 1e3) / 1e3;
+  return { x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) };
+}
+function projectFilePath(projectDir, file) {
+  const raw = String(file).replace(/\\/g, "/");
+  if (/^[A-Za-z]:\//.test(raw) || raw.startsWith("/")) return raw;
+  return `${String(projectDir).replace(/\\/g, "/").replace(/\/+$/, "")}/${raw.replace(/^\.\/+/, "")}`;
+}
+function validForwardBox(box) {
+  return box !== null && typeof box === "object" && Number.isFinite(box.page) && box.page >= 1 && Number.isFinite(box.x) && Number.isFinite(box.y) && Number.isFinite(box.width) && Number.isFinite(box.height) && box.width > 0 && box.height > 0;
+}
+function annotationLineRange(source) {
+  if (source === null || source === void 0 || typeof source.file !== "string" || !Number.isInteger(source.line) || source.line < 1) return null;
+  const start = source.line;
+  const end = Number.isInteger(source.endLine) ? Math.max(start, source.endLine) : start;
+  if (end - start + 1 > MAX_SOURCE_LINES) return null;
+  return { start, end };
+}
+function annotationSourceKey(source) {
+  const range = annotationLineRange(source);
+  return range === null ? null : `${source.file}|${range.start}|${range.end}`;
+}
+function sameRects(left, right) {
+  return Array.isArray(left) && Array.isArray(right) && left.length === right.length && left.every((rect, index) => rect.x === right[index].x && rect.y === right[index].y && rect.w === right[index].w && rect.h === right[index].h);
+}
+function normalizeText(value) {
+  return String(value ?? "").replace(/\s+/g, "");
+}
+function contextForMatch(index, at, length) {
+  return {
+    before: index.text.slice(Math.max(0, at - CONTEXT_LIMIT), at),
+    after: index.text.slice(at + length, at + length + CONTEXT_LIMIT)
+  };
+}
+function contextMatchesExactly(index, at, length, textContext) {
+  if (textContext === null || textContext === void 0 || typeof textContext !== "object") return false;
+  const before = normalizeText(textContext.before);
+  const after = normalizeText(textContext.after);
+  if (before.length === 0 && after.length === 0) return false;
+  if (before.length > 0) {
+    if (at < before.length) return false;
+    if (index.text.slice(at - before.length, at) !== before) return false;
+  }
+  if (after.length > 0) {
+    if (index.text.slice(at + length, at + length + after.length) !== after) return false;
+  }
+  return true;
+}
+function buildPageTextIndex(items, pageWidth, pageHeight) {
+  const chars = [];
+  const itemInfo = [];
+  for (const item of items) {
+    if (item === null || typeof item !== "object" || typeof item.str !== "string" || item.str.length === 0) continue;
+    const transform = item.transform;
+    if (!Array.isArray(transform) || transform.length < 6) continue;
+    const [a, b, c, d, e, f] = transform;
+    if (Math.abs(b) > 0.01 || Math.abs(c) > 0.01) continue;
+    const height = Math.abs(d);
+    if (!(height > 0) || !(item.width > 0)) continue;
+    const index = itemInfo.length;
+    itemInfo.push({
+      str: item.str,
+      x: e / pageWidth * 100,
+      y: (pageHeight - (f + height)) / pageHeight * 100,
+      w: item.width / pageWidth * 100,
+      h: height / pageHeight * 100
+    });
+    for (let offset = 0; offset < item.str.length; offset++) {
+      const ch = item.str[offset];
+      if (/\s/.test(ch)) continue;
+      chars.push({ ch, item: index, offset });
+    }
+  }
+  return { text: chars.map((entry) => entry.ch).join(""), chars, itemInfo };
+}
+async function loadPageTextIndex(pdfDocument, pageNumber, cache2) {
+  if (!cache2.has(pageNumber)) {
+    cache2.set(pageNumber, (async () => {
+      try {
+        const page = await pdfDocument.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 1 });
+        const content2 = await page.getTextContent();
+        return buildPageTextIndex(content2.items, viewport.width, viewport.height);
+      } catch {
+        return null;
+      }
+    })());
+  }
+  return cache2.get(pageNumber);
+}
+function quoteRectsForMatch(index, at, length) {
+  const runs = [];
+  let run = null;
+  for (let position = at; position < at + length; position++) {
+    const entry = index.chars[position];
+    if (run !== null && run.item === entry.item && run.end === entry.offset) {
+      run.end = entry.offset + 1;
+      continue;
+    }
+    if (run !== null) runs.push(run);
+    run = { item: entry.item, start: entry.offset, end: entry.offset + 1 };
+  }
+  if (run !== null) runs.push(run);
+  const rects = [];
+  for (const part of runs) {
+    const item = index.itemInfo[part.item];
+    if (item === void 0 || item.str.length === 0) continue;
+    const rect = roundedRect({
+      x: item.x + item.w * (part.start / item.str.length),
+      y: item.y,
+      w: item.w * ((part.end - part.start) / item.str.length),
+      h: item.h
+    });
+    if (!(rect.w > 0) || !(rect.h > 0)) continue;
+    rects.push(rect);
+  }
+  return groupRectsByLine(rects).map((group) => {
+    const x = Math.min(...group.rects.map((rect) => rect.x));
+    const right = Math.max(...group.rects.map((rect) => rect.x + rect.w));
+    const y = Math.min(...group.rects.map((rect) => rect.y));
+    const bottom = Math.max(...group.rects.map((rect) => rect.y + rect.h));
+    return roundedRect({ x, y, w: right - x, h: bottom - y });
+  }).sort((left, right) => left.y - right.y || left.x - right.x);
+}
+function quoteMatchPositions(index, wanted) {
+  const positions = [];
+  let from = 0;
+  while (true) {
+    const at = index.text.indexOf(wanted, from);
+    if (at < 0) return positions;
+    positions.push(at);
+    from = at + 1;
+  }
+}
+function rectsInsideBoxes(rects, boxes) {
+  if (!Array.isArray(rects) || rects.length === 0) return false;
+  return rects.every((rect) => {
+    const cx = rect.x + rect.w / 2;
+    const cy = rect.y + rect.h / 2;
+    return boxes.some((box) => cx >= box.x - BOX_TOLERANCE && cx <= box.x + box.w + BOX_TOLERANCE && cy >= box.y - BOX_TOLERANCE && cy <= box.y + box.h + BOX_TOLERANCE);
+  });
+}
+function quoteCandidates(index, wanted, boxes) {
+  const candidates = [];
+  for (const at of quoteMatchPositions(index, wanted)) {
+    const rects = quoteRectsForMatch(index, at, wanted.length);
+    if (rects.length === 0) continue;
+    candidates.push({ at, rects, inside: rectsInsideBoxes(rects, boxes) });
+  }
+  return candidates;
+}
+function reduceOverlappingBoxes(rects) {
+  const result = [];
+  for (const rect of rects) {
+    let matched = -1;
+    for (let index = 0; index < result.length; index++) {
+      const other2 = result[index];
+      const overlapH = Math.min(other2.y + other2.h, rect.y + rect.h) - Math.max(other2.y, rect.y);
+      const overlapW = Math.min(other2.x + other2.w, rect.x + rect.w) - Math.max(other2.x, rect.x);
+      if (overlapH > Math.min(other2.h, rect.h) * 0.5 && overlapW > 0) {
+        matched = index;
+        break;
+      }
+    }
+    if (matched < 0) {
+      result.push(rect);
+      continue;
+    }
+    const other = result[matched];
+    const rectArea = rect.w * rect.h;
+    const otherArea = other.w * other.h;
+    if (rectArea > otherArea + 0.01 || Math.abs(rectArea - otherArea) <= 0.01 && rect.x < other.x) {
+      result[matched] = rect;
+    }
+  }
+  return result;
+}
+function overlapHeight(left, right) {
+  return Math.min(left.y + left.h, right.y + right.h) - Math.max(left.y, right.y);
+}
+function groupRectsByLine(rects) {
+  const groups = [];
+  for (const rect of [...rects].sort((left, right) => left.y - right.y)) {
+    const group = groups.find((item) => item.rects.some((other) => overlapHeight(other, rect) > Math.min(other.h, rect.h) * 0.5));
+    if (group === void 0) groups.push({ rects: [rect] });
+    else group.rects.push(rect);
+  }
+  return groups;
+}
+function boxRectsForPage(pageBoxes, size) {
+  if (size === void 0 || !(size.width > 0) || !(size.height > 0)) return null;
+  const widthPt = size.width * 0.75;
+  const heightPt = size.height * 0.75;
+  const rawRects = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const box of pageBoxes) {
+    const x = Math.min(100, Math.max(0, box.x / widthPt * 100));
+    const y = Math.min(100, Math.max(0, (box.y - box.height) / heightPt * 100));
+    const rawW = box.width / widthPt * 100;
+    const rawH = box.height / heightPt * 100;
+    if (!(rawW > 0) || !(rawH > 0)) continue;
+    const rect = roundedRect({
+      x,
+      y,
+      w: Math.min(100 - x, Math.max(0.5, rawW)),
+      h: Math.min(100 - y, Math.max(0.5, rawH))
+    });
+    if (!(rect.w > 0) || !(rect.h > 0)) continue;
+    const key = `${rect.x}:${rect.y}:${rect.w}:${rect.h}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rawRects.push(rect);
+  }
+  return reduceOverlappingBoxes(rawRects.sort((left, right) => left.y - right.y || left.x - right.x));
+}
+async function projectAnnotationHighlights(project, annotations, sizes, pdfDocument = null) {
+  const patches = /* @__PURE__ */ new Map();
+  if (project === null || project === void 0 || annotations.length === 0 || sizes.length === 0) return patches;
+  const rootTex = project.rootTex;
+  const pdfPath = project.expectedPdf ?? project.pdfPath;
+  if (typeof rootTex !== "string" || typeof pdfPath !== "string") return patches;
+  const lineTasks = /* @__PURE__ */ new Map();
+  for (const annotation of annotations) {
+    if (annotation?.kind !== "text") continue;
+    const source = annotation.source;
+    if (source === null || source === void 0 || source.anchorState === "stale" || source.anchorState === "missing") continue;
+    const range = annotationLineRange(source);
+    if (range === null) continue;
+    const file = projectFilePath(project.projectDir, source.file);
+    for (let line = range.start; line <= range.end; line++) {
+      const key = `${file}\0${line}`;
+      if (!lineTasks.has(key)) lineTasks.set(key, { key, file, line });
+    }
+  }
+  if (lineTasks.size === 0) return patches;
+  const boxesByLine = /* @__PURE__ */ new Map();
+  const textIndexCache = /* @__PURE__ */ new Map();
+  const entries = [...lineTasks.values()];
+  let nextTask = 0;
+  const worker = async () => {
+    while (nextTask < entries.length) {
+      const entry = entries[nextTask++];
+      try {
+        const response = await bridgePost("/forward", {
+          rootTex,
+          file: entry.file,
+          line: entry.line,
+          column: 1,
+          pdfPath,
+          texVersion: project.config?.texVersion ?? "auto"
+        });
+        boxesByLine.set(entry.key, Array.isArray(response?.boxes) ? response.boxes : []);
+      } catch {
+        boxesByLine.set(entry.key, []);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(FORWARD_CONCURRENCY, entries.length) }, worker));
+  for (const annotation of annotations) {
+    if (annotation?.kind !== "text") continue;
+    const source = annotation.source;
+    if (source === null || source === void 0 || source.anchorState === "stale" || source.anchorState === "missing") continue;
+    const range = annotationLineRange(source);
+    if (range === null) continue;
+    const file = projectFilePath(project.projectDir, source.file);
+    const boxesByPage = /* @__PURE__ */ new Map();
+    for (let line = range.start; line <= range.end; line++) {
+      for (const box of boxesByLine.get(`${file}\0${line}`) ?? []) {
+        if (!validForwardBox(box)) continue;
+        const pageBoxes = boxesByPage.get(box.page);
+        if (pageBoxes === void 0) boxesByPage.set(box.page, [box]);
+        else pageBoxes.push(box);
+      }
+    }
+    const sourceKey = annotationSourceKey(source);
+    const markStale = () => patches.set(annotation.id, { sourceKey, markStale: true });
+    if (boxesByPage.size === 0 || pdfDocument === null || pdfDocument === void 0) {
+      markStale();
+      continue;
+    }
+    const wanted = normalizeText(annotation.quote);
+    if (wanted.length === 0) {
+      markStale();
+      continue;
+    }
+    const lineRectsByPage = /* @__PURE__ */ new Map();
+    for (const [page, pageBoxes] of boxesByPage) {
+      const lineRects = boxRectsForPage(pageBoxes, sizes[page - 1]);
+      if (lineRects === null || lineRects.length === 0) {
+        lineRectsByPage.clear();
+        break;
+      }
+      lineRectsByPage.set(page, lineRects);
+    }
+    if (lineRectsByPage.size !== boxesByPage.size) {
+      markStale();
+      continue;
+    }
+    const candidates = [];
+    const indexes = /* @__PURE__ */ new Map();
+    let searchable = true;
+    for (const [page, lineRects] of lineRectsByPage) {
+      const index = await loadPageTextIndex(pdfDocument, page, textIndexCache);
+      if (index === null) {
+        searchable = false;
+        break;
+      }
+      indexes.set(page, index);
+      for (const candidate of quoteCandidates(index, wanted, lineRects)) {
+        candidates.push({ ...candidate, page });
+      }
+    }
+    if (!searchable) {
+      markStale();
+      continue;
+    }
+    let chosen = null;
+    if (candidates.length === 1) {
+      chosen = candidates[0];
+    } else if (candidates.length > 1) {
+      const inBoxes = candidates.filter((candidate) => candidate.inside);
+      if (inBoxes.length === 1) {
+        chosen = inBoxes[0];
+      } else if (inBoxes.length > 1) {
+        const contextMatches = inBoxes.filter((candidate) => contextMatchesExactly(indexes.get(candidate.page), candidate.at, wanted.length, annotation.textContext));
+        if (contextMatches.length === 1) chosen = contextMatches[0];
+      }
+    }
+    if (chosen === null) {
+      markStale();
+      continue;
+    }
+    patches.set(annotation.id, {
+      page: chosen.page,
+      rects: chosen.rects,
+      sourceKey
+    });
+  }
+  return patches;
+}
+async function captureAnnotationTextContexts(pdfDocument, annotations) {
+  const contexts = /* @__PURE__ */ new Map();
+  if (pdfDocument === null || pdfDocument === void 0 || annotations.length === 0) return contexts;
+  const cache2 = /* @__PURE__ */ new Map();
+  for (const annotation of annotations) {
+    if (annotation?.kind !== "text" || annotation.textContext || !Number.isInteger(annotation.page) || annotation.page < 1) continue;
+    const wanted = normalizeText(annotation.quote);
+    if (wanted.length === 0) continue;
+    const index = await loadPageTextIndex(pdfDocument, annotation.page, cache2);
+    if (index === null || index.text.length < wanted.length) continue;
+    const matches = quoteMatchPositions(index, wanted);
+    if (matches.length === 0) continue;
+    if (matches.length === 1) {
+      contexts.set(annotation.id, contextForMatch(index, matches[0], wanted.length));
+      continue;
+    }
+    if (!Array.isArray(annotation.rects) || annotation.rects.length === 0) continue;
+    const covered = [];
+    for (const position of matches) {
+      const rects = quoteRectsForMatch(index, position, wanted.length);
+      if (rects.length > 0 && rectsInsideBoxes(rects, annotation.rects)) covered.push(position);
+    }
+    if (covered.length !== 1) continue;
+    contexts.set(annotation.id, contextForMatch(index, covered[0], wanted.length));
+  }
+  return contexts;
+}
+function applyAnnotationTextContexts(annotations, contexts) {
+  if (!(contexts instanceof Map) || contexts.size === 0) return { annotations, changed: false };
+  let changed = false;
+  const next = annotations.map((annotation) => {
+    if (annotation.textContext) return annotation;
+    const context = contexts.get(annotation.id);
+    if (context === void 0) return annotation;
+    changed = true;
+    return { ...annotation, textContext: context };
+  });
+  return changed ? { annotations: next, changed: true } : { annotations, changed: false };
+}
+function applyAnnotationHighlights(annotations, patches) {
+  if (!(patches instanceof Map) || patches.size === 0) return { annotations, changed: false };
+  let changed = false;
+  const next = annotations.map((annotation) => {
+    const patch = patches.get(annotation.id);
+    if (patch === void 0) return annotation;
+    if (annotationSourceKey(annotation.source) !== patch.sourceKey) return annotation;
+    if (patch.markStale === true) {
+      if (annotation.source?.anchorState === "stale") return annotation;
+      changed = true;
+      return {
+        ...annotation,
+        source: { ...annotation.source, anchorState: "stale" },
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+    if (annotation.page === patch.page && sameRects(annotation.rects, patch.rects)) return annotation;
+    changed = true;
+    return {
+      ...annotation,
+      page: patch.page,
+      rects: patch.rects,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  });
+  return changed ? { annotations: next, changed: true } : { annotations, changed: false };
+}
+
 // src/FastPdf.jsx
 var { useCallback: useCallback2, useEffect: useEffect4, useLayoutEffect, useMemo: useMemo4, useRef: useRef4, useState: useState3 } = React4;
 var PAGE_GAP = 12;
@@ -71330,9 +71735,30 @@ function pointerInPage(element, event) {
     y: Math.min(100, Math.max(0, (event.clientY - top2) / height * 100))
   };
 }
-function roundedRect(rect) {
+function roundedRect2(rect) {
   const round = (value) => Math.round(value * 1e3) / 1e3;
   return { x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) };
+}
+function normalizedTextFragment(value) {
+  return String(value ?? "").replace(/\s+/g, "");
+}
+function selectionTextContext(range, pageElement) {
+  const layer2 = pageElement.querySelector(".textLayer");
+  if (layer2 === null) return null;
+  const beforeRange = document.createRange();
+  const afterRange = document.createRange();
+  try {
+    beforeRange.selectNodeContents(layer2);
+    beforeRange.setEnd(range.startContainer, range.startOffset);
+    afterRange.selectNodeContents(layer2);
+    afterRange.setStart(range.endContainer, range.endOffset);
+  } catch {
+    return null;
+  }
+  const before = normalizedTextFragment(beforeRange.toString()).slice(-64);
+  const after = normalizedTextFragment(afterRange.toString()).slice(0, 64);
+  if (before.length === 0 && after.length === 0) return null;
+  return { before, after };
 }
 function makeLayout(sizes, viewportWidth, zoomPreference) {
   if (viewportWidth <= 0 || sizes.length === 0) return null;
@@ -71723,7 +72149,8 @@ function FastPdfLayout({
   const pendingScrollRef = useRef4(null);
   const viewportWidthRef = useRef4(0);
   const zoomTargetRef = useRef4(null);
-  const [annotations, setAnnotations] = useState3(() => loadAnnotations(storageKey, total));
+  const [annotations, setAnnotationsState] = useState3(() => loadAnnotations(storageKey, total));
+  const [annotationSyncTick, setAnnotationSyncTick] = useState3(0);
   const [highlightsVisible, setHighlightsVisible] = useState3(initialUi.highlightsVisible);
   const [annotationsOpen, setAnnotationsOpen] = useState3(initialUi.annotationsOpen);
   const [pending, setPending] = useState3(null);
@@ -71737,10 +72164,52 @@ function FastPdfLayout({
   const [excludedAiIds, setExcludedAiIds] = useState3(() => /* @__PURE__ */ new Set());
   const [showResolvedAnnotations, setShowResolvedAnnotations] = useState3(initialUi.showResolvedAnnotations);
   const annotationsRef = useRef4(annotations);
+  const annotationRevisionRef = useRef4(0);
+  const setAnnotations = useCallback2((updater) => {
+    annotationRevisionRef.current += 1;
+    setAnnotationsState(updater);
+  }, []);
+  const annotationProjectionRef = useRef4({ document: null, sources: /* @__PURE__ */ new Map(), run: 0, syncTick: -1 });
+  const annotationContextRef = useRef4({ document: null, pending: /* @__PURE__ */ new Set(), done: /* @__PURE__ */ new Set() });
   const pdfDocumentRef = useRef4(pdfDocument);
   pdfDocumentRef.current = pdfDocument;
   const viewerDocumentRef = useRef4(null);
-  const annotationSyncRef = useRef4({ projectDir: null, ready: false, lastSerialized: null, saving: false });
+  const annotationSyncRef = useRef4({
+    projectDir: null,
+    ready: false,
+    lastSerialized: null,
+    saving: false,
+    saveToken: null
+  });
+  const flushAnnotationSave = useCallback2(async () => {
+    const sync = annotationSyncRef.current;
+    const projectDir = sync.projectDir;
+    if (projectDir === null || !sync.ready || sync.saving) return;
+    const token = {};
+    sync.saving = true;
+    sync.saveToken = token;
+    try {
+      while (sync.ready && sync.projectDir === projectDir) {
+        const serialized = JSON.stringify(annotationsRef.current);
+        if (serialized === sync.lastSerialized) break;
+        sync.lastSerialized = serialized;
+        try {
+          await bridgePost("/annotations-save", {
+            projectDir,
+            annotations: annotationsRef.current
+          });
+        } catch {
+          if (sync.lastSerialized === serialized) sync.lastSerialized = null;
+          break;
+        }
+      }
+    } finally {
+      if (sync.saveToken === token) {
+        sync.saving = false;
+        sync.saveToken = null;
+      }
+    }
+  }, []);
   const toastTimerRef = useRef4(null);
   const mainRef = useRef4(null);
   const moreRef = useRef4(null);
@@ -71750,6 +72219,7 @@ function FastPdfLayout({
   const [texOpen, setTexOpen] = useState3(initialUi.texOpen);
   const [texOnRight, setTexOnRight] = useState3(initialUi.texOnRight);
   const [texShare, setTexShare] = useState3(initialUi.texShare);
+  const [sourcePaneActive, setSourcePaneActive] = useState3(false);
   const [texSyncTarget, setTexSyncTarget] = useState3(null);
   const [texPulse, setTexPulse] = useState3(null);
   const lastReadingAnchorRef = useRef4(null);
@@ -71879,28 +72349,38 @@ function FastPdfLayout({
   }, [annotations, storageKey]);
   useEffect4(() => {
     if (texProject === null) return void 0;
-    let cancelled = false;
+    const projectDir = texProject.projectDir;
     const sync = annotationSyncRef.current;
-    sync.projectDir = texProject.projectDir;
+    if (sync.ready && sync.projectDir === projectDir) {
+      const normalized = normalizeAnnotationList(annotationsRef.current, total);
+      if (JSON.stringify(normalized) !== JSON.stringify(annotationsRef.current)) setAnnotations(normalized);
+      return void 0;
+    }
+    let cancelled = false;
+    if (sync.projectDir !== projectDir) {
+      sync.saving = false;
+      sync.saveToken = null;
+    }
+    sync.projectDir = projectDir;
     sync.ready = false;
     sync.lastSerialized = null;
+    const startedRevision = annotationRevisionRef.current;
     void (async () => {
       try {
-        const host = await bridgePost("/annotations", { projectDir: texProject.projectDir });
+        const host = await bridgePost("/annotations", { projectDir });
         if (cancelled) return;
         if (host.exists) {
           const normalized = normalizeAnnotationList(host.annotations, total);
-          sync.lastSerialized = JSON.stringify(normalized);
+          const serialized = JSON.stringify(normalized);
+          sync.lastSerialized = serialized;
           sync.ready = true;
-          if (sync.lastSerialized !== JSON.stringify(annotationsRef.current)) setAnnotations(normalized);
+          setAnnotationSyncTick((value) => value + 1);
+          if (annotationRevisionRef.current === startedRevision && serialized !== JSON.stringify(annotationsRef.current)) setAnnotations(normalized);
         } else {
           const local = annotationsRef.current;
-          if (local.length > 0) {
-            await bridgePost("/annotations-save", { projectDir: texProject.projectDir, annotations: local });
-            if (cancelled) return;
-          }
-          sync.lastSerialized = JSON.stringify(local);
           sync.ready = true;
+          sync.lastSerialized = local.length > 0 ? null : "[]";
+          setAnnotationSyncTick((value) => value + 1);
         }
       } catch {
         if (!cancelled) sync.ready = false;
@@ -71915,16 +72395,8 @@ function FastPdfLayout({
     const sync = annotationSyncRef.current;
     const projectDir = texProject.projectDir;
     if (!sync.ready || sync.projectDir !== projectDir) return;
-    const serialized = JSON.stringify(annotations);
-    if (serialized === sync.lastSerialized) return;
-    sync.lastSerialized = serialized;
-    sync.saving = true;
-    void bridgePost("/annotations-save", { projectDir, annotations }).catch(() => {
-      if (sync.lastSerialized === serialized) sync.lastSerialized = null;
-    }).finally(() => {
-      if (sync.projectDir === projectDir) sync.saving = false;
-    });
-  }, [annotations, texProject?.projectDir]);
+    void flushAnnotationSave();
+  }, [annotations, texProject?.projectDir, annotationSyncTick, flushAnnotationSave]);
   useEffect4(() => {
     if (texProject === null) return void 0;
     const projectDir = texProject.projectDir;
@@ -71933,18 +72405,22 @@ function FastPdfLayout({
     const poll = async () => {
       const sync = annotationSyncRef.current;
       if (!cancelled && sync.ready && !sync.saving && sync.projectDir === projectDir) {
-        try {
-          const host = await bridgePost("/annotations", { projectDir });
-          if (cancelled) return;
-          if (host.exists) {
-            const normalized = normalizeAnnotationList(host.annotations, total);
-            const serialized = JSON.stringify(normalized);
-            if (serialized !== sync.lastSerialized) {
-              sync.lastSerialized = serialized;
-              if (serialized !== JSON.stringify(annotationsRef.current)) setAnnotations(normalized);
+        const startedSerialized = JSON.stringify(annotationsRef.current);
+        if (startedSerialized === sync.lastSerialized) {
+          const startedRevision = annotationRevisionRef.current;
+          try {
+            const host = await bridgePost("/annotations", { projectDir });
+            const localSerialized = JSON.stringify(annotationsRef.current);
+            if (!cancelled && sync.ready && !sync.saving && sync.projectDir === projectDir && annotationRevisionRef.current === startedRevision && localSerialized === startedSerialized && host.exists) {
+              const normalized = normalizeAnnotationList(host.annotations, total);
+              const serialized = JSON.stringify(normalized);
+              if (serialized !== sync.lastSerialized) {
+                sync.lastSerialized = serialized;
+                if (serialized !== localSerialized) setAnnotations(normalized);
+              }
             }
+          } catch {
           }
-        } catch {
         }
       }
       if (!cancelled) timer = setTimeout(poll, 1400);
@@ -72220,22 +72696,6 @@ function FastPdfLayout({
     anchorRef.current = captureReadingAnchor(scrollerRef.current, layoutRef.current);
     setOutlineOpen((open) => !open);
   };
-  const stepZoom = (direction) => {
-    const currentLayout = layoutRef.current;
-    if (currentLayout === null) return;
-    const base2 = zoomTargetRef.current ?? currentLayout.zoom;
-    const next = Math.min(3, Math.max(0.25, Math.round((base2 + direction * 0.1) * 10) / 10));
-    if (Math.abs(next - base2) < 1e-3) return;
-    zoomTargetRef.current = next;
-    anchorRef.current = captureReadingAnchor(scrollerRef.current, currentLayout);
-    setZoomPreference(next);
-  };
-  const fitWidth = () => {
-    if (zoomPreference === null) return;
-    zoomTargetRef.current = null;
-    anchorRef.current = captureReadingAnchor(scrollerRef.current, layoutRef.current);
-    setZoomPreference(null);
-  };
   const toggleAnnotations = () => {
     setAnnotationsOpen((open) => !open);
   };
@@ -72338,7 +72798,7 @@ function FastPdfLayout({
       const right = Math.max(0, Math.min(100, (clientRect.right - contentLeft) / width * 100));
       const bottom = Math.max(0, Math.min(100, (clientRect.bottom - contentTop) / height * 100));
       if (right - x <= 0 || bottom - y <= 0) continue;
-      rawRects.push(roundedRect({ x, y, w: right - x, h: bottom - y }));
+      rawRects.push(roundedRect2({ x, y, w: right - x, h: bottom - y }));
     }
     rawRects.sort((left, right) => left.y - right.y || left.x - right.x);
     const rects = [];
@@ -72369,6 +72829,8 @@ function FastPdfLayout({
       });
       return;
     }
+    const textContext = selectionTextContext(range, startPage);
+    if (textContext !== null && fullQuote.length > 4e3) textContext.after = "";
     const rangeRects = [...range.getClientRects()];
     const selectionRect = rangeRects[rangeRects.length - 1] ?? range.getBoundingClientRect();
     const below = selectionRect.bottom + 42 <= window.innerHeight;
@@ -72376,6 +72838,7 @@ function FastPdfLayout({
       page: pageNumber,
       rects,
       quote,
+      textContext,
       x: Math.max(72, Math.min(window.innerWidth - 72, selectionRect.left + selectionRect.width / 2)),
       y: below ? selectionRect.bottom + 8 : Math.max(8, selectionRect.top - 38)
     });
@@ -72391,6 +72854,7 @@ function FastPdfLayout({
       page: draft.page,
       rects: draft.rects,
       quote: draft.quote,
+      textContext: draft.textContext ?? null,
       source: null,
       sourceState: "locating"
     });
@@ -72422,6 +72886,7 @@ function FastPdfLayout({
       kind: pending.kind,
       rects: pending.rects,
       quote: pending.quote ?? "",
+      textContext: pending.textContext ?? null,
       source: pending.source ?? null,
       comment: comment2,
       status: "open",
@@ -72558,7 +73023,7 @@ ${prompt2}` : prompt2);
       const widthPt = size.width * 0.75;
       const heightPt = size.height * 0.75;
       const x = Math.min(100, Math.max(0, box.x / widthPt * 100));
-      const y = Math.min(100, Math.max(0, box.y / heightPt * 100));
+      const y = Math.min(100, Math.max(0, (box.y - box.height) / heightPt * 100));
       const w = Math.min(100 - x, Math.max(0.5, box.width / widthPt * 100));
       const h = Math.min(100 - y, Math.max(0.5, box.height / heightPt * 100));
       const target = currentLayout.offsets[index] + currentLayout.heights[index] * y / 100 - scroller.clientHeight * 0.32;
@@ -72580,17 +73045,85 @@ ${prompt2}` : prompt2);
       const bytes = await fetchCompiledPdf(result.pdfPath);
       onPdfCompiled?.(bytes);
       try {
+        const submitted = annotationsRef.current;
+        const submittedRevision = annotationRevisionRef.current;
         const relocated = await bridgePost("/annotations-reanchor", {
           projectDir: texProject.projectDir,
-          annotations: annotationsRef.current
+          annotations: submitted
         });
-        if (relocated.changed) setAnnotations(normalizeAnnotationList(relocated.annotations, total));
+        if (relocated.changed && annotationRevisionRef.current === submittedRevision) {
+          setAnnotations(normalizeAnnotationList(relocated.annotations, total));
+        }
       } catch {
       }
     } catch (error) {
       showToast(t2("texPdfRefreshFailed", { message: String(error?.message ?? error) }));
     }
   };
+  useEffect4(() => {
+    if (pdfDocument === null || pdfDocument === void 0 || annotations.length === 0) return;
+    const state = annotationContextRef.current;
+    if (state.document !== pdfDocument) {
+      state.document = pdfDocument;
+      state.pending = /* @__PURE__ */ new Set();
+      state.done = /* @__PURE__ */ new Set();
+    }
+    const missing = annotations.filter((annotation) => annotation?.kind === "text" && !annotation.textContext && !state.pending.has(annotation.id) && !state.done.has(annotation.id));
+    if (missing.length === 0) return;
+    for (const annotation of missing) state.pending.add(annotation.id);
+    void captureAnnotationTextContexts(pdfDocument, missing).then((contexts) => {
+      if (state.document !== pdfDocument) return;
+      for (const annotation of missing) {
+        state.pending.delete(annotation.id);
+        state.done.add(annotation.id);
+      }
+      if (contexts.size === 0) return;
+      setAnnotations((previous) => {
+        const merged = applyAnnotationTextContexts(previous, contexts);
+        return merged.changed ? merged.annotations : previous;
+      });
+    }).catch(() => {
+      if (state.document !== pdfDocument) return;
+      for (const annotation of missing) {
+        state.pending.delete(annotation.id);
+        state.done.add(annotation.id);
+      }
+    });
+  }, [annotations, pdfDocument]);
+  useEffect4(() => {
+    if (!annotationSyncRef.current.ready) return;
+    if (texProject === null || pdfDocument === null || pdfDocument === void 0 || sizes.length === 0) return;
+    const sources = /* @__PURE__ */ new Map();
+    for (const annotation of annotations) {
+      const source = annotation?.source;
+      if (source === null || source === void 0 || typeof source.file !== "string" || !Number.isInteger(source.line)) continue;
+      const endLine = Number.isInteger(source.endLine) ? Math.max(source.line, source.endLine) : source.line;
+      sources.set(annotation.id, `${source.file}|${source.line}|${endLine}|${source.anchorState ?? ""}`);
+    }
+    const state = annotationProjectionRef.current;
+    let trigger = state.document !== pdfDocument || state.syncTick !== annotationSyncTick;
+    if (!trigger) {
+      for (const [id, value] of sources) {
+        if (state.sources.has(id) && state.sources.get(id) !== value) {
+          trigger = true;
+          break;
+        }
+      }
+    }
+    state.document = pdfDocument;
+    state.sources = sources;
+    state.syncTick = annotationSyncTick;
+    if (!trigger) return;
+    const run = ++state.run;
+    void projectAnnotationHighlights(texProject, annotations, sizes, pdfDocument).then((patches) => {
+      if (run !== state.run || patches.size === 0) return;
+      setAnnotations((previous) => {
+        const merged = applyAnnotationHighlights(previous, patches);
+        return merged.changed ? merged.annotations : previous;
+      });
+    }).catch(() => {
+    });
+  }, [annotations, annotationSyncTick, pdfDocument, sizes, texProject]);
   const saveProjectSettings = async (config) => {
     if (texProject === null) return null;
     const project = await bridgePost("/project-config", {
@@ -72612,6 +73145,14 @@ ${prompt2}` : prompt2);
   const visibleNumberedAnnotations = showResolvedAnnotations ? numberedAnnotations : numberedAnnotations.filter((annotation) => annotation.status !== "resolved");
   const visibleAnnotationCount = visibleNumberedAnnotations.length;
   const workbenchActive = texProject !== null && texOpen;
+  useEffect4(() => {
+    if (workbenchActive && annotationsOpen) return;
+    setSourcePaneActive(false);
+  }, [workbenchActive, annotationsOpen]);
+  const trackSourcePanePointer = (event) => {
+    const target = event.target;
+    setSourcePaneActive(target instanceof Element && target.closest(".dsh-texedit-code") !== null);
+  };
   const texPane = workbenchActive ? /* @__PURE__ */ React4.createElement(
     TexWorkbench,
     {
@@ -72694,7 +73235,8 @@ ${prompt2}` : prompt2);
       "data-tex-edit-reader": true,
       role: "region",
       "aria-label": t2("readerLabel"),
-      onMouseUp: handleTextMouseUp
+      onMouseUp: handleTextMouseUp,
+      onPointerDownCapture: trackSourcePanePointer
     },
     selectionAction !== null && /* @__PURE__ */ React4.createElement(
       "button",
@@ -72833,17 +73375,7 @@ ${prompt2}` : prompt2);
         onClick: () => goToPage(currentPage + 1)
       },
       "\u203A"
-    )), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texview-tools-spacer" }), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-zoom-tools" }, /* @__PURE__ */ React4.createElement("button", { type: "button", "aria-label": t2("zoomOut"), title: t2("zoomOut"), onClick: () => stepZoom(-1) }, "\u2212"), /* @__PURE__ */ React4.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texview-zoom-value",
-        "aria-label": t2("zoomCurrent", { percent: Math.round((layout?.zoom ?? 1) * 100) }),
-        title: t2("fitWidth"),
-        onClick: fitWidth
-      },
-      zoomPreference === null ? t2("fitWidth") : `${Math.round((layout?.zoom ?? 1) * 100)}%`
-    ), /* @__PURE__ */ React4.createElement("button", { type: "button", "aria-label": t2("zoomIn"), title: t2("zoomIn"), onClick: () => stepZoom(1) }, "+"))),
+    ))),
     texProject === null && texProjectError && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React4.createElement("span", null, texProjectError), /* @__PURE__ */ React4.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
     /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React4.createElement("div", { ref: outlineRef, className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React4.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !workbenchActive && /* @__PURE__ */ React4.createElement(
       AnnotationPanel,
@@ -72898,11 +73430,12 @@ ${prompt2}` : prompt2);
         onOpenAnnotation: revealAnnotation,
         t: t2
       }
-    )), /* @__PURE__ */ React4.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" }), refreshError !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-refresh-error", role: "alert" }, /* @__PURE__ */ React4.createElement("span", null, t2("failed", { message: messageOf(refreshError) })), /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, t2("retry")))), annotationsOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
+    )), /* @__PURE__ */ React4.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" })), annotationsOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
       AnnotationPanel,
       {
         overlay: true,
-        overlayInsetLeft: outlineOpen ? outlineWidth : 0,
+        overlayInsetRight: outlineOpen ? outlineWidth : 0,
+        sourceActive: sourcePaneActive,
         annotations,
         pending,
         draftComment,
@@ -72944,6 +73477,7 @@ function pagePositionLabel(page, labels, t2) {
 function AnnotationPanel({
   overlay,
   overlayInsetLeft = 0,
+  overlayInsetRight = 0,
   annotations,
   pending,
   draftComment,
@@ -72973,11 +73507,13 @@ function AnnotationPanel({
   toast,
   storageFailed,
   sourceTheme,
+  sourceActive = false,
   t: t2
 }) {
   const cardRefs = useRef4(/* @__PURE__ */ new Map());
   const panelRef = useRef4(null);
   const panelDragRef = useRef4(null);
+  const panelBoundsReadyRef = useRef4(false);
   const [panelPosition, setPanelPosition] = useState3(loadPanelPosition);
   const [panelSize, setPanelSize] = useState3(loadPanelSize);
   const [panelBounds, setPanelBounds] = useState3({ x: 0, y: 0 });
@@ -72989,12 +73525,18 @@ function AnnotationPanel({
   const fillTitle = selectedAnnotations.length > 0 ? t2("sendToAiHint") : selectableAnnotations.length > 0 ? t2("aiPromptNoSelection") : annotations.some((annotation) => annotation.reviewId) ? t2("aiPromptReviewPending") : t2("aiPromptNoPending");
   const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
     Math.max(0, overlayInsetLeft),
-    Math.max(0, parent.clientWidth - panel.offsetWidth - PANEL_MARGIN * 2)
+    Math.max(0, parent.clientWidth - Math.max(0, overlayInsetRight) - panel.offsetWidth - PANEL_MARGIN * 2)
   ));
   const panelStyle = overlay ? {
     left: `${PANEL_MARGIN + panelInset + panelPosition.x * panelBounds.x}px`,
     top: `${PANEL_MARGIN + panelPosition.y * panelBounds.y}px`,
-    ...panelSize ? { width: `${panelSize.width}px`, height: `${panelSize.height}px` } : {}
+    ...panelSize ? { width: `${panelSize.width}px`, height: `${panelSize.height}px` } : {},
+    // Stop the bottom-right resize handle at the workspace edge so the
+    // top-left corner never has to move to keep the panel in bounds.
+    ...panelSize ? {
+      maxWidth: `${panelSize.width + panelBounds.x * (1 - panelPosition.x)}px`,
+      maxHeight: `${panelSize.height + panelBounds.y * (1 - panelPosition.y)}px`
+    } : {}
   } : void 0;
   const draftKeyDown = (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -73022,15 +73564,35 @@ function AnnotationPanel({
       const inlineWidth = Number.parseFloat(panel.style.width);
       const inlineHeight = Number.parseFloat(panel.style.height);
       if (Number.isFinite(inlineWidth) && Number.isFinite(inlineHeight) && inlineWidth > 0 && inlineHeight > 0) {
-        setPanelSize((previous) => previous !== null && Math.round(previous.width) === Math.round(inlineWidth) && Math.round(previous.height) === Math.round(inlineHeight) ? previous : { width: Math.round(inlineWidth), height: Math.round(inlineHeight) });
+        const measuredWidth = panel.offsetWidth;
+        const measuredHeight = panel.offsetHeight;
+        setPanelSize((previous) => previous !== null && Math.round(previous.width) === Math.round(measuredWidth) && Math.round(previous.height) === Math.round(measuredHeight) ? previous : { width: Math.round(measuredWidth), height: Math.round(measuredHeight) });
       }
       const inset = clampOverlayInset(parent, panel);
       setPanelInset((previous) => previous === inset ? previous : inset);
       const next = {
-        x: Math.max(0, parent.clientWidth - inset - panel.offsetWidth - PANEL_MARGIN * 2),
+        x: Math.max(0, parent.clientWidth - inset - Math.max(0, overlayInsetRight) - panel.offsetWidth - PANEL_MARGIN * 2),
         y: Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2)
       };
       setPanelBounds((previous) => previous.x === next.x && previous.y === next.y ? previous : next);
+      if (!panelBoundsReadyRef.current) {
+        panelBoundsReadyRef.current = true;
+        return;
+      }
+      const parentRect = parent.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      const currentLeft = panelRect.left - parentRect.left - parent.clientLeft;
+      const currentTop = panelRect.top - parentRect.top - parent.clientTop;
+      setPanelPosition((previous) => {
+        const left = Math.max(PANEL_MARGIN + inset, Math.min(currentLeft, PANEL_MARGIN + inset + next.x));
+        const top2 = Math.max(PANEL_MARGIN, Math.min(currentTop, PANEL_MARGIN + next.y));
+        const ratio = {
+          x: next.x > 0 ? (left - PANEL_MARGIN - inset) / next.x : 0,
+          y: next.y > 0 ? (top2 - PANEL_MARGIN) / next.y : 0
+        };
+        if (Math.abs(ratio.x - previous.x) < 5e-4 && Math.abs(ratio.y - previous.y) < 5e-4) return previous;
+        return ratio;
+      });
     };
     updateBounds();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateBounds);
@@ -73041,7 +73603,7 @@ function AnnotationPanel({
       observer?.disconnect();
       window.removeEventListener("resize", updateBounds);
     };
-  }, [overlay, overlayInsetLeft]);
+  }, [overlay, overlayInsetLeft, overlayInsetRight]);
   useEffect4(() => {
     if (!overlay || panelSize === null) return;
     try {
@@ -73049,6 +73611,13 @@ function AnnotationPanel({
     } catch {
     }
   }, [overlay, panelSize]);
+  useEffect4(() => {
+    if (!overlay) return;
+    try {
+      window.localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(panelPosition));
+    } catch {
+    }
+  }, [overlay, panelPosition]);
   const beginPanelDrag = (event) => {
     if (!overlay || event.button !== 0) return;
     const panel = panelRef.current;
@@ -73058,14 +73627,14 @@ function AnnotationPanel({
     const panelRect = panel.getBoundingClientRect();
     const parentRect = parent.getBoundingClientRect();
     const inset = clampOverlayInset(parent, panel);
-    const maxX = Math.max(0, parent.clientWidth - inset - panel.offsetWidth - PANEL_MARGIN * 2);
+    const maxX = Math.max(0, parent.clientWidth - inset - Math.max(0, overlayInsetRight) - panel.offsetWidth - PANEL_MARGIN * 2);
     const maxY = Math.max(0, parent.clientHeight - panel.offsetHeight - PANEL_MARGIN * 2);
     panelDragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      startLeft: panelRect.left - parentRect.left,
-      startTop: panelRect.top - parentRect.top,
+      startLeft: panelRect.left - parentRect.left - parent.clientLeft,
+      startTop: panelRect.top - parentRect.top - parent.clientTop,
       inset,
       maxX,
       maxY,
@@ -73113,9 +73682,10 @@ function AnnotationPanel({
       className: `dsh-texedit-panel${overlay ? " dsh-texedit-panel-overlay" : ""}`,
       style: { ...panelStyle, ...themeStyle(sourceTheme) },
       "data-source-theme": sourceThemeId,
+      "data-source-active": overlay && sourceActive ? "true" : void 0,
       "aria-label": t2("annotations")
     },
-    /* @__PURE__ */ React4.createElement(
+    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React4.createElement(
       "div",
       {
         className: "dsh-texedit-panel-head",
@@ -73164,8 +73734,7 @@ function AnnotationPanel({
         },
         showResolved ? t2("hideResolved") : t2("showResolved")
       )
-    ),
-    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-panel-actions" }, /* @__PURE__ */ React4.createElement(
+    ), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-panel-actions" }, /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
@@ -73177,7 +73746,7 @@ function AnnotationPanel({
       },
       t2("sendToAi"),
       selectedAnnotations.length > 0 && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-fill-count", "aria-hidden": "true" }, selectedAnnotations.length)
-    ), canUndoDelete && /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: onUndoDelete }, t2("undoDelete"))),
+    ), canUndoDelete && /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: onUndoDelete }, t2("undoDelete")))),
     storageFailed && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")),
     pending !== null && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card", "data-draft": "true", "data-kind": pending.kind }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-head" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-badge", "aria-hidden": "true" }, "\uFF0B"), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(pending.page, labels, t2))), (pending.quote.length > 0 || pending.source !== null && pending.source !== void 0 || pending.sourceState === "locating" || pending.sourceState === "unmapped") && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-content" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-head" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel")), pending.sourceState === "locating" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "locating" }, t2("texLocating")), pending.source !== null && pending.source !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, pending.source.file, ":", pending.source.line, pending.source.endLine > pending.source.line ? `\u2013${pending.source.endLine}` : ""), pending.sourceState === "unmapped" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "unmapped" }, t2("texLocatingFailed"))), pending.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, pending.quote)), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-annotation-comment" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel")), /* @__PURE__ */ React4.createElement(
       "textarea",
@@ -73546,7 +74115,7 @@ var zh = {
   reviewAdjustAppended: "\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u8FFD\u52A0\u5230\u5BF9\u8BDD\u6846\uFF0C\u539F\u6709\u8349\u7A3F\u4FDD\u7559\uFF0C\u8BF7\u786E\u8BA4\u540E\u53D1\u9001",
   reviewAdjustCopied: "\u65E0\u6CD5\u5199\u5165\u5BF9\u8BDD\u6846\uFF0C\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F",
   reviewSaveFailed: "\u5BA1\u9605\u64CD\u4F5C\u5931\u8D25\uFF1A{message}",
-  texAnchorStale: "\u6E90\u7801\u4F4D\u7F6E\u5DF2\u53D8\u5316\uFF0C\u6682\u65F6\u65E0\u6CD5\u53EF\u9760\u91CD\u65B0\u5B9A\u4F4D\uFF0C\u8BF7\u6838\u5BF9\u3002",
+  texAnchorStale: "\u6E90\u7801\u4F4D\u7F6E\u6216\u91CD\u590D\u6587\u5B57\u65E0\u6CD5\u552F\u4E00\u786E\u5B9A\uFF0C\u6682\u65F6\u65E0\u6CD5\u53EF\u9760\u91CD\u65B0\u5B9A\u4F4D\uFF0C\u8BF7\u6838\u5BF9\u3002",
   deleteAnnotation: "\u5220\u9664\u6279\u6CE8",
   deleteAnnotationNumbered: "\u5220\u9664\u7B2C {number} \u6761\u6279\u6CE8",
   delete: "\u5220\u9664",
@@ -73647,9 +74216,9 @@ var zh = {
   texDirtyHint: "\u6E90\u7801\u5DF2\u6539\u52A8\uFF0C\u8BF7\u70B9\u51FB\u4FDD\u5B58\uFF08Ctrl+S\uFF09\u6216\u7F16\u8BD1\uFF08Ctrl+Shift+S\uFF09",
   texCompile: "\u7F16\u8BD1",
   texCompilingShort: "\u7F16\u8BD1\u4E2D\u2026",
-  texCompileHint: "\u4FDD\u5B58\u5F53\u524D\u6587\u4EF6\uFF0C\u6309\u9879\u76EE\u8BBE\u7F6E\u7F16\u8BD1\u5E76\u5237\u65B0 PDF \u9884\u89C8\uFF08Ctrl+Shift+S\uFF09",
+  texCompileHint: "\u4FDD\u5B58\u5E76\u7F16\u8BD1\uFF08Ctrl+Shift+S\uFF09",
   texCompiling: "\u6B63\u5728\u7F16\u8BD1\u2026",
-  texCompiled: "\u7F16\u8BD1\u6210\u529F\uFF0CPDF \u5DF2\u5237\u65B0\uFF1B\u53EF\u7EE7\u7EED\u70B9\u9009\u6587\u5B57\u6216\u6E90\u7801\u53CC\u5411\u5B9A\u4F4D",
+  texCompiled: "\u7F16\u8BD1\u6210\u529F",
   texCompileFailed: "\u7F16\u8BD1\u5931\u8D25\uFF08\u9000\u51FA\u7801 {code}\uFF09",
   texCursor: "\u884C {line}\uFF0C\u5217 {column}",
   texFontGroup: "LaTeX \u6E90\u7801\u5B57\u53F7\u8BBE\u7F6E",
@@ -73683,10 +74252,10 @@ var zh = {
   texThemeLabel: "\u4E3B\u9898",
   texThemeAria: "\u6E90\u7801\u4E3B\u9898\u914D\u8272",
   texThemeHint: "\u66F4\u6362\u6E90\u7801\u533A\u57DF\u7684\u4E3B\u9898\u914D\u8272\uFF08\u6696\u767D\u3001Solarized\u3001Monokai\u3001Tomorrow Night \u7B49\uFF09\u3002\u9009\u62E9\u81EA\u52A8\u4FDD\u5B58\u5728\u672C\u673A\u3002",
-  texVimLabel: "Vim \u5FEB\u6377\u952E",
-  texVimAria: "Vim \u5FEB\u6377\u952E\u6A21\u5F0F",
+  texVimLabel: "Vim \u6A21\u5F0F",
+  texVimAria: "Vim \u6A21\u5F0F",
   texVimOnHint: "Vim \u6A21\u5F0F\u5DF2\u5F00\u542F\uFF08\u9ED8\u8BA4 Normal\uFF09\uFF1Ai \u8FDB\u5165\u63D2\u5165\uFF0CEsc \u8FD4\u56DE Normal\uFF1B\u652F\u6301 hjkl \u79FB\u52A8\u3001dd/yy/p \u7B49\u64CD\u4F5C\uFF0Cu/Ctrl+r \u64A4\u9500\u91CD\u505A\u3001:w \u4FDD\u5B58\u3002\u70B9\u51FB\u5173\u95ED\u3002",
-  texVimOffHint: "Vim \u6A21\u5F0F\u5DF2\u5173\u95ED\uFF08\u9ED8\u8BA4\u666E\u901A\u7F16\u8F91\uFF09\u3002\u70B9\u51FB\u5F00\u542F Vim \u5FEB\u6377\u952E\u3002",
+  texVimOffHint: "Vim \u6A21\u5F0F\u5DF2\u5173\u95ED\uFF08\u9ED8\u8BA4\u666E\u901A\u7F16\u8F91\uFF09\u3002\u70B9\u51FB\u5F00\u542F Vim \u6A21\u5F0F\u3002",
   texSettingsButton: "\u8BBE\u7F6E",
   texSettingsTitle: "\u8BBE\u7F6E",
   texSettingsHint: "\u8BBE\u7F6E\uFF1A\u5916\u89C2\u3001\u7F16\u8BD1\u548C\u9AD8\u7EA7\u9009\u9879",
@@ -73849,7 +74418,7 @@ var en = {
   reviewAdjustAppended: "Adjustment instructions were appended to the composer; your draft was preserved \u2014 review and send them",
   reviewAdjustCopied: "Could not write to the composer; adjustment instructions were copied",
   reviewSaveFailed: "Review action failed: {message}",
-  texAnchorStale: "The source location changed and could not be reliably re-matched. Please check it.",
+  texAnchorStale: "The source location or repeated text could not be uniquely determined, so the highlight could not be reliably re-matched. Please check it.",
   deleteAnnotation: "Delete comment",
   deleteAnnotationNumbered: "Delete comment {number}",
   delete: "Delete",
@@ -73950,9 +74519,9 @@ var en = {
   texDirtyHint: "Source changed. Save (Ctrl+S) or compile (Ctrl+Shift+S).",
   texCompile: "Compile",
   texCompilingShort: "Compiling\u2026",
-  texCompileHint: "Save the current file, compile with the project settings and refresh the PDF preview (Ctrl+Shift+S)",
+  texCompileHint: "Save and compile (Ctrl+Shift+S)",
   texCompiling: "Compiling\u2026",
-  texCompiled: "Compiled; the PDF was refreshed. PDF and source remain bidirectionally linked.",
+  texCompiled: "Compiled successfully",
   texCompileFailed: "Compilation failed (exit {code})",
   texCursor: "Ln {line}, Col {column}",
   texFontGroup: "LaTeX source font size",
@@ -73986,10 +74555,10 @@ var en = {
   texThemeLabel: "Theme",
   texThemeAria: "Source background theme",
   texThemeHint: "Change the source background palette (warm light, Solarized, Monokai, Tomorrow Night and more). The choice is saved on this computer.",
-  texVimLabel: "Vim keybindings",
-  texVimAria: "Vim keybindings mode",
+  texVimLabel: "Vim mode",
+  texVimAria: "Vim mode",
   texVimOnHint: "Vim mode is ON (starts in Normal): i enters Insert, Esc returns to Normal; supports hjkl movement, dd/yy/p, u/Ctrl+r undo/redo and :w to save. Click to turn off.",
-  texVimOffHint: "Vim mode is OFF (normal editing by default). Click to enable Vim keybindings.",
+  texVimOffHint: "Vim mode is OFF (normal editing by default). Click to enable Vim mode.",
   texSettingsButton: "Settings",
   texSettingsTitle: "Settings",
   texSettingsHint: "Settings: appearance, build and advanced options",

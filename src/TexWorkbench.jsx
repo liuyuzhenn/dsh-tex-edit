@@ -1859,15 +1859,9 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           }} />
       </div>
       <div className="dsh-texedit-code-status" data-kind={status.kind} role={status.kind === 'error' ? 'alert' : undefined}>
-        <div className="dsh-texedit-code-statusline" title={status.text ? undefined : t('texAltClickHint')}>
+        <div className="dsh-texedit-code-statusline">
           <span className="dsh-texedit-code-message">
-            {status.text || (
-              <>
-                <span className="dsh-texedit-alt-cap">{t('texAltCap')}</span>
-                {' '}
-                <span>{t('texAltHint')}</span>
-              </>
-            )}
+            {status.kind === 'error' ? status.text : ''}
           </span>
           <span className="dsh-texedit-code-cursor">{t('texCursor', { line: cursor.line, column: cursor.column })}</span>
         </div>
