@@ -1437,6 +1437,11 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           current: searchIndex >= 0 && searchIndex < activeSearchMatches.length ? searchIndex + 1 : 1,
           total: activeSearchMatches.length,
         })
+  const forwardFromSource = (line) => {
+    if (activeRef.current !== null && activeRef.current.ext === 'tex') {
+      void onForward?.(activeRef.current.path, line)
+    }
+  }
 
   return (
     <section className="dsh-texedit-code" style={editorStyle} data-source-theme={sourceTheme.id}
@@ -1759,13 +1764,22 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                   <ul className="dsh-texedit-help-list">
                     <li><kbd>Ctrl+S</kbd><span>{t('texHelpSave')}</span></li>
 <li><kbd>Ctrl+Shift+S</kbd><span>{t('texHelpCompile')}</span></li>
+<li><kbd>Ctrl+L</kbd><span>{t('texHelpJumpPdf')}</span></li>
 <li><kbd>Ctrl+F</kbd><span>{t('texHelpSearch')}</span></li>
+<li><kbd>Ctrl+/</kbd><span>{t('texHelpComment')}</span></li>
 <li><kbd>Ctrl+Shift+/</kbd><span>{t('texHelpComment')}</span></li>
 <li><kbd>Ctrl+B</kbd><span>{t('texHelpBold')}</span></li>
 <li><kbd>Ctrl+I</kbd><span>{t('texHelpItalic')}</span></li>
 <li><kbd>Tab</kbd><span>{t('texHelpCompletion')}</span></li>
-<li><kbd>{t('texAltCap')}</kbd><span>{t('texHelpLocate')}</span></li>
+<li><kbd>Ctrl+Space</kbd><span>{t('texHelpCompletion')}</span></li>
+<li><kbd>Ctrl+Shift+[</kbd><span>{t('texHelpFold')}</span></li>
+<li><kbd>Ctrl+Shift+]</kbd><span>{t('texHelpUnfold')}</span></li>
+<li><kbd>Ctrl+Alt+[</kbd><span>{t('texHelpFoldAll')}</span></li>
+<li><kbd>Ctrl+Alt+]</kbd><span>{t('texHelpUnfoldAll')}</span></li>
+                    <li><kbd>{t('texAltCap')}</kbd><span>{t('texHelpLocate')}</span></li>
                     <li><kbd>:w</kbd><span>{t('texHelpVim')}</span></li>
+                    <li><kbd>za / zc / zo</kbd><span>{t('texHelpFold')} / {t('texHelpUnfold')}</span></li>
+                    <li><kbd>zR / zM</kbd><span>{t('texHelpUnfoldAll')} / {t('texHelpFoldAll')}</span></li>
                   </ul>
                   <p className="dsh-texedit-help-note">{t('texHelpFileTree')}</p>
                 </div>
@@ -1865,11 +1879,8 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               position: request.position,
             })
           }}
-          onAltClick={(line) => {
-            if (activeRef.current !== null && activeRef.current.ext === 'tex') {
-              void onForward?.(activeRef.current.path, line)
-            }
-          }} />
+          onAltClick={forwardFromSource}
+          onJumpToPdf={forwardFromSource} />
       </div>
       <div className="dsh-texedit-code-status" data-kind={status.kind} role={status.kind === 'error' ? 'alert' : undefined}>
         <div className="dsh-texedit-code-statusline">

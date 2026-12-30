@@ -4,7 +4,7 @@ import { ANNOTATION_CSS } from './annotationStyles.js'
 import { FastPdfBody } from './FastPdf.jsx'
 import { RENDERER_ID } from './engine.js'
 import { zh, en } from './locales.js'
-import { sessionFileOf } from './previewFile.js'
+import { MAX_PDF_BYTES, readSessionFileBytes, sessionFileOf } from './previewFile.js'
 
 const LOCALE_NAMESPACE = 'texEditReview'
 
@@ -53,7 +53,13 @@ export default {
           const location = file.hostId === undefined
             ? { path: file.path }
             : { path: file.path, hostId: file.hostId }
-          return ctx.remote.workspaceFiles.readBytes(file.sessionId, location, {}, signal)
+          return readSessionFileBytes(
+            ctx.remote.workspaceFiles.readBytes.bind(ctx.remote.workspaceFiles),
+            file.sessionId,
+            location,
+            signal,
+            { tooLargeMessage: t('pdfTooLarge', { limit: MAX_PDF_BYTES / (1024 * 1024) }) },
+          )
         },
       }),
     }, FastPdfBody)), 'dsh-tex-edit: preview body')

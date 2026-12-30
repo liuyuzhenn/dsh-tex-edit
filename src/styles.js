@@ -37,22 +37,28 @@ export const CSS_TEXT = `
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
-.dsh-texview-toolbar button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+.dsh-texview-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-toolbar button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .dsh-texview-toolbar button:disabled {
@@ -68,7 +74,7 @@ export const CSS_TEXT = `
 }
 
 .dsh-texview-toolbar button[aria-pressed="true"] {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -82,13 +88,15 @@ export const CSS_TEXT = `
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   color: var(--dsw-alias-label-secondary);
   list-style: none;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texview-more > summary::-webkit-details-marker {
@@ -97,8 +105,16 @@ export const CSS_TEXT = `
 
 .dsh-texview-more > summary:hover,
 .dsh-texview-more[open] > summary {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more[open] > summary {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+}
+
+.dsh-texview-more > summary:active {
+  transform: scale(0.96);
 }
 
 .dsh-texview-more > summary:focus-visible {
@@ -115,7 +131,7 @@ export const CSS_TEXT = `
   padding: 4px;
   box-sizing: border-box;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--dsw-alias-bg-base);
   box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
 }
@@ -124,6 +140,7 @@ export const CSS_TEXT = `
   width: 100%;
   justify-content: flex-start;
   gap: 6px;
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texview-outline-toggle {
@@ -157,7 +174,7 @@ export const CSS_TEXT = `
   height: 26px;
   padding: 0 5px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  border-radius: 7px;
   outline: none;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
@@ -212,20 +229,26 @@ export const CSS_TEXT = `
 .dsh-texview-notice button {
   flex: none;
   box-sizing: border-box;
-  height: 26px;
-  padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border-radius: 10px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-1);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texview-notice button:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+}
+
+.dsh-texview-notice button:active {
+  transform: scale(0.98);
 }
 
 .dsh-texview-notice button:focus-visible {
@@ -270,7 +293,7 @@ export const CSS_TEXT = `
   margin: 0;
   padding: 5px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -280,10 +303,11 @@ export const CSS_TEXT = `
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texview-outline button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -466,18 +490,24 @@ export const CSS_TEXT = `
 
 .dsh-texview-retry {
   box-sizing: border-box;
-  height: 30px;
+  height: 32px;
   padding: 0 14px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border-radius: 10px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texview-retry:hover {
-  background: var(--dsw-alias-bg-overlay);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+}
+
+.dsh-texview-retry:active {
+  transform: scale(0.98);
 }
 `

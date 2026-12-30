@@ -52,6 +52,7 @@ export const SOURCE_THEMES = [
   },
   {
     id: 'solarized-light', labelKey: 'themeSolarizedLight', dark: false,
+    solidAccent: { preferWhite: true, contrast: 5 },
     vars: {
       bg: '#fdf6e3', gutterBg: '#eee8d5', fg: '#586e75', muted: '#839496',
       border: '#e4dcc6', activeBg: 'rgba(181, 137, 0, 0.075)', gutterActiveBg: 'rgba(38, 139, 210, 0.11)',
@@ -107,6 +108,77 @@ export function loadSourceTheme() {
   }
 }
 
+function parseHexColor(value) {
+  const hex = String(value).trim().replace(/^#/, '')
+  const expanded = hex.length === 3 ? hex.split('').map(character => character + character).join('') : hex
+  if (!/^[0-9a-f]{6}$/i.test(expanded)) return null
+  return [0, 2, 4].map(index => parseInt(expanded.slice(index, index + 2), 16) / 255)
+}
+
+function colorLuminance(rgb) {
+  const channel = value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  return channel(rgb[0]) * 0.2126 + channel(rgb[1]) * 0.7152 + channel(rgb[2]) * 0.0722
+}
+
+function contrastRatio(left, right) {
+  const first = colorLuminance(left)
+  const second = colorLuminance(right)
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+}
+
+function mixColor(from, to, amount) {
+  return from.map((channel, index) => channel * (1 - amount) + to[index] * amount)
+}
+
+function colorToHex(rgb) {
+  return `#${rgb.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Choose readable text and a hover shade for a solid accent button. */
+function accentPresentation(accent, preference = {}) {
+  const rgb = parseHexColor(accent)
+  if (rgb === null) return null
+  const white = [1, 1, 1]
+  const black = [0, 0, 0]
+  const preferWhite = preference?.preferWhite === true
+  const target = Math.max(4.5, Number(preference?.contrast) || 4.5)
+  let surface = rgb
+  let ink = white
+  if (contrastRatio(surface, ink) < target) {
+    const canDarkenForWhite = preferWhite
+      ? true
+      : contrastRatio(rgb, white) >= 4 && contrastRatio(rgb, black) >= 4.5
+    if (canDarkenForWhite) {
+      const limit = preferWhite ? 0.3 : 0.2
+      for (let amount = 0.005; amount <= limit; amount += 0.005) {
+        const candidate = mixColor(rgb, black, amount)
+        if (contrastRatio(candidate, white) >= target) {
+          surface = candidate
+          break
+        }
+      }
+    }
+    if (contrastRatio(surface, white) < target) {
+      surface = rgb
+      ink = contrastRatio(rgb, white) >= contrastRatio(rgb, black) ? white : black
+    }
+  }
+  const hover = [mixColor(surface, white, 0.06), mixColor(surface, black, 0.06)]
+    .sort((left, right) => contrastRatio(right, ink) - contrastRatio(left, ink))[0]
+  return { accent: colorToHex(surface), ink: colorToHex(ink), hover: colorToHex(hover) }
+}
+
+/** Accent tokens for controls that sit outside the themed source pane. */
+export function accentStyle(theme) {
+  const accent = accentPresentation(theme?.vars?.accent, theme?.solidAccent)
+  if (accent === null) return {}
+  return {
+    '--dsh-texedit-accent': accent.accent,
+    '--dsh-texedit-on-accent': accent.ink,
+    '--dsh-texedit-accent-hover': accent.hover,
+  }
+}
+
 /** CSS custom properties consumed by the source editor. */
 export function themeStyle(theme) {
   if (!theme?.vars) return {}
@@ -123,6 +195,7 @@ export function themeStyle(theme) {
     '--dsh-src-selection-fg': v.selectionFg,
     '--dsh-src-cursor': v.cursor,
     '--dsh-src-accent': v.accent,
+    ...accentStyle(theme),
     ...Object.fromEntries(Object.entries(v.syntax ?? {}).map(([token, color]) => [`--dsh-src-syntax-${token}`, color])),
   }
 }

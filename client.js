@@ -75,22 +75,28 @@ var CSS_TEXT = `
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
-.dsh-texview-toolbar button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+.dsh-texview-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-toolbar button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .dsh-texview-toolbar button:disabled {
@@ -106,7 +112,7 @@ var CSS_TEXT = `
 }
 
 .dsh-texview-toolbar button[aria-pressed="true"] {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -120,13 +126,15 @@ var CSS_TEXT = `
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   color: var(--dsw-alias-label-secondary);
   list-style: none;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texview-more > summary::-webkit-details-marker {
@@ -135,8 +143,16 @@ var CSS_TEXT = `
 
 .dsh-texview-more > summary:hover,
 .dsh-texview-more[open] > summary {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more[open] > summary {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+}
+
+.dsh-texview-more > summary:active {
+  transform: scale(0.96);
 }
 
 .dsh-texview-more > summary:focus-visible {
@@ -153,7 +169,7 @@ var CSS_TEXT = `
   padding: 4px;
   box-sizing: border-box;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--dsw-alias-bg-base);
   box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
 }
@@ -162,6 +178,7 @@ var CSS_TEXT = `
   width: 100%;
   justify-content: flex-start;
   gap: 6px;
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texview-outline-toggle {
@@ -195,7 +212,7 @@ var CSS_TEXT = `
   height: 26px;
   padding: 0 5px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  border-radius: 7px;
   outline: none;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
@@ -250,20 +267,26 @@ var CSS_TEXT = `
 .dsh-texview-notice button {
   flex: none;
   box-sizing: border-box;
-  height: 26px;
-  padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border-radius: 10px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-1);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texview-notice button:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+}
+
+.dsh-texview-notice button:active {
+  transform: scale(0.98);
 }
 
 .dsh-texview-notice button:focus-visible {
@@ -308,7 +331,7 @@ var CSS_TEXT = `
   margin: 0;
   padding: 5px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -318,10 +341,11 @@ var CSS_TEXT = `
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texview-outline button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -504,19 +528,25 @@ var CSS_TEXT = `
 
 .dsh-texview-retry {
   box-sizing: border-box;
-  height: 30px;
+  height: 32px;
   padding: 0 14px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border-radius: 10px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texview-retry:hover {
-  background: var(--dsw-alias-bg-overlay);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+}
+
+.dsh-texview-retry:active {
+  transform: scale(0.98);
 }
 `;
 
@@ -570,36 +600,184 @@ var SCROLLBAR_CSS = `
 
 // src/annotationStyles.js
 var ANNOTATION_CSS = `
+/* The host applies a global superellipse corner shape. True circles and
+   capsules opt out here; fixed-pixel rounded corners keep the host shape. */
 .dsh-texedit-selection-action {
   position: fixed;
-  z-index: 80;
+  z-index: 450;
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 30px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 12px;
   box-sizing: border-box;
   border: 0.5px solid transparent;
   border-radius: 999px;
+  corner-shape: round;
   appearance: none;
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary-inverted);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  box-shadow: 0 4px 14px color-mix(in srgb, #000 20%, transparent);
   font: inherit;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transform: translate(-50%, 0);
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-selection-action:hover {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 92%, #000);
+  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+}
+
+.dsh-texedit-selection-action:active {
+  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  transform: translate(-50%, 0) scale(0.97);
 }
 
 .dsh-texedit-selection-action:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
+}
+
+.dsh-texedit-inline-composer {
+  position: fixed;
+  z-index: 460;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 18px;
+  /* Follow the annotation panel's layered surface and keep it opaque over
+     the PDF even when the host uses a glass background theme. */
+  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, #000 4%, transparent),
+      color-mix(in srgb, #000 4%, transparent)
+    ),
+    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-primary);
+  box-shadow:
+    0 2px 5px color-mix(in srgb, #000 9%, transparent),
+    0 14px 38px color-mix(in srgb, #000 18%, transparent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dsh-texedit-inline-composer[data-source-theme]:not([data-source-theme="default"]) {
+  --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-document-preview: var(--dsh-src-bg);
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-label-tertiary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
+  color: var(--dsh-src-fg);
+}
+
+.dsh-texedit-inline-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  margin-bottom: 8px;
+}
+
+.dsh-texedit-inline-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dsh-texedit-inline-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  appearance: none;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+.dsh-texedit-inline-close:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texedit-inline-close:active {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  transform: scale(0.96);
+}
+
+.dsh-texedit-inline-close:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texedit-inline-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 76px;
+  max-height: min(180px, 35vh);
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  outline: none;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dsh-texedit-inline-input::placeholder {
+  color: var(--dsw-alias-label-secondary);
+  opacity: 0.72;
+}
+
+.dsh-texedit-inline-input:focus {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
+}
+
+.dsh-texedit-inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dsh-texedit-inline-actions .dsh-texedit-btn {
+  min-width: 58px;
+  min-height: 30px;
+  padding: 5px 12px;
+  border-radius: 12px;
 }
 
 .dsh-texview-pdf-host .textLayer {
@@ -681,7 +859,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texview-toolbar button.dsh-texedit-tool[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 17%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
 }
@@ -722,6 +900,7 @@ var ANNOTATION_CSS = `
   padding: 0 4px;
   border: 1px solid var(--dsw-alias-bg-base);
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, var(--dsw-alias-bg-base));
   color: var(--dsw-alias-label-primary);
   font-size: 10px;
@@ -733,20 +912,25 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-panel {
+  --dsh-texedit-panel-inset: 16px;
   flex: 0 0 312px;
   max-width: 44%;
   min-width: 230px;
   box-sizing: border-box;
   overflow: auto;
-  padding: 0 8px 18px;
+  padding: 0 var(--dsh-texedit-panel-inset) 20px;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
   /* Match the plugin background (the host page base). When a glass theme
      makes that base transparent, keep the panel opaque with the solid
      document-preview surface underneath instead of showing the PDF. */
   --dsh-texedit-panel-bg: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
   --dsh-texedit-panel-bg-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  --dsh-texedit-panel-shade: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
   background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-panel-bg-image);
+  background-image: var(--dsh-texedit-panel-shade), var(--dsh-texedit-panel-bg-image);
   --dsh-scrollbar-width: 8px;
   --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
@@ -760,18 +944,18 @@ var ANNOTATION_CSS = `
   position: sticky;
   top: 0;
   z-index: 5;
-  margin: 0 -8px;
-  padding: 8px 8px 0;
+  margin: 0 calc(-1 * var(--dsh-texedit-panel-inset));
+  padding: 10px var(--dsh-texedit-panel-inset) 0;
   background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-panel-bg-image);
+  background-image: var(--dsh-texedit-panel-shade), var(--dsh-texedit-panel-bg-image);
 }
 
 .dsh-texedit-panel-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 2px 4px 8px;
+  padding: 2px 0 10px;
 }
 
 /* An explicit source palette also colors the annotation panel and its review
@@ -792,7 +976,7 @@ var ANNOTATION_CSS = `
   --dsh-texedit-panel-bg: var(--dsh-src-bg);
   --dsh-texedit-panel-bg-image: none;
   background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-panel-bg-image);
+  background-image: var(--dsh-texedit-panel-shade), var(--dsh-texedit-panel-bg-image);
   color: var(--dsh-src-fg);
 }
 
@@ -815,48 +999,71 @@ var ANNOTATION_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 5px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 50%;
+  corner-shape: round;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-resolved-toggle:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texedit-resolved-toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-resolved-toggle:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
 .dsh-texedit-panel-actions {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 2px 8px;
-  padding-bottom: 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
 }
 
+.dsh-texedit-panel-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Button state fills use label ink rather than --dsw-alias-bg-layer-*.
+   Wallpaper Engine remaps those layers to glass recipes, which can make hover
+   and selection disappear; ink overlays read on both solid and glass surfaces. */
 .dsh-texedit-btn {
   box-sizing: border-box;
-  min-height: 26px;
-  padding: 3px 8px;
-  border: 0.5px solid transparent;
-  border-radius: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border-radius: 10px;
   appearance: none;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
+  font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-fill-btn {
@@ -864,6 +1071,7 @@ var ANNOTATION_CSS = `
   display: inline-flex;
   align-items: center;
   margin-right: 4px;
+  border-radius: 14px;
 }
 
 .dsh-texedit-fill-count {
@@ -879,6 +1087,7 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
   border-radius: 999px;
+  corner-shape: round;
   /* The counter sits on the primary button; paint the same brand tint over
      the same panel surface so it reads as part of the button. */
   background-color: var(--dsh-texedit-panel-bg);
@@ -896,8 +1105,14 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-btn:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texedit-btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
+  transform: scale(0.98);
 }
 
 .dsh-texedit-btn:disabled {
@@ -906,97 +1121,173 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-btn:focus-visible,
-.dsh-texedit-card textarea:focus-visible,
 .dsh-texedit-card-title:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
 .dsh-texedit-btn-primary {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
-  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
 }
 
 .dsh-texedit-btn-primary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 44%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
-  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+}
+
+.dsh-texedit-btn-primary:active:not(:disabled) {
+  border-color: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+}
+
+.dsh-texedit-btn-danger {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .dsh-texedit-btn-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
   color: var(--dsw-alias-state-error-primary);
 }
 
+.dsh-texedit-btn-danger:active:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 18%, transparent);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texedit-btn-small.dsh-texedit-btn-danger {
+  border-radius: 12px;
+  min-height: 28px;
+  padding: 4px 10px;
+}
+
 .dsh-texedit-btn-small {
-  min-height: 22px;
-  padding: 2px 6px;
-  font-size: 12.5px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 12px;
 }
 
 .dsh-texedit-empty {
   margin: 0;
-  padding: 12px 6px;
+  padding: 14px 2px;
   color: var(--dsw-alias-label-secondary);
   line-height: 1.65;
 }
 
 .dsh-texedit-card {
-  margin: 0 0 8px;
-  padding: 8px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-1);
+  --dsh-texedit-card-bg-image:
+    linear-gradient(
+      color-mix(in srgb, #fff 4%, transparent),
+      color-mix(in srgb, #fff 4%, transparent)
+    ),
+    var(--dsh-texedit-panel-bg-image);
+  margin: 0 0 16px;
+  padding: 12px;
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+  border-radius: 18px;
+  background-color: var(--dsh-texedit-panel-bg);
+  background-image: var(--dsh-texedit-card-bg-image);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #000 8%, transparent),
+    0 4px 12px color-mix(in srgb, #000 6%, transparent);
+  cursor: pointer;
+  transform-origin: center;
+  transition: opacity 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.dsh-texedit-card:hover {
+  box-shadow:
+    0 2px 4px color-mix(in srgb, #000 9%, transparent),
+    0 8px 22px color-mix(in srgb, #000 9%, transparent);
+  z-index: 1;
+  transform: scale(1.004);
 }
 
 .dsh-texedit-card[data-active="true"] {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  box-shadow:
+    0 2px 4px color-mix(in srgb, #000 9%, transparent),
+    0 10px 28px color-mix(in srgb, #000 13%, transparent);
+  z-index: 2;
+  transform: scale(1.012);
 }
 
 .dsh-texedit-card[data-status="resolved"] {
   opacity: 0.7;
 }
 
+.dsh-texedit-card[data-active="true"] {
+  opacity: 1;
+}
+
+.dsh-texedit-panel[data-card-focus="true"] .dsh-texedit-card:not([data-active="true"]) {
+  opacity: 0.55;
+}
+
+.dsh-texedit-card[data-active="true"]:hover {
+  box-shadow:
+    0 3px 6px color-mix(in srgb, #000 10%, transparent),
+    0 12px 32px color-mix(in srgb, #000 15%, transparent);
+}
+
 .dsh-texedit-status-switch {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 28px;
   padding: 2px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
   border-radius: 999px;
-  background: var(--dsw-alias-bg-base);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
 }
 
 .dsh-texedit-status-choice {
   height: 22px;
-  padding: 0 8px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
   font-size: 12px;
+  font-weight: 500;
   line-height: 22px;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
-.dsh-texedit-status-choice:hover {
+.dsh-texedit-status-choice:hover:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-status-choice[aria-pressed="true"] {
-  background: color-mix(in srgb, #3b82f6 13%, transparent);
-  color: color-mix(in srgb, #2563eb 76%, var(--dsw-alias-label-primary));
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
   font-weight: 600;
   cursor: default;
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+}
+
+.dsh-texedit-status-choice:active:not(:disabled):not([aria-pressed="true"]) {
+  transform: scale(0.97);
 }
 
 .dsh-texedit-status-choice:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -1009,6 +1300,7 @@ var ANNOTATION_CSS = `
   padding: 0 8px;
   border: 0.5px solid transparent;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
@@ -1021,6 +1313,7 @@ var ANNOTATION_CSS = `
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
 }
 
@@ -1040,44 +1333,157 @@ var ANNOTATION_CSS = `
 .dsh-texedit-annotation-comment,
 .dsh-texedit-agent-reply,
 .dsh-texedit-agent-changes {
-  margin: 6px 0;
-  padding: 7px 9px;
-  border: 0.5px solid var(--dsw-alias-border-l1);
-  border-left-width: 2px;
-  border-radius: 6px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  border-radius: 12px;
+  max-height: 200px;
+  overflow: hidden;
   color: var(--dsw-alias-label-primary);
   font-size: 12.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
+.dsh-texedit-scroll-fade {
+  position: relative;
+  margin: 10px 0;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-content {
+  margin: 0;
+}
+
+.dsh-texedit-scroll-header {
+  flex: none;
+  padding: 8px 10px 4px;
+}
+
+.dsh-texedit-scroll-body-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dsh-texedit-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 8px;
+}
+
+.dsh-texedit-panel:focus,
+.dsh-texedit-panel:focus-visible,
+.dsh-texedit-scroll-body:focus,
+.dsh-texedit-scroll-body:focus-visible {
+  outline: none;
+}
+
+.dsh-texedit-scroll-shade {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  height: 26px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.dsh-texedit-scroll-shade.top {
+  top: 0;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent),
+    transparent
+  );
+}
+
+.dsh-texedit-scroll-shade.bottom {
+  bottom: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent),
+    transparent
+  );
+}
+
+.dsh-texedit-scroll-fade[data-fade-top="true"] .dsh-texedit-scroll-shade.top,
+.dsh-texedit-scroll-fade[data-fade-bottom="true"] .dsh-texedit-scroll-shade.bottom {
+  opacity: 1;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-track {
+  margin: 4px 0;
+  background: transparent;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  corner-shape: round;
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+  background-clip: padding-box;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 46%, transparent);
+  background-clip: padding-box;
+}
+
+.dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .dsh-texedit-scroll-fade .dsh-texedit-scroll-body {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent) transparent;
+  }
+}
+
 .dsh-texedit-source-content {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, var(--dsw-alias-border-l2));
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 4%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-annotation-comment {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 72%, var(--dsw-alias-border-l2));
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 6%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-agent-reply {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 68%, var(--dsw-alias-border-l2));
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 6%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-agent-changes {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 68%, var(--dsw-alias-border-l2));
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 6%, var(--dsw-alias-bg-layer-1));
 }
 
 .dsh-texedit-review-note {
-  border-left-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 68%, var(--dsw-alias-border-l2));
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1));
 }
 
-.dsh-texedit-annotation-comment > div:last-child,
-.dsh-texedit-agent-reply > div:last-child {
+.dsh-texedit-annotation-comment .dsh-texedit-scroll-body > div:last-child,
+.dsh-texedit-agent-reply .dsh-texedit-scroll-body > div:last-child {
   white-space: pre-wrap;
 }
 
@@ -1101,16 +1507,16 @@ var ANNOTATION_CSS = `
   color: color-mix(in srgb, var(--dsw-alias-label-secondary) 82%, var(--dsw-alias-label-primary));
 }
 
-.dsh-texedit-annotation-comment > .dsh-texedit-agent-label,
-.dsh-texedit-review-note > .dsh-texedit-agent-label {
+.dsh-texedit-annotation-comment .dsh-texedit-scroll-header > .dsh-texedit-agent-label,
+.dsh-texedit-review-note .dsh-texedit-scroll-header > .dsh-texedit-agent-label {
   color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 70%, var(--dsw-alias-label-primary));
 }
 
-.dsh-texedit-agent-reply:not(.dsh-texedit-review-note) > .dsh-texedit-agent-label {
+.dsh-texedit-agent-reply:not(.dsh-texedit-review-note) .dsh-texedit-scroll-header > .dsh-texedit-agent-label {
   color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 80%, var(--dsw-alias-label-primary));
 }
 
-.dsh-texedit-agent-changes > .dsh-texedit-agent-label {
+.dsh-texedit-agent-changes .dsh-texedit-scroll-header > .dsh-texedit-agent-label {
   color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 80%, var(--dsw-alias-label-primary));
 }
 
@@ -1122,9 +1528,14 @@ var ANNOTATION_CSS = `
   margin: 8px 0;
   padding: 8px 9px;
   border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 8px;
+  border-radius: 14px;
   background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
-  background-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, #000 3%, transparent),
+      color-mix(in srgb, #000 3%, transparent)
+    ),
+    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
 }
 
 .dsh-texedit-diff-dialog {
@@ -1137,7 +1548,7 @@ var ANNOTATION_CSS = `
   margin: auto;
   padding: 0;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
   color: var(--dsw-alias-label-primary);
   box-shadow: 0 18px 60px rgba(0, 0, 0, 0.3);
@@ -1226,7 +1637,7 @@ var ANNOTATION_CSS = `
   max-height: min(48vh, 520px);
   padding: 10px 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border-radius: 10px;
   outline: none;
   resize: vertical;
   overflow: auto;
@@ -1260,18 +1671,25 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-review .dsh-texedit-review-toggle {
-  padding: 3px 9px;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--dsw-alias-brand-primary);
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent);
+  color: var(--dsw-alias-label-primary);
   font-size: 13px;
   line-height: 1.35;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-review .dsh-texedit-review-toggle:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texedit-review .dsh-texedit-review-toggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
 }
 
 .dsh-texedit-review-details {
@@ -1281,7 +1699,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-review-summary {
   padding: 8px 9px;
   border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1));
 }
 
@@ -1328,7 +1746,7 @@ var ANNOTATION_CSS = `
   margin-top: 8px;
   overflow: hidden;
   border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--dsw-alias-bg-base);
 }
 
@@ -1355,6 +1773,7 @@ var ANNOTATION_CSS = `
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -1417,6 +1836,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-diff::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, transparent);
   background-clip: padding-box;
 }
@@ -1491,6 +1911,7 @@ var ANNOTATION_CSS = `
   line-height: 1.45;
   cursor: pointer;
   text-align: center;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-diff-gap::before,
@@ -1506,7 +1927,7 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-diff-gap:hover {
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-diff-gap:focus-visible,
@@ -1526,7 +1947,7 @@ var ANNOTATION_CSS = `
   resize: vertical;
   padding: 5px 6px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  border-radius: 10px;
   outline: none;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
@@ -1550,6 +1971,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-review-actions .dsh-texedit-btn-small {
   min-height: 28px;
   padding: 4px 10px;
+  border-radius: 10px;
   font-size: 13px;
 }
 
@@ -1564,8 +1986,8 @@ var ANNOTATION_CSS = `
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 4px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .dsh-texedit-ai-select {
@@ -1573,12 +1995,12 @@ var ANNOTATION_CSS = `
   width: 16px;
   height: 16px;
   margin: 0 1px 0 2px;
-  accent-color: #3b82f6;
+  accent-color: var(--dsw-alias-brand-primary);
   cursor: pointer;
 }
 
 .dsh-texedit-ai-select:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
 }
 
@@ -1590,7 +2012,7 @@ var ANNOTATION_CSS = `
   min-width: 0;
   padding: 2px 3px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 8px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -1598,26 +2020,30 @@ var ANNOTATION_CSS = `
   font-size: 13px;
   text-align: left;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-card-title:hover {
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
 }
 
 .dsh-texedit-badge {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: 50%;
+  corner-shape: round;
   appearance: none;
   background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
   color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1634,9 +2060,9 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-quote {
   margin: 2px 0 6px;
-  padding: 4px 7px;
-  border-left: 2px solid var(--dsw-alias-state-warn-primary);
-  border-radius: 0 4px 4px 0;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
@@ -1645,7 +2071,7 @@ var ANNOTATION_CSS = `
   overflow-wrap: anywhere;
 }
 
-.dsh-texedit-source-content > .dsh-texedit-quote {
+.dsh-texedit-source-content .dsh-texedit-quote {
   margin: 6px 0 0;
   padding: 0;
   border: 0;
@@ -1663,15 +2089,23 @@ var ANNOTATION_CSS = `
   min-height: 64px;
   max-height: 260px;
   resize: vertical;
-  padding: 6px 7px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
   outline: none;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 13px;
   line-height: 1.55;
+}
+
+@supports (field-sizing: content) {
+  .dsh-texedit-comment {
+    field-sizing: content;
+    max-height: none;
+    resize: none;
+  }
 }
 
 .dsh-texedit-comment::placeholder {
@@ -1697,9 +2131,9 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-toast {
-  margin: 4px 2px 8px;
+  margin: 4px 0 10px;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-secondary);
   font-size: 12.5px;
@@ -1707,10 +2141,10 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-warning {
-  margin: 4px 2px 8px;
+  margin: 4px 0 10px;
   padding: 6px 8px;
   border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent);
-  border-radius: 6px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
   color: var(--dsw-alias-state-error-primary);
   font-size: 12.5px;
@@ -1721,7 +2155,7 @@ var ANNOTATION_CSS = `
   position: absolute;
   z-index: 3;
   box-sizing: border-box;
-  border-radius: 9px;
+  border-radius: 11px;
   pointer-events: none;
 }
 
@@ -1761,11 +2195,12 @@ var ANNOTATION_CSS = `
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
   border: 1.5px solid var(--dsw-alias-bg-base);
-  border-radius: 999px;
+  border-radius: 50%;
+  corner-shape: round;
   background: color-mix(in srgb, #3b82f6 18%, var(--dsw-alias-bg-base));
   color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
   font: 600 10px/1 var(--dsh-font, sans-serif);
@@ -1806,7 +2241,7 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-panel-overlay {
   position: absolute;
-  z-index: 18;
+  z-index: 400;
   top: 8px;
   left: 8px;
   max-height: calc(100% - 16px);
@@ -1816,7 +2251,7 @@ var ANNOTATION_CSS = `
   height: auto;
   resize: both;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
+  border-radius: 18px;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 19%, transparent);
   max-width: calc(100% - 16px);
   transition: opacity 140ms ease;
@@ -1839,7 +2274,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-source-ref {
   margin: 4px 2px 5px;
   padding: 4px 7px;
-  border-radius: 5px;
+  border-radius: 7px;
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 11%, transparent);
   color: var(--dsw-alias-brand-primary);
   font: 12.5px/1.5 Consolas, 'SFMono-Regular', monospace;
@@ -1872,7 +2307,7 @@ var ANNOTATION_CSS = `
   z-index: 7;
   box-sizing: border-box;
   border: 2px solid #3b82f6;
-  border-radius: 4px;
+  border-radius: 6px;
   background: color-mix(in srgb, #3b82f6 20%, transparent);
   box-shadow: 0 0 0 4px color-mix(in srgb, #3b82f6 22%, transparent);
   pointer-events: none;
@@ -1906,7 +2341,7 @@ var ANNOTATION_CSS = `
   left: 1.5px;
   width: 3px;
   height: 38px;
-  border-radius: 3px;
+  border-radius: 5px;
   background: var(--dsw-alias-border-l2);
   transform: translateY(-50%);
 }
@@ -1963,16 +2398,33 @@ var ANNOTATION_CSS = `
 
 /* The source pane background follows an explicit tex-edit palette. The
    "default" palette intentionally stays on the DSH/Wallpaper Engine
-   background. Keep control surfaces opaque; do not remap the whole pane. */
+   background. For explicit palettes, remap surfaces as well as inks so the
+   chrome and controls stay opaque and coherent instead of mixing host light
+   bands with palette-colored borders. */
 .dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) {
+  --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
+  --dsw-alias-bg-overlay: var(--dsh-src-gutter-bg);
   --dsw-alias-label-primary: var(--dsh-src-fg);
   --dsw-alias-label-secondary: var(--dsh-src-muted);
   --dsw-alias-label-tertiary: var(--dsh-src-muted);
   --dsw-alias-border-l1: var(--dsh-src-border);
   --dsw-alias-border-l2: var(--dsh-src-border);
   --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
   --dsh-texedit-control-bg: var(--dsh-src-bg);
   color: var(--dsh-src-fg);
+}
+
+/* An explicit source palette owns the surrounding chrome too. Leaving the
+   rail, tabs or status bar on the host background makes light bands beside
+   palette-colored borders, which read as stray dark lines in dark themes. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-rail,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-tabbar,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-tab-actions::before,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-status {
+  background: var(--dsh-src-gutter-bg);
 }
 
 .dsh-texedit-code-tabbar {
@@ -2013,24 +2465,11 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-code-tab-actions .dsh-texedit-btn {
   min-height: 28px;
-  padding: 3px 9px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
   font-size: var(--dsh-texedit-control-font-size);
   line-height: 1.25;
   white-space: nowrap;
-}
-
-.dsh-texedit-code-tab-actions .dsh-texedit-compile-btn {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 38%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
-  color: var(--dsh-src-fg);
-  font-weight: 600;
-}
-
-.dsh-texedit-code-tab-actions .dsh-texedit-compile-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 48%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, transparent);
-  color: var(--dsh-src-fg);
 }
 
 .dsh-texedit-theme-select {
@@ -2039,7 +2478,7 @@ var ANNOTATION_CSS = `
   max-width: 158px;
   padding: 0 6px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border-radius: 8px;
   outline: none;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
@@ -2056,22 +2495,29 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-settings-panel {
   position: absolute;
-  z-index: 30;
-  top: 6px;
+  /* CodeMirror's Vim status panel sits at z-index 300 inside the editor. */
+  z-index: 350;
+  bottom: 6px;
   left: 44px;
   box-sizing: border-box;
   width: 304px;
   max-width: calc(100% - 51px);
-  max-height: calc(100% - 12px);
+  max-height: calc(100% - 18px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   padding: 6px 12px 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  /* Floating settings stay opaque. Wallpaper Engine's solid theme panel color
-     is used while its glass token mapping is active. */
-  background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
+  border-radius: 14px;
+  /* Match the annotation panel: solid document fallback, source background,
+     and the same subtle shade so both floating surfaces read as siblings. */
+  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, #000 4%, transparent),
+      color-mix(in srgb, #000 4%, transparent)
+    ),
+    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
   color: var(--dsw-alias-label-primary);
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
   font-size: var(--dsh-texedit-control-font-size);
@@ -2081,6 +2527,7 @@ var ANNOTATION_CSS = `
    is scoped to the popover and does not restyle the rest of the source pane. */
 .dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel {
   --dsw-alias-bg-base: var(--dsh-src-bg);
+  --dsw-alias-bg-document-preview: var(--dsh-src-bg);
   --dsw-alias-bg-layer-1: var(--dsh-src-bg);
   --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
   --dsw-alias-label-primary: var(--dsh-src-fg);
@@ -2089,7 +2536,6 @@ var ANNOTATION_CSS = `
   --dsw-alias-border-l2: var(--dsh-src-border);
   --dsw-alias-brand-primary: var(--dsh-src-accent);
   --dsh-texedit-control-bg: var(--dsh-src-bg);
-  background: var(--dsh-src-bg);
 }
 
 /* Wallpaper Engine also rewrites the dialog's background tokens, which made
@@ -2159,7 +2605,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-settings-details > summary:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
-  border-radius: 3px;
+  border-radius: 5px;
 }
 
 .dsh-texedit-settings-details .dsh-texedit-settings-section:first-of-type {
@@ -2213,7 +2659,6 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-settings-summary {
   padding-top: 4px;
-  border-top: 0.5px dashed var(--dsw-alias-border-l1);
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -2233,6 +2678,7 @@ var ANNOTATION_CSS = `
   margin: 0;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   appearance: none;
   outline: none;
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 38%,
@@ -2249,6 +2695,7 @@ var ANNOTATION_CSS = `
   width: 16px;
   height: 16px;
   border-radius: 50%;
+  corner-shape: round;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   transition: transform 120ms ease;
@@ -2286,7 +2733,7 @@ var ANNOTATION_CSS = `
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 9px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -2295,10 +2742,11 @@ var ANNOTATION_CSS = `
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-font-btn:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -2365,30 +2813,35 @@ var ANNOTATION_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-rail-btn:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-rail-btn[aria-pressed="true"],
 .dsh-texedit-rail-btn[aria-expanded="true"] {
-  background: color-mix(in srgb, #3b82f6 14%, transparent);
-  color: color-mix(in srgb, #2563eb 76%, var(--dsw-alias-label-primary));
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texedit-rail-btn:active {
+  transform: scale(0.96);
 }
 
 .dsh-texedit-rail-btn:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -2409,6 +2862,22 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   border-right: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
+}
+
+.dsh-texedit-side-panel[data-tool="help"] {
+  position: absolute;
+  z-index: 350;
+  top: auto;
+  bottom: 42px;
+  left: 44px;
+  width: 272px;
+  min-width: 0;
+  max-width: calc(100% - 56px);
+  max-height: calc(100% - 54px);
+  overflow: hidden;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 22%, transparent);
 }
 
 .dsh-texedit-side-head {
@@ -2440,19 +2909,21 @@ var ANNOTATION_CSS = `
   padding: 0;
   border: 0;
   border-radius: 50%;
+  corner-shape: round;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-side-close:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-side-close:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -2480,40 +2951,51 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-search-scope {
   display: flex;
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
   border-radius: 999px;
-  background: var(--dsw-alias-bg-base);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
 }
 
 .dsh-texedit-scope-btn {
   flex: 1 1 0;
-  height: 22px;
-  padding: 0 6px;
+  height: 24px;
+  padding: 0 7px;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 24px;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
-.dsh-texedit-scope-btn:hover {
+.dsh-texedit-scope-btn:hover:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-scope-btn[aria-pressed="true"] {
-  background: color-mix(in srgb, #3b82f6 13%, transparent);
-  color: color-mix(in srgb, #2563eb 76%, var(--dsw-alias-label-primary));
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
   font-weight: 600;
   cursor: default;
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+}
+
+.dsh-texedit-scope-btn:active:not(:disabled):not([aria-pressed="true"]) {
+  transform: scale(0.97);
 }
 
 .dsh-texedit-scope-btn:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -2530,7 +3012,7 @@ var ANNOTATION_CSS = `
   height: 27px;
   padding: 3px 7px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border-radius: 8px;
   outline: none;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
@@ -2539,8 +3021,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-side-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #3b82f6 18%, transparent);
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
 }
 
 .dsh-texedit-side-input::placeholder {
@@ -2553,27 +3035,38 @@ var ANNOTATION_CSS = `
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 25px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 9px;
   appearance: none;
-  background: var(--dsw-alias-bg-base);
+  background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-search-step:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texedit-search-step:active:not(:disabled) {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  transform: scale(0.97);
 }
 
 .dsh-texedit-search-step:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.dsh-texedit-search-step:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
 }
 
 .dsh-texedit-search-info {
@@ -2601,7 +3094,7 @@ var ANNOTATION_CSS = `
   height: 14px;
   margin: 0;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 3.5px;
+  border-radius: 5.5px;
   appearance: none;
   -webkit-appearance: none;
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%,
@@ -2653,24 +3146,30 @@ var ANNOTATION_CSS = `
   width: 100%;
   box-sizing: border-box;
   padding: 5px 6px;
-  border: 0.5px solid transparent;
-  border-radius: 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .dsh-texedit-search-result:hover {
-  background: var(--dsw-alias-bg-layer-2);
-  border-color: var(--dsw-alias-border-l1);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
 }
 
 .dsh-texedit-search-result[data-active="true"] {
-  background: color-mix(in srgb, #3b82f6 11%, transparent);
-  border-color: color-mix(in srgb, #3b82f6 30%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
+}
+
+.dsh-texedit-search-result:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px;
 }
 
 .dsh-texedit-search-result-file {
@@ -2702,31 +3201,55 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-side-action {
   height: 26px;
-  padding: 0 9px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border-radius: 9px;
   appearance: none;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-secondary);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  color: var(--dsw-alias-label-primary);
   font-family: inherit;
   font-size: 11px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-side-action:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
+.dsh-texedit-side-action:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 .dsh-texedit-side-action:last-child {
-  border-color: color-mix(in srgb, #3b82f6 32%, transparent);
-  background: color-mix(in srgb, #3b82f6 12%, transparent);
-  color: color-mix(in srgb, #2563eb 76%, var(--dsw-alias-label-primary));
+  border-color: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+}
+
+.dsh-texedit-side-action:last-child:hover:not(:disabled) {
+  border-color: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+}
+
+.dsh-texedit-side-action:last-child:active:not(:disabled) {
+  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
 }
 
 .dsh-texedit-side-action:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.dsh-texedit-side-action:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
 }
 
 .dsh-texedit-help {
@@ -2760,7 +3283,7 @@ var ANNOTATION_CSS = `
   flex: none;
   padding: 1px 5px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: 10px/1.5 Consolas, 'SFMono-Regular', monospace;
@@ -2781,7 +3304,7 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   padding: 3px 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 8px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -2790,10 +3313,11 @@ var ANNOTATION_CSS = `
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-filetree-row:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -2802,13 +3326,13 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-filetree-row[data-active="true"] {
-  background: color-mix(in srgb, #3b82f6 13%, transparent);
-  color: color-mix(in srgb, #2563eb 76%, var(--dsw-alias-label-primary));
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  color: var(--dsw-alias-label-primary);
   font-weight: 600;
 }
 
 .dsh-texedit-filetree-row:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: -1px;
 }
 
@@ -2825,7 +3349,7 @@ var ANNOTATION_CSS = `
   min-width: 24px;
   padding: 0 3px;
   box-sizing: border-box;
-  border-radius: 3px;
+  border-radius: 5px;
   background: color-mix(in srgb, #3b82f6 12%, transparent);
   color: color-mix(in srgb, #2563eb 76%, var(--dsw-alias-label-primary));
   font-size: 9px;
@@ -2853,7 +3377,7 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   padding: 4px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   box-shadow: 0 6px 22px color-mix(in srgb, #000000 24%, transparent);
@@ -2867,7 +3391,7 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   padding: 5px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 8px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-primary);
@@ -2877,10 +3401,11 @@ var ANNOTATION_CSS = `
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 160ms ease;
 }
 
 .dsh-texedit-file-context-menu button:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
 }
 
 .dsh-texedit-file-context-menu button:disabled {
@@ -2915,7 +3440,7 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   padding: 14px;
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   box-shadow: 0 10px 30px color-mix(in srgb, #000000 26%, transparent);
@@ -3022,11 +3547,13 @@ var ANNOTATION_CSS = `
   padding: 0;
   border: 0;
   border-radius: 50%;
+  corner-shape: round;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   transform: translateY(-50%);
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-code-tab-close .dsh-texedit-close-glyph {
@@ -3040,7 +3567,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab-close:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
@@ -3052,17 +3579,18 @@ var ANNOTATION_CSS = `
   max-width: 190px;
   overflow: hidden;
   box-sizing: border-box;
-  padding: 4px 8px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 5px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
   appearance: none;
-  background: var(--dsw-alias-bg-layer-1);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
   color: var(--dsw-alias-label-secondary);
   font-family: Consolas, 'SFMono-Regular', monospace;
   font-size: var(--dsh-texedit-control-font-size);
   line-height: 1.45;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-code-tab-name {
@@ -3073,13 +3601,17 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab:hover {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
+.dsh-texedit-code-tab:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px;
+}
+
 .dsh-texedit-code-tab[aria-selected="true"] {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 17%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
 }
@@ -3089,6 +3621,7 @@ var ANNOTATION_CSS = `
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-state-warn-primary, #f97316);
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f97316) 24%, transparent);
 }
@@ -3144,7 +3677,7 @@ var ANNOTATION_CSS = `
   padding: 5px 6px;
   overflow: auto;
   border: 0.5px solid var(--dsw-alias-border-l1);
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--dsw-alias-bg-base);
   font: 10px/1.45 Consolas, 'SFMono-Regular', monospace;
   white-space: pre;
@@ -3153,19 +3686,20 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-status-action {
   flex: none;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 7px;
   appearance: none;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 10px;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
 .dsh-texedit-status-action:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -3294,7 +3828,7 @@ var ANNOTATION_CSS = `
 
 .cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip {
   border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: 10px;
   background-color: var(--dsh-src-bg);
   color: var(--dsh-src-fg);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
@@ -3311,7 +3845,7 @@ var ANNOTATION_CSS = `
 
 .cm-tooltip.cm-tooltip-autocomplete.dsh-texedit-completion-tooltip > ul > li {
   padding: 4px 7px;
-  border-radius: 5px;
+  border-radius: 7px;
   line-height: 1.45;
 }
 
@@ -3389,6 +3923,24 @@ var ANNOTATION_CSS = `
   min-width: 46px;
   padding: 0 8px 0 6px;
   text-align: right;
+}
+
+.dsh-texedit-code-cm .cm-foldGutter .cm-gutterElement {
+  padding: 0 2px;
+  color: var(--dsh-src-muted);
+}
+
+.dsh-texedit-code-cm .cm-foldGutter .cm-gutterElement:hover {
+  color: var(--dsh-src-fg);
+}
+
+.dsh-texedit-code-cm .cm-foldPlaceholder {
+  margin: 0 3px;
+  padding: 0 3px;
+  border: 1px solid var(--dsh-src-border);
+  border-radius: 5px;
+  background: var(--dsh-src-active-bg);
+  color: var(--dsh-src-muted);
 }
 
 .dsh-texedit-code-cm .cm-activeLine {
@@ -3488,7 +4040,7 @@ var ANNOTATION_CSS = `
 `;
 
 // src/FastPdf.jsx
-var React4 = __toESM(require("react"), 1);
+var React5 = __toESM(require("react"), 1);
 
 // node_modules/pdfjs-dist/build/pdf.mjs
 var import_meta = {};
@@ -27025,13 +27577,13 @@ var HighlightEditor = class _HighlightEditor extends DrawingEditor {
     thickness
   }) {
     const {
-      _defaultDrawingOptions: defaults,
+      _defaultDrawingOptions: defaults2,
       _DEFAULT_OPACITY
     } = _HighlightEditor;
     this._drawingOptions = _HighlightEditor.getDefaultDrawingOptions({
       fill: Util.makeHexColor(...color),
       "fill-opacity": opacity || _DEFAULT_OPACITY,
-      thickness: thickness || defaults.thickness
+      thickness: thickness || defaults2.thickness
     });
   }
   static deserializeDraw(pageX, pageY, pageWidth, pageHeight, _innerMargin, data, uiManager) {
@@ -41238,6 +41790,7 @@ var SOURCE_THEMES = [
     id: "solarized-light",
     labelKey: "themeSolarizedLight",
     dark: false,
+    solidAccent: { preferWhite: true, contrast: 5 },
     vars: {
       bg: "#fdf6e3",
       gutterBg: "#eee8d5",
@@ -41323,6 +41876,65 @@ function loadSourceTheme() {
     return SOURCE_THEMES[0];
   }
 }
+function parseHexColor(value) {
+  const hex = String(value).trim().replace(/^#/, "");
+  const expanded = hex.length === 3 ? hex.split("").map((character) => character + character).join("") : hex;
+  if (!/^[0-9a-f]{6}$/i.test(expanded)) return null;
+  return [0, 2, 4].map((index) => parseInt(expanded.slice(index, index + 2), 16) / 255);
+}
+function colorLuminance(rgb) {
+  const channel = (value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  return channel(rgb[0]) * 0.2126 + channel(rgb[1]) * 0.7152 + channel(rgb[2]) * 0.0722;
+}
+function contrastRatio2(left, right) {
+  const first = colorLuminance(left);
+  const second = colorLuminance(right);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+function mixColor(from, to, amount) {
+  return from.map((channel, index) => channel * (1 - amount) + to[index] * amount);
+}
+function colorToHex(rgb) {
+  return `#${rgb.map((value) => Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+function accentPresentation(accent, preference = {}) {
+  const rgb = parseHexColor(accent);
+  if (rgb === null) return null;
+  const white = [1, 1, 1];
+  const black = [0, 0, 0];
+  const preferWhite = preference?.preferWhite === true;
+  const target = Math.max(4.5, Number(preference?.contrast) || 4.5);
+  let surface = rgb;
+  let ink = white;
+  if (contrastRatio2(surface, ink) < target) {
+    const canDarkenForWhite = preferWhite ? true : contrastRatio2(rgb, white) >= 4 && contrastRatio2(rgb, black) >= 4.5;
+    if (canDarkenForWhite) {
+      const limit = preferWhite ? 0.3 : 0.2;
+      for (let amount = 5e-3; amount <= limit; amount += 5e-3) {
+        const candidate = mixColor(rgb, black, amount);
+        if (contrastRatio2(candidate, white) >= target) {
+          surface = candidate;
+          break;
+        }
+      }
+    }
+    if (contrastRatio2(surface, white) < target) {
+      surface = rgb;
+      ink = contrastRatio2(rgb, white) >= contrastRatio2(rgb, black) ? white : black;
+    }
+  }
+  const hover = [mixColor(surface, white, 0.06), mixColor(surface, black, 0.06)].sort((left, right) => contrastRatio2(right, ink) - contrastRatio2(left, ink))[0];
+  return { accent: colorToHex(surface), ink: colorToHex(ink), hover: colorToHex(hover) };
+}
+function accentStyle(theme2) {
+  const accent = accentPresentation(theme2?.vars?.accent, theme2?.solidAccent);
+  if (accent === null) return {};
+  return {
+    "--dsh-texedit-accent": accent.accent,
+    "--dsh-texedit-on-accent": accent.ink,
+    "--dsh-texedit-accent-hover": accent.hover
+  };
+}
 function themeStyle(theme2) {
   if (!theme2?.vars) return {};
   const v = theme2.vars;
@@ -41338,6 +41950,7 @@ function themeStyle(theme2) {
     "--dsh-src-selection-fg": v.selectionFg,
     "--dsh-src-cursor": v.cursor,
     "--dsh-src-accent": v.accent,
+    ...accentStyle(theme2),
     ...Object.fromEntries(Object.entries(v.syntax ?? {}).map(([token, color]) => [`--dsh-src-syntax-${token}`, color]))
   };
 }
@@ -44001,7 +44614,7 @@ EditorState.changeFilter = changeFilter;
 EditorState.transactionFilter = transactionFilter;
 EditorState.transactionExtender = transactionExtender;
 Compartment.reconfigure = /* @__PURE__ */ StateEffect.define();
-function combineConfig(configs, defaults, combine = {}) {
+function combineConfig(configs, defaults2, combine = {}) {
   let result = {};
   for (let config of configs)
     for (let key of Object.keys(config)) {
@@ -44014,9 +44627,9 @@ function combineConfig(configs, defaults, combine = {}) {
       else
         throw new Error("Config merge conflict for field " + key);
     }
-  for (let key in defaults)
+  for (let key in defaults2)
     if (result[key] === void 0)
-      result[key] = defaults[key];
+      result[key] = defaults2[key];
   return result;
 }
 var RangeValue = class {
@@ -54703,7 +55316,23 @@ GutterMarker.prototype.startSide = GutterMarker.prototype.endSide = -1;
 GutterMarker.prototype.point = true;
 var gutterLineClass = /* @__PURE__ */ Facet.define();
 var gutterWidgetClass = /* @__PURE__ */ Facet.define();
+var defaults = {
+  class: "",
+  renderEmptyElements: false,
+  elementStyle: "",
+  markers: () => RangeSet.empty,
+  lineMarker: () => null,
+  widgetMarker: () => null,
+  lineMarkerChange: null,
+  initialSpacer: null,
+  updateSpacer: null,
+  domEventHandlers: {},
+  side: "before"
+};
 var activeGutters = /* @__PURE__ */ Facet.define();
+function gutter(config) {
+  return [gutters(), activeGutters.of({ ...defaults, ...config })];
+}
 var unfixGutters = /* @__PURE__ */ Facet.define({
   combine: (values2) => values2.some((x) => x)
 });
@@ -58549,6 +59178,9 @@ function clearTouchedFolds(folded, from, to = from) {
     filter: (a, b) => a >= to || b <= from
   });
 }
+function foldedRanges(state) {
+  return state.field(foldState, false) || RangeSet.empty;
+}
 function findFold(state, from, to) {
   var _a2;
   let found = null;
@@ -58579,10 +59211,78 @@ var foldCode = (view) => {
   }
   return false;
 };
+var unfoldCode = (view) => {
+  if (!view.state.field(foldState, false))
+    return false;
+  let effects = [];
+  for (let line of selectedLines(view)) {
+    let folded = findFold(view.state, line.from, line.to);
+    if (folded)
+      effects.push(unfoldEffect.of(folded), announceFold(view, folded, false));
+  }
+  if (effects.length)
+    view.dispatch({ effects });
+  return effects.length > 0;
+};
 function announceFold(view, range, fold = true) {
   let lineFrom = view.state.doc.lineAt(range.from).number, lineTo = view.state.doc.lineAt(range.to).number;
   return EditorView.announce.of(`${view.state.phrase(fold ? "Folded lines" : "Unfolded lines")} ${lineFrom} ${view.state.phrase("to")} ${lineTo}.`);
 }
+var foldAll = (view) => {
+  let { state } = view, effects = [];
+  for (let pos = 0; pos < state.doc.length; ) {
+    let line = view.lineBlockAt(pos), range = foldable(state, line.from, line.to);
+    if (range)
+      effects.push(foldEffect.of(range));
+    pos = (range ? view.lineBlockAt(range.to) : line).to + 1;
+  }
+  if (effects.length)
+    view.dispatch({ effects: maybeEnable(view.state, effects) });
+  return !!effects.length;
+};
+var unfoldAll = (view) => {
+  let field = view.state.field(foldState, false);
+  if (!field || !field.size)
+    return false;
+  let effects = [];
+  field.between(0, view.state.doc.length, (from, to) => {
+    effects.push(unfoldEffect.of({ from, to }));
+  });
+  view.dispatch({ effects });
+  return true;
+};
+function foldableContainer(view, lineBlock) {
+  for (let line = lineBlock; ; ) {
+    let foldableRegion = foldable(view.state, line.from, line.to);
+    if (foldableRegion && foldableRegion.to > lineBlock.from)
+      return foldableRegion;
+    if (!line.from)
+      return null;
+    line = view.lineBlockAt(line.from - 1);
+  }
+}
+var toggleFold = (view) => {
+  let effects = [];
+  for (let line of selectedLines(view)) {
+    let folded = findFold(view.state, line.from, line.to);
+    if (folded) {
+      effects.push(unfoldEffect.of(folded), announceFold(view, folded, false));
+    } else {
+      let foldRange = foldableContainer(view, line);
+      if (foldRange)
+        effects.push(foldEffect.of(foldRange), announceFold(view, foldRange));
+    }
+  }
+  if (effects.length > 0)
+    view.dispatch({ effects: maybeEnable(view.state, effects) });
+  return !!effects.length;
+};
+var foldKeymap = [
+  { key: "Ctrl-Shift-[", mac: "Cmd-Alt-[", run: foldCode },
+  { key: "Ctrl-Shift-]", mac: "Cmd-Alt-]", run: unfoldCode },
+  { key: "Ctrl-Alt-[", run: foldAll },
+  { key: "Ctrl-Alt-]", run: unfoldAll }
+];
 var defaultConfig = {
   placeholderDOM: null,
   preparePlaceholder: null,
@@ -58635,6 +59335,87 @@ var PreparedFoldWidget = class extends WidgetType {
     return widgetToDOM(view, this.value);
   }
 };
+var foldGutterDefaults = {
+  openText: "\u2304",
+  closedText: "\u203A",
+  markerDOM: null,
+  domEventHandlers: {},
+  foldingChanged: () => false
+};
+var FoldMarker = class extends GutterMarker {
+  constructor(config, open) {
+    super();
+    this.config = config;
+    this.open = open;
+  }
+  eq(other) {
+    return this.config == other.config && this.open == other.open;
+  }
+  toDOM(view) {
+    if (this.config.markerDOM)
+      return this.config.markerDOM(this.open);
+    let span = document.createElement("span");
+    span.textContent = this.open ? this.config.openText : this.config.closedText;
+    span.title = view.state.phrase(this.open ? "Fold line" : "Unfold line");
+    return span;
+  }
+};
+function foldGutter(config = {}) {
+  let fullConfig = { ...foldGutterDefaults, ...config };
+  let canFold = new FoldMarker(fullConfig, true), canUnfold = new FoldMarker(fullConfig, false);
+  let markers = ViewPlugin.fromClass(class {
+    constructor(view) {
+      this.from = view.viewport.from;
+      this.markers = this.buildMarkers(view);
+    }
+    update(update) {
+      if (update.docChanged || update.viewportChanged || update.startState.facet(language) != update.state.facet(language) || update.startState.field(foldState, false) != update.state.field(foldState, false) || syntaxTree(update.startState) != syntaxTree(update.state) || fullConfig.foldingChanged(update))
+        this.markers = this.buildMarkers(update.view);
+    }
+    buildMarkers(view) {
+      let builder = new RangeSetBuilder();
+      for (let line of view.viewportLineBlocks) {
+        let mark = findFold(view.state, line.from, line.to) ? canUnfold : foldable(view.state, line.from, line.to) ? canFold : null;
+        if (mark)
+          builder.add(line.from, line.from, mark);
+      }
+      return builder.finish();
+    }
+  });
+  let { domEventHandlers } = fullConfig;
+  return [
+    markers,
+    gutter({
+      class: "cm-foldGutter",
+      markers(view) {
+        var _a2;
+        return ((_a2 = view.plugin(markers)) === null || _a2 === void 0 ? void 0 : _a2.markers) || RangeSet.empty;
+      },
+      initialSpacer() {
+        return new FoldMarker(fullConfig, false);
+      },
+      domEventHandlers: {
+        ...domEventHandlers,
+        click: (view, line, event) => {
+          if (domEventHandlers.click && domEventHandlers.click(view, line, event))
+            return true;
+          let folded = findFold(view.state, line.from, line.to);
+          if (folded) {
+            view.dispatch({ effects: unfoldEffect.of(folded) });
+            return true;
+          }
+          let range = foldable(view.state, line.from, line.to);
+          if (range) {
+            view.dispatch({ effects: foldEffect.of(range) });
+            return true;
+          }
+          return false;
+        }
+      }
+    }),
+    codeFolding()
+  ];
+}
 var baseTheme$12 = /* @__PURE__ */ EditorView.baseTheme({
   ".cm-foldPlaceholder": {
     backgroundColor: "#eee",
@@ -70539,6 +71320,147 @@ function environmentNameSyncChange(oldState, newState, changes, cursor) {
   return { from: counterpartStart, to: counterpartEnd, insert: newName };
 }
 
+// src/latexFolding.js
+var RAW_ENVIRONMENTS = /* @__PURE__ */ new Set([
+  "verbatim",
+  "verbatim*",
+  "Verbatim",
+  "Verbatim*",
+  "BVerbatim",
+  "BVerbatim*",
+  "LVerbatim",
+  "LVerbatim*",
+  "lstlisting",
+  "minted",
+  "alltt",
+  "comment",
+  "filecontents",
+  "filecontents*"
+]);
+var SECTION_LEVELS = /* @__PURE__ */ new Map([
+  ["part", 0],
+  ["chapter", 1],
+  ["section", 2],
+  ["subsection", 3],
+  ["subsubsection", 4],
+  ["paragraph", 5],
+  ["subparagraph", 6]
+]);
+var TOKEN_PATTERN = /\\(begin|end)\s*\{([^{}]*)\}|\\(part|chapter|section|subsection|subsubsection|paragraph|subparagraph)\*?(?![A-Za-z@])|\\verb\*?([^A-Za-z@\s])[^\n]*?\4|\\[A-Za-z@]+\*?|\\.|%/g;
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function collectLineStarts(text) {
+  const starts = [0];
+  for (let index = 0; index < text.length; index++) {
+    if (text.charCodeAt(index) === 10) starts.push(index + 1);
+  }
+  return starts;
+}
+function lineIndexAt(starts, offset) {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low <= high) {
+    const middle = low + high >> 1;
+    if (starts[middle] <= offset) low = middle + 1;
+    else high = middle - 1;
+  }
+  return high;
+}
+function findRawEnvironmentEnd(text, name2, from) {
+  const pattern = new RegExp(`\\\\end\\s*\\{\\s*${escapeRegExp(name2)}\\s*\\}`, "g");
+  pattern.lastIndex = from;
+  const match2 = pattern.exec(text);
+  return match2 === null ? null : match2.index + match2[0].length;
+}
+function isCommentLine(text, starts, index) {
+  const from = starts[index];
+  const to = index + 1 < starts.length ? starts[index + 1] - 1 : text.length;
+  for (let cursor = from; cursor < to; cursor++) {
+    const char = text[cursor];
+    if (char === " " || char === "	" || char === "\r") continue;
+    return char === "%";
+  }
+  return false;
+}
+function latexFoldRanges(text) {
+  const starts = collectLineStarts(text);
+  const lastLine = starts.length - 1;
+  const foldsByLine = /* @__PURE__ */ new Map();
+  const addFold = (fromLine, toLine) => {
+    if (toLine <= fromLine) return;
+    const current = foldsByLine.get(fromLine);
+    if (current === void 0 || toLine > current) foldsByLine.set(fromLine, toLine);
+  };
+  const environments = [];
+  const sections = [];
+  const rawRanges = [];
+  TOKEN_PATTERN.lastIndex = 0;
+  let match2;
+  while ((match2 = TOKEN_PATTERN.exec(text)) !== null) {
+    if (match2[0] === "%") {
+      const newline = text.indexOf("\n", match2.index + 1);
+      if (newline < 0) break;
+      TOKEN_PATTERN.lastIndex = newline + 1;
+      continue;
+    }
+    if (match2[1] === "begin") {
+      const name2 = match2[2];
+      const token = {
+        name: name2,
+        start: match2.index,
+        end: match2.index + match2[0].length,
+        line: lineIndexAt(starts, match2.index)
+      };
+      if (RAW_ENVIRONMENTS.has(name2)) {
+        const rawEnd = findRawEnvironmentEnd(text, name2, token.end);
+        if (rawEnd !== null) {
+          addFold(token.line, lineIndexAt(starts, rawEnd - 1));
+          rawRanges.push({ from: token.start, to: rawEnd });
+          TOKEN_PATTERN.lastIndex = rawEnd;
+          continue;
+        }
+      }
+      environments.push(token);
+    } else if (match2[1] === "end") {
+      const begin = environments.pop();
+      if (begin !== void 0) addFold(begin.line, lineIndexAt(starts, match2.index + match2[0].length - 1));
+    } else if (match2[3] !== void 0) {
+      const level = SECTION_LEVELS.get(match2[3]);
+      if (level !== void 0) sections.push({ level, line: lineIndexAt(starts, match2.index) });
+    }
+  }
+  const nextLower = new Array(sections.length).fill(void 0);
+  const pending = [];
+  for (let index = 0; index < sections.length; index++) {
+    while (pending.length > 0 && sections[pending[pending.length - 1]].level >= sections[index].level) {
+      nextLower[pending.pop()] = sections[index];
+    }
+    pending.push(index);
+  }
+  for (let index = 0; index < sections.length; index++) {
+    const next = nextLower[index];
+    addFold(sections[index].line, next === void 0 ? lastLine : next.line - 1);
+  }
+  const rawLines = /* @__PURE__ */ new Set();
+  for (const range of rawRanges) {
+    const firstLine = lineIndexAt(starts, range.from);
+    const lastRawLine = lineIndexAt(starts, range.to - 1);
+    for (let line = firstLine; line <= lastRawLine; line++) rawLines.add(line);
+  }
+  let commentStart = -1;
+  for (let line = 0; line <= lastLine; line++) {
+    if (!rawLines.has(line) && isCommentLine(text, starts, line)) {
+      if (commentStart < 0) commentStart = line;
+    } else if (commentStart >= 0) {
+      addFold(commentStart, line - 1);
+      commentStart = -1;
+    }
+  }
+  if (commentStart >= 0) addFold(commentStart, lastLine);
+  return [...foldsByLine].map(([fromLine, toLine]) => ({ fromLine, toLine })).sort((left, right) => left.fromLine - right.fromLine);
+}
+
 // src/SourceEditor.jsx
 var latexHighlight = HighlightStyle.define([
   { tag: tags.tagName, color: "var(--dsh-src-syntax-command)" },
@@ -70551,7 +71473,85 @@ var latexHighlight = HighlightStyle.define([
   { tag: tags.invalid, color: "var(--dsw-alias-state-error-primary)" }
 ]);
 var latexLanguage = StreamLanguage.define(stex);
-var codeStyleExtensions = [lineNumbers(), syntaxHighlighting(latexHighlight)];
+var codeStyleExtensions = [
+  lineNumbers(),
+  foldGutter({ openText: "\u25BE", closedText: "\u25B8" }),
+  syntaxHighlighting(latexHighlight)
+];
+var latexFoldCache = /* @__PURE__ */ new WeakMap();
+var latexFoldService = foldService.of((state, lineStart) => {
+  const doc2 = state.doc;
+  let folds = latexFoldCache.get(doc2);
+  if (folds === void 0) {
+    folds = new Map(latexFoldRanges(doc2.toString()).map((range) => [range.fromLine, range.toLine]));
+    latexFoldCache.set(doc2, folds);
+  }
+  const line = doc2.lineAt(lineStart);
+  const toLine = folds.get(line.number - 1);
+  if (toLine === void 0) return null;
+  return { from: line.to, to: doc2.line(toLine + 1).to };
+});
+function vimFoldView(cm) {
+  return cm?.cm6 ?? null;
+}
+function revealFoldCursor(view) {
+  const state = view.state;
+  const head = state.selection.main.head;
+  let containing = null;
+  foldedRanges(state).between(0, state.doc.length, (from, to) => {
+    if (from <= head && head <= to && (containing === null || from < containing.from)) {
+      containing = { from, to };
+    }
+  });
+  if (containing === null) return;
+  const headLine = state.doc.lineAt(head).number;
+  const startLine = state.doc.lineAt(containing.from).number;
+  if (headLine === startLine) return;
+  view.dispatch({ selection: { anchor: state.doc.line(startLine).from } });
+}
+function vimFoldToggle(cm) {
+  const view = vimFoldView(cm);
+  if (view === null) return;
+  toggleFold(view);
+  revealFoldCursor(view);
+}
+function vimFoldClose(cm) {
+  const view = vimFoldView(cm);
+  if (view === null) return;
+  const line = view.lineBlockAt(view.state.selection.main.head);
+  let folded = false;
+  foldedRanges(view.state).between(line.from, line.to, () => {
+    folded = true;
+  });
+  if (!folded) {
+    toggleFold(view);
+    revealFoldCursor(view);
+  }
+}
+function vimFoldOpen(cm) {
+  const view = vimFoldView(cm);
+  if (view !== null) unfoldCode(view);
+}
+function vimFoldCloseAll(cm) {
+  const view = vimFoldView(cm);
+  if (view === null) return;
+  foldAll(view);
+  revealFoldCursor(view);
+}
+function vimFoldOpenAll(cm) {
+  const view = vimFoldView(cm);
+  if (view !== null) unfoldAll(view);
+}
+Vim.defineAction("texFoldToggle", vimFoldToggle);
+Vim.defineAction("texFoldClose", vimFoldClose);
+Vim.defineAction("texFoldOpen", vimFoldOpen);
+Vim.defineAction("texFoldCloseAll", vimFoldCloseAll);
+Vim.defineAction("texFoldOpenAll", vimFoldOpenAll);
+Vim.mapCommand("za", "action", "texFoldToggle", {}, { context: "normal" });
+Vim.mapCommand("zc", "action", "texFoldClose", {}, { context: "normal" });
+Vim.mapCommand("zo", "action", "texFoldOpen", {}, { context: "normal" });
+Vim.mapCommand("zM", "action", "texFoldCloseAll", {}, { context: "normal" });
+Vim.mapCommand("zR", "action", "texFoldOpenAll", {}, { context: "normal" });
 function insertSourceIndent(view) {
   const changes = view.state.changeByRange((range) => ({
     changes: { from: range.from, to: range.to, insert: "  " },
@@ -70609,13 +71609,14 @@ function SourceCodeEditor({
   onCursor,
   onScroll,
   onAltClick,
+  onJumpToPdf,
   onSave,
   onComplete
 }) {
   const hostRef = React.useRef(null);
   const viewRef = React.useRef(null);
-  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete });
-  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onSave, onComplete };
+  const callbacksRef = React.useRef({ onView, onChange, onCursor, onScroll, onAltClick, onJumpToPdf, onSave, onComplete });
+  callbacksRef.current = { onView, onChange, onCursor, onScroll, onAltClick, onJumpToPdf, onSave, onComplete };
   const vimCompartment = React.useMemo(() => new Compartment(), []);
   const wrapCompartment = React.useMemo(() => new Compartment(), []);
   const styleCompartment = React.useMemo(() => new Compartment(), []);
@@ -70677,6 +71678,7 @@ function SourceCodeEditor({
         // The LaTeX streaming mode also supplies the `%` comment metadata used
         // by toggleComment. Keep it active in the plain-text appearance too.
         latexLanguage,
+        latexFoldService,
         autocompletion({
           override: [completeLatex],
           activateOnTyping: true,
@@ -70722,6 +71724,7 @@ function SourceCodeEditor({
           { key: "Mod-/", run: toggleComment },
           ...defaultKeymap,
           ...historyKeymap,
+          ...foldKeymap,
           { key: "Tab", run: handleSourceTab }
         ])
       ]
@@ -70743,10 +71746,18 @@ function SourceCodeEditor({
       toggleComment(view);
     };
     window.addEventListener("keydown", onCommentKeyDown, true);
-    const onFormatKeyDown = (event) => {
+    const onEditorShortcutKeyDown = (event) => {
       if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
       if (!view.dom.contains(document.activeElement)) return;
-      const key = event.code === "KeyB" || event.key.toLowerCase() === "b" ? "b" : event.code === "KeyI" || event.key.toLowerCase() === "i" ? "i" : null;
+      const lowerKey = event.key.toLowerCase();
+      if (event.code === "KeyL" || lowerKey === "l") {
+        event.preventDefault();
+        event.stopPropagation();
+        const line = view.state.doc.lineAt(view.state.selection.main.head).number;
+        callbacksRef.current.onJumpToPdf?.(line);
+        return;
+      }
+      const key = event.code === "KeyB" || lowerKey === "b" ? "b" : event.code === "KeyI" || lowerKey === "i" ? "i" : null;
       if (key === null) return;
       event.preventDefault();
       event.stopPropagation();
@@ -70757,7 +71768,7 @@ function SourceCodeEditor({
       );
       view.dispatch({ ...change, userEvent: "input" });
     };
-    window.addEventListener("keydown", onFormatKeyDown, true);
+    window.addEventListener("keydown", onEditorShortcutKeyDown, true);
     const initialNumber = Math.max(1, Math.min(view.state.doc.lines, initialLine ?? 1));
     view.dispatch({ effects: EditorView.scrollIntoView(view.state.doc.line(initialNumber).from, { y: "center" }) });
     callbacksRef.current.onView?.({
@@ -70820,7 +71831,7 @@ function SourceCodeEditor({
       callbacksRef.current.onView?.(null);
       view.scrollDOM.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", onCommentKeyDown, true);
-      window.removeEventListener("keydown", onFormatKeyDown, true);
+      window.removeEventListener("keydown", onEditorShortcutKeyDown, true);
       view.destroy();
     };
   }, []);
@@ -72285,6 +73296,11 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     current: searchIndex >= 0 && searchIndex < activeSearchMatches.length ? searchIndex + 1 : 1,
     total: activeSearchMatches.length
   });
+  const forwardFromSource = (line) => {
+    if (activeRef.current !== null && activeRef.current.ext === "tex") {
+      void onForward?.(activeRef.current.path, line);
+    }
+  };
   return /* @__PURE__ */ React2.createElement(
     "section",
     {
@@ -72771,7 +73787,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-file" }, match2.file.relative, ":", match2.line),
           /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-line" }, match2.snippet)
         )))),
-        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Tab"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
+        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+L"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpJumpPdf"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Tab"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Space"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "za / zc / zo"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFold"), " / ", t2("texHelpUnfold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "zR / zM"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfoldAll"), " / ", t2("texHelpFoldAll")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
       )
     ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement(
       "div",
@@ -72903,11 +73919,8 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             position: request2.position
           });
         },
-        onAltClick: (line) => {
-          if (activeRef.current !== null && activeRef.current.ext === "tex") {
-            void onForward?.(activeRef.current.path, line);
-          }
-        }
+        onAltClick: forwardFromSource,
+        onJumpToPdf: forwardFromSource
       }
     )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.kind === "error" ? status.text : ""), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
     fileMenu !== null && fileMenuPosition !== null && /* @__PURE__ */ React2.createElement(
@@ -73428,6 +74441,71 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
   ));
 }
 
+// src/scrollFade.jsx
+var React4 = __toESM(require("react"), 1);
+var { useEffect: useEffect4, useLayoutEffect, useRef: useRef4 } = React4;
+function ScrollFade({ className, header, children, ...props }) {
+  const wrapperRef = useRef4(null);
+  const scrollRef = useRef4(null);
+  const scheduleRef = useRef4(null);
+  useEffect4(() => {
+    const wrapper = wrapperRef.current;
+    const scroller = scrollRef.current;
+    if (wrapper === null || scroller === null) return void 0;
+    let frame = 0;
+    let resizeObserver = null;
+    const update = () => {
+      frame = 0;
+      const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const scrollable = maximum > 2;
+      wrapper.dataset.fadeTop = scrollable && scroller.scrollTop > 2 ? "true" : "false";
+      wrapper.dataset.fadeBottom = scrollable && scroller.scrollTop < maximum - 2 ? "true" : "false";
+      scroller.tabIndex = scrollable ? 0 : -1;
+    };
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(update);
+    };
+    const observeChildren = () => {
+      if (resizeObserver === null) return;
+      resizeObserver.disconnect();
+      resizeObserver.observe(scroller);
+      for (const child of scroller.children) resizeObserver.observe(child);
+    };
+    scroller.addEventListener("scroll", schedule, { passive: true });
+    const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
+      observeChildren();
+      schedule();
+    });
+    mutations?.observe(scroller, { childList: true, subtree: true, characterData: true });
+    resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    observeChildren();
+    window.addEventListener("resize", schedule, { passive: true });
+    scheduleRef.current = schedule;
+    schedule();
+    return () => {
+      scheduleRef.current = null;
+      if (frame !== 0) cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      mutations?.disconnect();
+      resizeObserver?.disconnect();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    scheduleRef.current?.();
+  });
+  return /* @__PURE__ */ React4.createElement(
+    "div",
+    {
+      ref: wrapperRef,
+      className: "dsh-texedit-scroll-fade",
+      "data-fade-top": "false",
+      "data-fade-bottom": "false"
+    },
+    /* @__PURE__ */ React4.createElement("div", { className: `dsh-texedit-scroll-content${className ? ` ${className}` : ""}`, ...props }, header !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-scroll-header" }, header), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-scroll-body-wrap" }, /* @__PURE__ */ React4.createElement("div", { ref: scrollRef, className: "dsh-texedit-scroll-body" }, children), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-scroll-shade top", "aria-hidden": "true" }), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-scroll-shade bottom", "aria-hidden": "true" })))
+  );
+}
+
 // src/annotationProjection.js
 var MAX_SOURCE_LINES = 200;
 var FORWARD_CONCURRENCY = 4;
@@ -73842,7 +74920,7 @@ function applyAnnotationHighlights(annotations, patches) {
 }
 
 // src/FastPdf.jsx
-var { useCallback: useCallback2, useEffect: useEffect4, useLayoutEffect, useMemo: useMemo4, useRef: useRef4, useState: useState3 } = React4;
+var { useCallback: useCallback2, useEffect: useEffect5, useLayoutEffect: useLayoutEffect2, useMemo: useMemo4, useRef: useRef5, useState: useState3 } = React5;
 var PAGE_GAP = 12;
 var PAGE_INSET = 12;
 var HORIZONTAL_INSET = 24;
@@ -74063,7 +75141,7 @@ function setPdfRefreshing(scroller, active) {
   main.classList.toggle("dsh-texview-refreshing", active);
 }
 function LoadingState({ label, error, onRetry, retryLabel }) {
-  return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-status", "data-error": error ? "" : void 0, role: error ? "alert" : "status" }, /* @__PURE__ */ React4.createElement("span", null, label), error && onRetry && /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, retryLabel));
+  return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-status", "data-error": error ? "" : void 0, role: error ? "alert" : "status" }, /* @__PURE__ */ React5.createElement("span", null, label), error && onRetry && /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, retryLabel));
 }
 function FastPdfBody(props) {
   const { content: content2 } = props;
@@ -74072,7 +75150,7 @@ function FastPdfBody(props) {
   const composerDraft = inputState?.draft ?? "";
   const composerPhase = inputState?.phase ?? "plain";
   const fileMeta = typeof props.useResource === "function" ? props.useResource(props.resourceAddress) : void 0;
-  const resolvedPathRef = useRef4({ address: props.resourceAddress, path: "" });
+  const resolvedPathRef = useRef5({ address: props.resourceAddress, path: "" });
   if (resolvedPathRef.current.address !== props.resourceAddress) {
     resolvedPathRef.current = { address: props.resourceAddress, path: "" };
   }
@@ -74081,7 +75159,7 @@ function FastPdfBody(props) {
   const documentLabel = resolvedPathRef.current.path || resolvedPath || String(props.resourceAddress ?? "PDF");
   const [attempt, setAttempt] = useState3(0);
   const [sourceTheme, setSourceTheme] = useState3(loadSourceTheme);
-  useEffect4(() => {
+  useEffect5(() => {
     const onChange = (event) => setSourceTheme(themeById(event?.detail));
     const onStorage = (event) => {
       if (event.key === null || String(event.key).endsWith(":source-theme")) {
@@ -74099,23 +75177,23 @@ function FastPdfBody(props) {
   const [remoteBytes, setRemoteBytes] = useState3(null);
   const [remoteFailure, setRemoteFailure] = useState3(void 0);
   const [session, setSession] = useState3({ status: "loading" });
-  const openedRef = useRef4(null);
-  const compiledRef = useRef4(null);
-  const compileSeqRef = useRef4(0);
-  const readPdfBytesRef = useRef4(props.readPdfBytes);
+  const openedRef = useRef5(null);
+  const compiledRef = useRef5(null);
+  const compileSeqRef = useRef5(0);
+  const readPdfBytesRef = useRef5(props.readPdfBytes);
   readPdfBytesRef.current = props.readPdfBytes;
   const request2 = content2.kind === "renderer" ? content2 : void 0;
   const revision = request2?.revision;
   const directData = content2.kind === "bytes" ? content2.data : void 0;
   const data = directData !== void 0 ? directData : request2 !== void 0 ? remoteBytes ?? void 0 : void 0;
   const activeData = compiledData ?? data;
-  useEffect4(() => {
+  useEffect5(() => {
     if (request2 !== void 0) return void 0;
     compiledRef.current = null;
     setCompiledData(null);
     return void 0;
   }, [directData, request2]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (revision === void 0) return void 0;
     let cancelled = false;
     const controller = new AbortController();
@@ -74156,7 +75234,7 @@ function FastPdfBody(props) {
       controller.abort();
     };
   }, [revision, props.resourceAddress]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (activeData === void 0) {
       const opened2 = openedRef.current;
       openedRef.current = null;
@@ -74200,7 +75278,7 @@ function FastPdfBody(props) {
       if (openedRef.current !== opened) void opened.dispose();
     };
   }, [activeData, attempt]);
-  useEffect4(() => () => {
+  useEffect5(() => () => {
     const opened = openedRef.current;
     openedRef.current = null;
     if (opened !== null) void opened.dispose();
@@ -74216,7 +75294,7 @@ function FastPdfBody(props) {
   }, [request2]);
   if (activeData === void 0) {
     if (request2 !== void 0 && remoteFailure !== void 0) {
-      return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(
+      return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(
         LoadingState,
         {
           label: t2("failed", { message: messageOf(remoteFailure) }),
@@ -74227,18 +75305,18 @@ function FastPdfBody(props) {
       ));
     }
     if (request2 !== void 0) {
-      return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label: t2("loading") }));
+      return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("loading") }));
     }
-    return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label: t2("unsupported") }));
+    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("unsupported") }));
   }
   if (session.status === "failed") {
     const label = session.error?.name === "PasswordException" ? t2("password") : t2("failed", { message: messageOf(session.error) });
-    return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label, error: true, onRetry: () => setAttempt((value) => value + 1), retryLabel: t2("retry") }));
+    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label, error: true, onRetry: () => setAttempt((value) => value + 1), retryLabel: t2("retry") }));
   }
   if (session.status === "loading") {
-    return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label: t2("loading") }));
+    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("loading") }));
   }
-  return /* @__PURE__ */ React4.createElement(
+  return /* @__PURE__ */ React5.createElement(
     FastPdfDocumentView,
     {
       document: session.document,
@@ -74275,7 +75353,7 @@ function FastPdfDocumentView({
   const [failure, setFailure] = useState3(void 0);
   const [attempt, setAttempt] = useState3(0);
   const [readyView, setReadyView] = useState3(null);
-  useEffect4(() => {
+  useEffect5(() => {
     let alive = true;
     setFailure(void 0);
     withWorkerFailure(Promise.all([
@@ -74300,7 +75378,7 @@ function FastPdfDocumentView({
     };
   }, [pdfDocument, workerFailure, attempt]);
   if (failure !== void 0 && readyView === null) {
-    return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(
+    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(
       LoadingState,
       {
         label: t2("failed", { message: messageOf(failure) }),
@@ -74311,9 +75389,9 @@ function FastPdfDocumentView({
     ));
   }
   if (readyView === null) {
-    return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React4.createElement(LoadingState, { label: t2("preparing", { count: pdfDocument.numPages }) }));
+    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("preparing", { count: pdfDocument.numPages }) }));
   }
-  return /* @__PURE__ */ React4.createElement(
+  return /* @__PURE__ */ React5.createElement(
     FastPdfLayout,
     {
       key: storageKey,
@@ -74353,7 +75431,7 @@ function FastPdfLayout({
   t: t2
 }) {
   const total = sizes.length;
-  const initialUiRef = useRef4(null);
+  const initialUiRef = useRef5(null);
   if (initialUiRef.current === null) {
     const cached = pdfViewUiCache.get(storageKey) ?? {};
     initialUiRef.current = {
@@ -74376,19 +75454,19 @@ function FastPdfLayout({
   const [zoomPreference, setZoomPreference] = useState3(initialUi.zoomPreference);
   const [scrollerNode, setScrollerNode] = useState3(null);
   const [selectionAction, setSelectionAction] = useState3(null);
-  const scrollerRef = useRef4(null);
-  const pdfHostRef = useRef4(null);
-  const pdfSnapshotRef = useRef4(null);
-  const pdfSnapshotTimerRef = useRef4(null);
-  const pdfViewerRef = useRef4(null);
-  const pdfLinkServiceRef = useRef4(null);
-  const outlineRef = useRef4(null);
-  const currentPageRef = useRef4(1);
-  const anchorRef = useRef4(null);
-  const jumpRef = useRef4(null);
-  const pendingScrollRef = useRef4(null);
-  const viewportWidthRef = useRef4(0);
-  const zoomTargetRef = useRef4(null);
+  const scrollerRef = useRef5(null);
+  const pdfHostRef = useRef5(null);
+  const pdfSnapshotRef = useRef5(null);
+  const pdfSnapshotTimerRef = useRef5(null);
+  const pdfViewerRef = useRef5(null);
+  const pdfLinkServiceRef = useRef5(null);
+  const outlineRef = useRef5(null);
+  const currentPageRef = useRef5(1);
+  const anchorRef = useRef5(null);
+  const jumpRef = useRef5(null);
+  const pendingScrollRef = useRef5(null);
+  const viewportWidthRef = useRef5(0);
+  const zoomTargetRef = useRef5(null);
   const [annotations, setAnnotationsState] = useState3(() => loadAnnotations(storageKey, total));
   const [annotationSyncTick, setAnnotationSyncTick] = useState3(0);
   const [highlightsVisible, setHighlightsVisible] = useState3(initialUi.highlightsVisible);
@@ -74403,18 +75481,27 @@ function FastPdfLayout({
   const [reviewBusyId, setReviewBusyId] = useState3(null);
   const [excludedAiIds, setExcludedAiIds] = useState3(() => /* @__PURE__ */ new Set());
   const [showResolvedAnnotations, setShowResolvedAnnotations] = useState3(initialUi.showResolvedAnnotations);
-  const annotationsRef = useRef4(annotations);
-  const annotationRevisionRef = useRef4(0);
+  useEffect5(() => {
+    const clearAnnotationFocus = (event) => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return;
+      if (event.target.closest(".dsh-texedit-card")) return;
+      setActiveAnnotation((current) => current === null ? current : null);
+    };
+    document.addEventListener("pointerdown", clearAnnotationFocus, true);
+    return () => document.removeEventListener("pointerdown", clearAnnotationFocus, true);
+  }, []);
+  const annotationsRef = useRef5(annotations);
+  const annotationRevisionRef = useRef5(0);
   const setAnnotations = useCallback2((updater) => {
     annotationRevisionRef.current += 1;
     setAnnotationsState(updater);
   }, []);
-  const annotationProjectionRef = useRef4({ document: null, sources: /* @__PURE__ */ new Map(), run: 0, syncTick: -1 });
-  const annotationContextRef = useRef4({ document: null, pending: /* @__PURE__ */ new Set(), done: /* @__PURE__ */ new Set() });
-  const pdfDocumentRef = useRef4(pdfDocument);
+  const annotationProjectionRef = useRef5({ document: null, sources: /* @__PURE__ */ new Map(), run: 0, syncTick: -1 });
+  const annotationContextRef = useRef5({ document: null, pending: /* @__PURE__ */ new Set(), done: /* @__PURE__ */ new Set() });
+  const pdfDocumentRef = useRef5(pdfDocument);
   pdfDocumentRef.current = pdfDocument;
-  const viewerDocumentRef = useRef4(null);
-  const annotationSyncRef = useRef4({
+  const viewerDocumentRef = useRef5(null);
+  const annotationSyncRef = useRef5({
     projectDir: null,
     ready: false,
     lastSerialized: null,
@@ -74450,9 +75537,9 @@ function FastPdfLayout({
       }
     }
   }, []);
-  const toastTimerRef = useRef4(null);
-  const mainRef = useRef4(null);
-  const moreRef = useRef4(null);
+  const toastTimerRef = useRef5(null);
+  const mainRef = useRef5(null);
+  const moreRef = useRef5(null);
   const [texProject, setTexProject] = useState3(null);
   const [texProjectError, setTexProjectError] = useState3("");
   const [texProjectNonce, setTexProjectNonce] = useState3(0);
@@ -74462,9 +75549,9 @@ function FastPdfLayout({
   const [sourcePaneActive, setSourcePaneActive] = useState3(false);
   const [texSyncTarget, setTexSyncTarget] = useState3(null);
   const [texPulse, setTexPulse] = useState3(null);
-  const lastReadingAnchorRef = useRef4(null);
-  const reloadReadingAnchorRef = useRef4(null);
-  useEffect4(() => {
+  const lastReadingAnchorRef = useRef5(null);
+  const reloadReadingAnchorRef = useRef5(null);
+  useEffect5(() => {
     rememberPdfViewUi(storageKey, {
       outlineOpen,
       annotationsOpen,
@@ -74476,7 +75563,7 @@ function FastPdfLayout({
       texShare
     });
   }, [storageKey, outlineOpen, annotationsOpen, highlightsVisible, showResolvedAnnotations, zoomPreference, texOpen, texOnRight, texShare]);
-  useLayoutEffect(() => {
+  useLayoutEffect2(() => {
     const outline2 = outlineRef.current;
     if (!outlineOpen || texProject === null || !texOpen || outline2 === null) {
       setOutlineWidth(0);
@@ -74492,10 +75579,10 @@ function FastPdfLayout({
     return () => observer?.disconnect();
   }, [outlineOpen, texProject, texOpen]);
   annotationsRef.current = annotations;
-  const splitDragRef = useRef4(null);
-  const pulseTimerRef = useRef4(null);
+  const splitDragRef = useRef5(null);
+  const pulseTimerRef = useRef5(null);
   const layout = useMemo4(() => makeLayout(sizes, viewportWidth, zoomPreference), [sizes, viewportWidth, zoomPreference]);
-  const layoutRef = useRef4(layout);
+  const layoutRef = useRef5(layout);
   layoutRef.current = layout;
   viewportWidthRef.current = viewportWidth;
   const showToast = useCallback2((message) => {
@@ -74551,11 +75638,11 @@ function FastPdfLayout({
     };
     pdfSnapshotTimerRef.current = setTimeout(check, 0);
   }, [clearPdfSnapshot]);
-  useEffect4(() => () => {
+  useEffect5(() => () => {
     clearTimeout(toastTimerRef.current);
     clearTimeout(pulseTimerRef.current);
   }, []);
-  useEffect4(() => {
+  useEffect5(() => {
     if (selectionAction === null) return void 0;
     const dismiss = (event) => {
       if (event.type === "pointerdown" && event.target instanceof Element && event.target.closest("[data-tex-selection-action]")) return;
@@ -74570,7 +75657,7 @@ function FastPdfLayout({
       window.removeEventListener("resize", dismiss);
     };
   }, [selectionAction]);
-  useEffect4(() => {
+  useEffect5(() => {
     const closeMore = (event) => {
       if (moreRef.current?.open && !moreRef.current.contains(event.target)) moreRef.current.open = false;
     };
@@ -74584,10 +75671,10 @@ function FastPdfLayout({
       document.removeEventListener("keydown", closeMoreOnEscape);
     };
   }, []);
-  useEffect4(() => {
+  useEffect5(() => {
     setStorageFailed(!saveAnnotations(storageKey, annotations));
   }, [annotations, storageKey]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (texProject === null) return void 0;
     const projectDir = texProject.projectDir;
     const sync = annotationSyncRef.current;
@@ -74630,14 +75717,14 @@ function FastPdfLayout({
       cancelled = true;
     };
   }, [texProject?.projectDir, total]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (texProject === null) return;
     const sync = annotationSyncRef.current;
     const projectDir = texProject.projectDir;
     if (!sync.ready || sync.projectDir !== projectDir) return;
     void flushAnnotationSave();
   }, [annotations, texProject?.projectDir, annotationSyncTick, flushAnnotationSave]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (texProject === null) return void 0;
     const projectDir = texProject.projectDir;
     let cancelled = false;
@@ -74676,7 +75763,7 @@ function FastPdfLayout({
     setAnnotationsOpen(true);
     setAnnotationReveal({ id, nonce: Date.now() + Math.random() });
   }, []);
-  useEffect4(() => {
+  useEffect5(() => {
     let alive = true;
     setTexProject(null);
     setTexProjectError("");
@@ -74758,14 +75845,14 @@ function FastPdfLayout({
   }, [updateView]);
   const navigation = useMemo4(() => ({ revealLine: () => {
   }, restoreScroll }), [restoreScroll]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (scrollerNode === null) return;
     scrollportRef(scrollerNode, navigation);
     return () => {
       scrollportRef(null);
     };
   }, [scrollerNode, navigation, scrollportRef]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (scrollerNode === null) return;
     const measure = () => {
       const width = scrollerNode.clientWidth;
@@ -74790,7 +75877,7 @@ function FastPdfLayout({
       scrollerNode.removeEventListener("scroll", onScroll);
     };
   }, [scrollerNode, updateView]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (scrollerNode === null || pdfHostRef.current === null) return void 0;
     const eventBus = new EventBus();
     const linkService = new PDFLinkService({
@@ -74848,7 +75935,7 @@ function FastPdfLayout({
       clearPdfSnapshot();
     };
   }, [scrollerNode, updateView, watchPdfSnapshot, clearPdfSnapshot]);
-  useEffect4(() => {
+  useEffect5(() => {
     const viewer = pdfViewerRef.current;
     if (viewer === null || viewerDocumentRef.current === pdfDocument) return;
     if (lastReadingAnchorRef.current !== null) {
@@ -74861,7 +75948,7 @@ function FastPdfLayout({
     viewer.setDocument(pdfDocument);
     watchPdfSnapshot();
   }, [pdfDocument, scrollerNode, watchPdfSnapshot]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (scrollerNode === null) return;
     const onWheel = (event) => {
       if (!event.ctrlKey) return;
@@ -74892,7 +75979,7 @@ function FastPdfLayout({
       scrollerNode.removeEventListener("wheel", onWheel);
     };
   }, [scrollerNode]);
-  useLayoutEffect(() => {
+  useLayoutEffect2(() => {
     if (layout === null) return;
     const viewer = pdfViewerRef.current;
     if (viewer !== null && Math.abs(viewer.currentScale - layout.zoom) > 1e-4) {
@@ -74914,7 +76001,7 @@ function FastPdfLayout({
     updateView();
   }, [layout, total, updateView]);
   const displayedLabel = labels?.[currentPage - 1] ?? String(currentPage);
-  useEffect4(() => {
+  useEffect5(() => {
     setPageInput(displayedLabel);
   }, [displayedLabel]);
   const goToPage = useCallback2((page) => {
@@ -74963,7 +76050,6 @@ function FastPdfLayout({
     setPending(draft);
     setDraftComment("");
     setActiveAnnotation(null);
-    setAnnotationsOpen(true);
     return true;
   };
   const findProjectFile = (hit) => texProject === null ? void 0 : texProject.files.find((file) => pathKey2(file.path) === pathKey2(hit.input));
@@ -75090,13 +76176,23 @@ function FastPdfLayout({
     const rangeRects = [...range.getClientRects()];
     const selectionRect = rangeRects[rangeRects.length - 1] ?? range.getBoundingClientRect();
     const below = selectionRect.bottom + 42 <= window.innerHeight;
+    const composerWidth = Math.min(360, window.innerWidth - 16);
+    const composerHeight = 180;
+    const composerLeft = Math.max(8, Math.min(
+      window.innerWidth - composerWidth - 8,
+      selectionRect.left + selectionRect.width / 2 - composerWidth / 2
+    ));
+    let composerTop = selectionRect.bottom + 10;
+    if (composerTop + composerHeight > window.innerHeight - 8) composerTop = selectionRect.top - composerHeight - 10;
+    composerTop = Math.max(8, Math.min(window.innerHeight - composerHeight - 8, composerTop));
     setSelectionAction({
       page: pageNumber,
       rects,
       quote,
       textContext,
       x: Math.max(72, Math.min(window.innerWidth - 72, selectionRect.left + selectionRect.width / 2)),
-      y: below ? selectionRect.bottom + 8 : Math.max(8, selectionRect.top - 38)
+      y: below ? selectionRect.bottom + 8 : Math.max(8, selectionRect.top - 38),
+      composer: { left: composerLeft, top: composerTop, width: composerWidth }
     });
   };
   const addAnnotationFromSelection = () => {
@@ -75112,7 +76208,8 @@ function FastPdfLayout({
       quote: draft.quote,
       textContext: draft.textContext ?? null,
       source: null,
-      sourceState: "locating"
+      sourceState: "locating",
+      composer: draft.composer
     });
     if (!accepted) {
       window.getSelection()?.removeAllRanges();
@@ -75153,6 +76250,7 @@ function FastPdfLayout({
     setPending(null);
     setDraftComment("");
     setActiveAnnotation(annotation.id);
+    setAnnotationsOpen(true);
     window.getSelection()?.removeAllRanges();
     showToast(t2("savedToast"));
   };
@@ -75316,7 +76414,7 @@ ${prompt2}` : prompt2);
       showToast(t2("texPdfRefreshFailed", { message: String(error?.message ?? error) }));
     }
   };
-  useEffect4(() => {
+  useEffect5(() => {
     if (pdfDocument === null || pdfDocument === void 0 || annotations.length === 0) return;
     const state = annotationContextRef.current;
     if (state.document !== pdfDocument) {
@@ -75346,7 +76444,7 @@ ${prompt2}` : prompt2);
       }
     });
   }, [annotations, pdfDocument]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (!annotationSyncRef.current.ready) return;
     if (texProject === null || pdfDocument === null || pdfDocument === void 0 || sizes.length === 0) return;
     const sources = /* @__PURE__ */ new Map();
@@ -75401,7 +76499,7 @@ ${prompt2}` : prompt2);
   const visibleNumberedAnnotations = showResolvedAnnotations ? numberedAnnotations : numberedAnnotations.filter((annotation) => annotation.status !== "resolved");
   const visibleAnnotationCount = visibleNumberedAnnotations.length;
   const workbenchActive = texProject !== null && texOpen;
-  useEffect4(() => {
+  useEffect5(() => {
     if (workbenchActive && annotationsOpen) return;
     setSourcePaneActive(false);
   }, [workbenchActive, annotationsOpen]);
@@ -75409,7 +76507,7 @@ ${prompt2}` : prompt2);
     const target = event.target;
     setSourcePaneActive(target instanceof Element && target.closest(".dsh-texedit-code") !== null);
   };
-  const texPane = workbenchActive ? /* @__PURE__ */ React4.createElement(
+  const texPane = workbenchActive ? /* @__PURE__ */ React5.createElement(
     TexWorkbench,
     {
       key: texProject.rootTex,
@@ -75427,7 +76525,7 @@ ${prompt2}` : prompt2);
       }
     }
   ) : null;
-  const texSplitter = workbenchActive ? /* @__PURE__ */ React4.createElement(
+  const texSplitter = workbenchActive ? /* @__PURE__ */ React5.createElement(
     "div",
     {
       className: "dsh-texedit-splitter",
@@ -75481,9 +76579,9 @@ ${prompt2}` : prompt2);
         setTexShare((value) => Math.max(0.22, Math.min(0.7, value + (texOnRight ? -direction : direction) * 0.03)));
       }
     },
-    /* @__PURE__ */ React4.createElement("span", { "aria-hidden": "true" })
+    /* @__PURE__ */ React5.createElement("span", { "aria-hidden": "true" })
   ) : null;
-  return /* @__PURE__ */ React4.createElement(
+  return /* @__PURE__ */ React5.createElement(
     "div",
     {
       className: "dsh-texview-root",
@@ -75494,20 +76592,79 @@ ${prompt2}` : prompt2);
       onMouseUp: handleTextMouseUp,
       onPointerDownCapture: trackSourcePanePointer
     },
-    selectionAction !== null && /* @__PURE__ */ React4.createElement(
+    selectionAction !== null && /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-selection-action",
         "data-tex-selection-action": true,
-        style: { left: `${selectionAction.x}px`, top: `${selectionAction.y}px` },
+        style: { left: `${selectionAction.x}px`, top: `${selectionAction.y}px`, ...accentStyle(sourceTheme) },
         title: t2("selectionAnnotateHint"),
         onClick: addAnnotationFromSelection
       },
-      /* @__PURE__ */ React4.createElement("span", { "aria-hidden": "true" }, "\uFF0B"),
-      /* @__PURE__ */ React4.createElement("span", null, t2("selectionAnnotate"))
+      /* @__PURE__ */ React5.createElement("span", { "aria-hidden": "true" }, "\uFF0B"),
+      /* @__PURE__ */ React5.createElement("span", null, t2("selectionAnnotate"))
     ),
-    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-toolbar", role: "toolbar", "aria-label": t2("toolbar") }, /* @__PURE__ */ React4.createElement(
+    pending !== null && pending.composer && /* @__PURE__ */ React5.createElement(
+      "div",
+      {
+        className: "dsh-texedit-inline-composer",
+        role: "dialog",
+        "aria-label": t2("selectionAnnotate"),
+        "data-source-theme": sourceTheme?.id ?? "default",
+        style: {
+          left: pending.composer.left,
+          top: pending.composer.top,
+          width: pending.composer.width,
+          ...themeStyle(sourceTheme)
+        },
+        onKeyDown: (event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            cancelPending();
+          } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            savePending();
+          }
+        }
+      },
+      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-inline-head" }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-inline-title" }, t2("selectionAnnotate")), /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-inline-close",
+          "aria-label": t2("cancel"),
+          title: t2("cancel"),
+          onClick: cancelPending
+        },
+        "\xD7"
+      )),
+      /* @__PURE__ */ React5.createElement(
+        "textarea",
+        {
+          autoFocus: true,
+          className: "dsh-texedit-inline-input",
+          rows: 3,
+          "aria-label": t2("newCommentLabel"),
+          placeholder: t2("commentPlaceholder"),
+          value: draftComment,
+          onChange: (event) => setDraftComment(event.target.value)
+        }
+      ),
+      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-inline-actions" }, /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: cancelPending }, t2("cancel")), /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-btn dsh-texedit-btn-primary",
+          disabled: draftComment.trim().length === 0 || pending.sourceState === "locating",
+          title: pending.sourceState === "locating" ? t2("texLocating") : t2("saveHint"),
+          onClick: savePending
+        },
+        t2("confirm")
+      ))
+    ),
+    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-toolbar", role: "toolbar", "aria-label": t2("toolbar") }, /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75516,7 +76673,7 @@ ${prompt2}` : prompt2);
         "aria-label": outlineOpen ? t2("closeOutline") : t2("openOutline"),
         onClick: toggleOutline
       },
-      /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
         "path",
         {
           d: "M2.6 3.5h.02M2.6 8h.02M2.6 12.5h.02M5.4 3.5h7.1M5.4 8h7.1M5.4 12.5h5.1",
@@ -75525,8 +76682,8 @@ ${prompt2}` : prompt2);
           strokeLinecap: "round"
         }
       )),
-      /* @__PURE__ */ React4.createElement("span", null, t2("outline"))
-    ), texProject !== null && /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("span", null, t2("outline"))
+    ), texProject !== null && /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75535,7 +76692,7 @@ ${prompt2}` : prompt2);
         title: t2("texToggleHint"),
         onClick: () => setTexOpen((value) => !value)
       },
-      /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
         "path",
         {
           d: "M5.6 4.4 2.3 8l3.3 3.6M10.4 4.4 13.7 8l-3.3 3.6M9.2 2.7 6.8 13.3",
@@ -75545,8 +76702,8 @@ ${prompt2}` : prompt2);
           strokeLinejoin: "round"
         }
       )),
-      /* @__PURE__ */ React4.createElement("span", null, t2("texSourceShort"))
-    ), workbenchActive && /* @__PURE__ */ React4.createElement("details", { ref: moreRef, className: "dsh-texview-more" }, /* @__PURE__ */ React4.createElement("summary", { "aria-label": t2("moreTools"), title: t2("moreToolsHint") }, /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement("circle", { cx: "3", cy: "8", r: "1.2" }), /* @__PURE__ */ React4.createElement("circle", { cx: "8", cy: "8", r: "1.2" }), /* @__PURE__ */ React4.createElement("circle", { cx: "13", cy: "8", r: "1.2" }))), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-more-menu", role: "menu" }, /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("span", null, t2("texSourceShort"))
+    ), workbenchActive && /* @__PURE__ */ React5.createElement("details", { ref: moreRef, className: "dsh-texview-more" }, /* @__PURE__ */ React5.createElement("summary", { "aria-label": t2("moreTools"), title: t2("moreToolsHint") }, /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement("circle", { cx: "3", cy: "8", r: "1.2" }), /* @__PURE__ */ React5.createElement("circle", { cx: "8", cy: "8", r: "1.2" }), /* @__PURE__ */ React5.createElement("circle", { cx: "13", cy: "8", r: "1.2" }))), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-more-menu", role: "menu" }, /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75557,7 +76714,7 @@ ${prompt2}` : prompt2);
           if (moreRef.current) moreRef.current.open = false;
         }
       },
-      /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
         "path",
         {
           d: "M2.3 5h10.2M10.3 2.8 12.5 5l-2.2 2.2M13.7 11H3.5M5.7 8.8 3.5 11l2.2 2.2",
@@ -75567,8 +76724,8 @@ ${prompt2}` : prompt2);
           strokeLinejoin: "round"
         }
       )),
-      /* @__PURE__ */ React4.createElement("span", null, t2("texSwap"))
-    ))), /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("span", null, t2("texSwap"))
+    ))), /* @__PURE__ */ React5.createElement(
       "span",
       {
         className: "dsh-texview-tool-group-separator",
@@ -75576,7 +76733,7 @@ ${prompt2}` : prompt2);
         "aria-orientation": "vertical",
         "aria-label": t2("toolbarGroupSeparator")
       }
-    ), /* @__PURE__ */ React4.createElement(
+    ), /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75586,7 +76743,7 @@ ${prompt2}` : prompt2);
         "aria-label": t2("annotationsWithCount", { count: visibleAnnotationCount }),
         onClick: toggleAnnotations
       },
-      /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
         "path",
         {
           d: "M2.5 3.2h11v7.2H7.1L4.3 12.9v-2.5H2.5z",
@@ -75594,10 +76751,10 @@ ${prompt2}` : prompt2);
           strokeWidth: "1.35",
           strokeLinejoin: "round"
         }
-      ), /* @__PURE__ */ React4.createElement("path", { d: "M4.8 5.7h6.4M4.8 7.9h4.2", stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round" })),
-      /* @__PURE__ */ React4.createElement("span", null, t2("annotations")),
-      /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-count", "aria-hidden": "true" }, visibleAnnotationCount)
-    ), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texview-tools-spacer" }), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-page-tools" }, /* @__PURE__ */ React4.createElement(
+      ), /* @__PURE__ */ React5.createElement("path", { d: "M4.8 5.7h6.4M4.8 7.9h4.2", stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round" })),
+      /* @__PURE__ */ React5.createElement("span", null, t2("annotations")),
+      /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-count", "aria-hidden": "true" }, visibleAnnotationCount)
+    ), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texview-tools-spacer" }), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-page-tools" }, /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75607,7 +76764,7 @@ ${prompt2}` : prompt2);
         onClick: () => goToPage(currentPage - 1)
       },
       "\u2039"
-    ), /* @__PURE__ */ React4.createElement("form", { className: "dsh-texview-page-form", onSubmit: submitPage }, /* @__PURE__ */ React4.createElement(
+    ), /* @__PURE__ */ React5.createElement("form", { className: "dsh-texview-page-form", onSubmit: submitPage }, /* @__PURE__ */ React5.createElement(
       "input",
       {
         className: "dsh-texview-page-input",
@@ -75621,7 +76778,7 @@ ${prompt2}` : prompt2);
         onFocus: (event) => event.currentTarget.select(),
         onBlur: () => setPageInput(displayedLabel)
       }
-    ), /* @__PURE__ */ React4.createElement("span", { title: t2("pageTotal", { count: total }) }, "/ ", total)), /* @__PURE__ */ React4.createElement(
+    ), /* @__PURE__ */ React5.createElement("span", { title: t2("pageTotal", { count: total }) }, "/ ", total)), /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75632,16 +76789,11 @@ ${prompt2}` : prompt2);
       },
       "\u203A"
     ))),
-    texProject === null && texProjectError && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React4.createElement("span", null, texProjectError), /* @__PURE__ */ React4.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
-    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React4.createElement("div", { ref: outlineRef, className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React4.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !workbenchActive && /* @__PURE__ */ React4.createElement(
+    texProject === null && texProjectError && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React5.createElement("span", null, texProjectError), /* @__PURE__ */ React5.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
+    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React5.createElement("div", { ref: outlineRef, className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React5.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !workbenchActive && /* @__PURE__ */ React5.createElement(
       AnnotationPanel,
       {
         annotations,
-        pending,
-        draftComment,
-        onDraftComment: setDraftComment,
-        onSavePending: savePending,
-        onCancelPending: cancelPending,
         activeAnnotation,
         onActive: setActiveAnnotation,
         revealTarget: annotationReveal,
@@ -75667,14 +76819,14 @@ ${prompt2}` : prompt2);
         sourceTheme,
         t: t2
       }
-    ), workbenchActive && texPane, texSplitter, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-scroller-shell", style: { order: texOnRight ? 1 : 3 } }, /* @__PURE__ */ React4.createElement("div", { ref: bindScroller, className: "dsh-texview-scroller", "data-document-zoom-scrollport": true, tabIndex: -1 }, /* @__PURE__ */ React4.createElement(
+    ), workbenchActive && texPane, texSplitter, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-scroller-shell", style: { order: texOnRight ? 1 : 3 } }, /* @__PURE__ */ React5.createElement("div", { ref: bindScroller, className: "dsh-texview-scroller", "data-document-zoom-scrollport": true, tabIndex: -1 }, /* @__PURE__ */ React5.createElement(
       "div",
       {
         ref: pdfHostRef,
         className: "dsh-texview-pdf-host",
         style: layout === null ? void 0 : { width: layout.contentWidth, minHeight: layout.totalHeight }
       }
-    ), layout !== null && /* @__PURE__ */ React4.createElement(
+    ), layout !== null && /* @__PURE__ */ React5.createElement(
       PdfAnnotationOverlay,
       {
         layout,
@@ -75686,18 +76838,13 @@ ${prompt2}` : prompt2);
         onOpenAnnotation: revealAnnotation,
         t: t2
       }
-    )), /* @__PURE__ */ React4.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" })), annotationsOpen && workbenchActive && /* @__PURE__ */ React4.createElement(
+    )), /* @__PURE__ */ React5.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" })), annotationsOpen && workbenchActive && /* @__PURE__ */ React5.createElement(
       AnnotationPanel,
       {
         overlay: true,
         overlayInsetRight: outlineOpen ? outlineWidth : 0,
         sourceActive: sourcePaneActive,
         annotations,
-        pending,
-        draftComment,
-        onDraftComment: setDraftComment,
-        onSavePending: savePending,
-        onCancelPending: cancelPending,
         activeAnnotation,
         onActive: setActiveAnnotation,
         revealTarget: annotationReveal,
@@ -75735,11 +76882,6 @@ function AnnotationPanel({
   overlayInsetLeft = 0,
   overlayInsetRight = 0,
   annotations,
-  pending,
-  draftComment,
-  onDraftComment,
-  onSavePending,
-  onCancelPending,
   activeAnnotation,
   onActive,
   revealTarget,
@@ -75766,10 +76908,10 @@ function AnnotationPanel({
   sourceActive = false,
   t: t2
 }) {
-  const cardRefs = useRef4(/* @__PURE__ */ new Map());
-  const panelRef = useRef4(null);
-  const panelDragRef = useRef4(null);
-  const panelBoundsReadyRef = useRef4(false);
+  const cardRefs = useRef5(/* @__PURE__ */ new Map());
+  const panelRef = useRef5(null);
+  const panelDragRef = useRef5(null);
+  const panelBoundsReadyRef = useRef5(false);
   const [panelPosition, setPanelPosition] = useState3(loadPanelPosition);
   const [panelSize, setPanelSize] = useState3(loadPanelSize);
   const [panelBounds, setPanelBounds] = useState3({ x: 0, y: 0 });
@@ -75778,6 +76920,7 @@ function AnnotationPanel({
   const selectedAnnotations = selectableAnnotations.filter((annotation) => !excludedAiIds.has(annotation.id));
   const resolvedCount = annotations.filter((annotation) => annotation.status === "resolved").length;
   const visibleAnnotationEntries = annotations.map((annotation, index) => ({ annotation, index })).filter(({ annotation }) => showResolved || annotation.status !== "resolved");
+  const hasFocusedAnnotation = activeAnnotation !== null && visibleAnnotationEntries.some(({ annotation }) => annotation.id === activeAnnotation);
   const fillTitle = selectedAnnotations.length > 0 ? t2("sendToAiHint") : selectableAnnotations.length > 0 ? t2("aiPromptNoSelection") : annotations.some((annotation) => annotation.reviewId) ? t2("aiPromptReviewPending") : t2("aiPromptNoPending");
   const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
     Math.max(0, overlayInsetLeft),
@@ -75794,13 +76937,7 @@ function AnnotationPanel({
       maxHeight: `${panelSize.height + panelBounds.y * (1 - panelPosition.y)}px`
     } : {}
   } : void 0;
-  const draftKeyDown = (event) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      onSavePending();
-    }
-  };
-  useEffect4(() => {
+  useEffect5(() => {
     if (revealTarget === null) return void 0;
     const card = cardRefs.current.get(revealTarget.id);
     if (card === void 0) return void 0;
@@ -75811,7 +76948,7 @@ function AnnotationPanel({
     });
     return () => cancelAnimationFrame(frame);
   }, [revealTarget]);
-  useLayoutEffect(() => {
+  useLayoutEffect2(() => {
     if (!overlay) return void 0;
     const panel = panelRef.current;
     const parent = panel?.parentElement;
@@ -75860,14 +76997,14 @@ function AnnotationPanel({
       window.removeEventListener("resize", updateBounds);
     };
   }, [overlay, overlayInsetLeft, overlayInsetRight]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (!overlay || panelSize === null) return;
     try {
       window.localStorage.setItem(PANEL_SIZE_KEY, JSON.stringify(panelSize));
     } catch {
     }
   }, [overlay, panelSize]);
-  useEffect4(() => {
+  useEffect5(() => {
     if (!overlay) return;
     try {
       window.localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(panelPosition));
@@ -75931,7 +77068,7 @@ function AnnotationPanel({
     }
   };
   const sourceThemeId = sourceTheme?.id ?? "default";
-  return /* @__PURE__ */ React4.createElement(
+  return /* @__PURE__ */ React5.createElement(
     "aside",
     {
       ref: panelRef,
@@ -75939,9 +77076,10 @@ function AnnotationPanel({
       style: { ...panelStyle, ...themeStyle(sourceTheme) },
       "data-source-theme": sourceThemeId,
       "data-source-active": overlay && sourceActive ? "true" : void 0,
+      "data-card-focus": hasFocusedAnnotation ? "true" : void 0,
       "aria-label": t2("annotations")
     },
-    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React4.createElement(
+    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React5.createElement(
       "div",
       {
         className: "dsh-texedit-panel-head",
@@ -75951,8 +77089,20 @@ function AnnotationPanel({
         onPointerUp: endPanelDrag,
         onPointerCancel: endPanelDrag
       },
-      /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-panel-title" }, t2("annotationsTitle", { count: visibleAnnotationEntries.length })),
-      /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-actions" }, /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn",
+          disabled: selectedAnnotations.length === 0,
+          title: fillTitle,
+          "aria-label": t2("sendToAiCount", { count: selectedAnnotations.length }),
+          onClick: onSendToAi
+        },
+        t2("sendToAi"),
+        selectedAnnotations.length > 0 && /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-fill-count", "aria-hidden": "true" }, selectedAnnotations.length)
+      ), canUndoDelete && /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: onUndoDelete }, t2("undoDelete"))),
+      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-tools" }, /* @__PURE__ */ React5.createElement(
         "button",
         {
           type: "button",
@@ -75962,7 +77112,7 @@ function AnnotationPanel({
           title: t2("highlightsHint"),
           onClick: onToggleHighlights
         },
-        /* @__PURE__ */ React4.createElement(
+        /* @__PURE__ */ React5.createElement(
           "svg",
           {
             width: "14",
@@ -75975,60 +77125,43 @@ function AnnotationPanel({
             strokeLinejoin: "round",
             "aria-hidden": "true"
           },
-          /* @__PURE__ */ React4.createElement("path", { d: "M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" }),
-          /* @__PURE__ */ React4.createElement("circle", { cx: "8", cy: "8", r: "1.7" }),
-          !highlightsVisible && /* @__PURE__ */ React4.createElement("path", { d: "M2.5 2.5 13.5 13.5" })
+          /* @__PURE__ */ React5.createElement("path", { d: "M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" }),
+          /* @__PURE__ */ React5.createElement("circle", { cx: "8", cy: "8", r: "1.7" }),
+          !highlightsVisible && /* @__PURE__ */ React5.createElement("path", { d: "M2.5 2.5 13.5 13.5" })
         )
-      ),
-      resolvedCount > 0 && /* @__PURE__ */ React4.createElement(
+      ), resolvedCount > 0 && /* @__PURE__ */ React5.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-resolved-toggle",
           "aria-pressed": showResolved,
+          "aria-label": showResolved ? t2("hideResolved") : t2("showResolved"),
+          title: showResolved ? t2("hideResolved") : t2("showResolved"),
           onClick: onToggleResolved
         },
-        showResolved ? t2("hideResolved") : t2("showResolved")
-      )
-    ), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-panel-actions" }, /* @__PURE__ */ React4.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn",
-        disabled: selectedAnnotations.length === 0,
-        title: fillTitle,
-        "aria-label": t2("sendToAiCount", { count: selectedAnnotations.length }),
-        onClick: onSendToAi
-      },
-      t2("sendToAi"),
-      selectedAnnotations.length > 0 && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-fill-count", "aria-hidden": "true" }, selectedAnnotations.length)
-    ), canUndoDelete && /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: onUndoDelete }, t2("undoDelete")))),
-    storageFailed && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")),
-    pending !== null && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card", "data-draft": "true", "data-kind": pending.kind }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-head" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-badge", "aria-hidden": "true" }, "\uFF0B"), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(pending.page, labels, t2))), (pending.quote.length > 0 || pending.source !== null && pending.source !== void 0 || pending.sourceState === "locating" || pending.sourceState === "unmapped") && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-content" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-head" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel")), pending.sourceState === "locating" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "locating" }, t2("texLocating")), pending.source !== null && pending.source !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, pending.source.file, ":", pending.source.line, pending.source.endLine > pending.source.line ? `\u2013${pending.source.endLine}` : ""), pending.sourceState === "unmapped" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref", "data-state": "unmapped" }, t2("texLocatingFailed"))), pending.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, pending.quote)), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-annotation-comment" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel")), /* @__PURE__ */ React4.createElement(
-      "textarea",
-      {
-        autoFocus: true,
-        className: "dsh-texedit-comment",
-        rows: 3,
-        "aria-label": t2("newCommentLabel"),
-        placeholder: t2("commentPlaceholder"),
-        value: draftComment,
-        onChange: (event) => onDraftComment(event.target.value),
-        onKeyDown: draftKeyDown
-      }
-    )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-actions" }, /* @__PURE__ */ React4.createElement("div", null, /* @__PURE__ */ React4.createElement("button", { type: "button", className: "dsh-texedit-btn dsh-texedit-btn-small", onClick: onCancelPending }, t2("cancel")), /* @__PURE__ */ React4.createElement(
-      "button",
-      {
-        type: "button",
-        className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary",
-        disabled: draftComment.trim().length === 0 || pending.sourceState === "locating",
-        onClick: onSavePending
-      },
-      t2("saveAnnotation")
-    )))),
-    toast.length > 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-toast", role: "status" }, toast),
-    visibleAnnotationEntries.length === 0 && pending === null && /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-empty" }, annotations.length === 0 ? t2("emptyAnnotations") : t2("emptyPendingAnnotations")),
-    visibleAnnotationEntries.map(({ annotation, index }) => /* @__PURE__ */ React4.createElement(
+        /* @__PURE__ */ React5.createElement(
+          "svg",
+          {
+            width: "14",
+            height: "14",
+            viewBox: "0 0 16 16",
+            fill: "none",
+            stroke: "currentColor",
+            strokeWidth: "1.3",
+            strokeLinecap: "round",
+            strokeLinejoin: "round",
+            "aria-hidden": "true"
+          },
+          /* @__PURE__ */ React5.createElement("circle", { cx: "8", cy: "8", r: "5.6" }),
+          /* @__PURE__ */ React5.createElement("path", { d: "m5.3 8.2 1.8 1.8 3.5-4" }),
+          !showResolved && /* @__PURE__ */ React5.createElement("path", { d: "M2.7 2.7 13.3 13.3" })
+        )
+      ))
+    )),
+    storageFailed && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")),
+    toast.length > 0 && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-toast", role: "status" }, toast),
+    visibleAnnotationEntries.length === 0 && /* @__PURE__ */ React5.createElement("p", { className: "dsh-texedit-empty" }, annotations.length === 0 ? t2("emptyAnnotations") : t2("emptyPendingAnnotations")),
+    visibleAnnotationEntries.map(({ annotation, index }) => /* @__PURE__ */ React5.createElement(
       "div",
       {
         className: "dsh-texedit-card",
@@ -76040,9 +77173,14 @@ function AnnotationPanel({
         "data-active": activeAnnotation === annotation.id ? "true" : void 0,
         "data-status": annotation.status ?? "open",
         "data-kind": annotation.kind,
-        "aria-current": activeAnnotation === annotation.id ? "true" : void 0
+        "aria-current": activeAnnotation === annotation.id ? "true" : void 0,
+        onClick: (event) => {
+          if (event.target instanceof Element && event.target.closest('button, a, label, summary, [contenteditable="true"]')) return;
+          onActive(annotation.id);
+          onGoToPage(annotation.page);
+        }
       },
-      /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-card-head" }, annotation.status !== "resolved" && !annotation.reviewId && /* @__PURE__ */ React4.createElement(
+      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-card-head" }, annotation.status !== "resolved" && !annotation.reviewId && /* @__PURE__ */ React5.createElement(
         "input",
         {
           type: "checkbox",
@@ -76052,7 +77190,7 @@ function AnnotationPanel({
           title: t2("aiSelectAnnotation", { number: index + 1 }),
           onChange: () => onToggleAiSelection(annotation.id)
         }
-      ), /* @__PURE__ */ React4.createElement(
+      ), /* @__PURE__ */ React5.createElement(
         "button",
         {
           type: "button",
@@ -76063,9 +77201,9 @@ function AnnotationPanel({
             onGoToPage(annotation.page);
           }
         },
-        /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-badge" }, index + 1),
-        /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(annotation.page, labels, t2))
-      ), annotation.status === "working" || annotation.status === "review" ? /* @__PURE__ */ React4.createElement(
+        /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-badge" }, index + 1),
+        /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(annotation.page, labels, t2))
+      ), annotation.status === "working" || annotation.status === "review" ? /* @__PURE__ */ React5.createElement(
         "span",
         {
           className: "dsh-texedit-ai-status",
@@ -76073,14 +77211,14 @@ function AnnotationPanel({
           title: t2("annotationAiStateHint")
         },
         annotation.status === "working" ? t2("annotationStatusWorking") : t2("annotationStatusReview")
-      ) : /* @__PURE__ */ React4.createElement(
+      ) : /* @__PURE__ */ React5.createElement(
         "div",
         {
           className: "dsh-texedit-status-switch",
           role: "group",
           "aria-label": t2("annotationStatusAria", { number: index + 1 })
         },
-        /* @__PURE__ */ React4.createElement(
+        /* @__PURE__ */ React5.createElement(
           "button",
           {
             type: "button",
@@ -76092,7 +77230,7 @@ function AnnotationPanel({
           },
           t2("annotationStatusOpen")
         ),
-        /* @__PURE__ */ React4.createElement(
+        /* @__PURE__ */ React5.createElement(
           "button",
           {
             type: "button",
@@ -76104,7 +77242,7 @@ function AnnotationPanel({
           },
           t2("annotationStatusResolved")
         )
-      ), !annotation.reviewId && /* @__PURE__ */ React4.createElement(
+      ), !annotation.reviewId && /* @__PURE__ */ React5.createElement(
         "button",
         {
           type: "button",
@@ -76115,21 +77253,58 @@ function AnnotationPanel({
         },
         t2("delete")
       )),
-      (annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === "stale") && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-content" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-head" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel")), annotation.source && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-source-ref" }, annotation.source.file, ":", annotation.source.line, annotation.source.endLine > annotation.source.line ? `\u2013${annotation.source.endLine}` : "")), annotation.quote.length > 0 && /* @__PURE__ */ React4.createElement("blockquote", { className: "dsh-texedit-quote" }, annotation.quote), annotation.source?.anchorState === "stale" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-anchor-warning" }, t2("texAnchorStale"))),
-      (!annotation.reviewId || annotation.comment.length > 0) && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-annotation-comment" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel")), annotation.reviewId ? /* @__PURE__ */ React4.createElement("div", null, annotation.comment) : /* @__PURE__ */ React4.createElement(
-        "textarea",
+      (annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === "stale") && /* @__PURE__ */ React5.createElement(
+        ScrollFade,
         {
-          className: "dsh-texedit-comment",
-          rows: 3,
-          value: annotation.comment,
-          "aria-label": t2("commentNumbered", { number: index + 1 }),
-          placeholder: t2("commentPlaceholder"),
-          onChange: (event) => onUpdate(annotation.id, event.target.value)
-        }
-      )),
-      annotation.agentReply && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-reply" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("agentReplyLabel")), /* @__PURE__ */ React4.createElement("div", null, annotation.agentReply)),
-      annotation.reviewNote && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-reply dsh-texedit-review-note" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-agent-label" }, t2("reviewNoteLabel")), /* @__PURE__ */ React4.createElement("div", null, annotation.reviewNote)),
-      annotation.reviewId && annotation.status === "review" && /* @__PURE__ */ React4.createElement(
+          className: "dsh-texedit-source-content",
+          role: "group",
+          "aria-label": t2("sourceContentLabel"),
+          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-source-head" }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel")), annotation.source && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-source-ref" }, annotation.source.file, ":", annotation.source.line, annotation.source.endLine > annotation.source.line ? `\u2013${annotation.source.endLine}` : ""))
+        },
+        annotation.quote.length > 0 && /* @__PURE__ */ React5.createElement("blockquote", { className: "dsh-texedit-quote" }, annotation.quote),
+        annotation.source?.anchorState === "stale" && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-anchor-warning" }, t2("texAnchorStale"))
+      ),
+      (!annotation.reviewId || annotation.comment.length > 0) && /* @__PURE__ */ React5.createElement(
+        ScrollFade,
+        {
+          className: "dsh-texedit-annotation-comment",
+          role: "group",
+          "aria-label": t2("annotationCommentLabel"),
+          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel"))
+        },
+        annotation.reviewId ? /* @__PURE__ */ React5.createElement("div", null, annotation.comment) : /* @__PURE__ */ React5.createElement(
+          "textarea",
+          {
+            className: "dsh-texedit-comment",
+            rows: 3,
+            value: annotation.comment,
+            "aria-label": t2("commentNumbered", { number: index + 1 }),
+            placeholder: t2("commentPlaceholder"),
+            onChange: (event) => onUpdate(annotation.id, event.target.value)
+          }
+        )
+      ),
+      annotation.agentReply && /* @__PURE__ */ React5.createElement(
+        ScrollFade,
+        {
+          className: "dsh-texedit-agent-reply",
+          role: "group",
+          "aria-label": t2("agentReplyLabel"),
+          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("agentReplyLabel"))
+        },
+        /* @__PURE__ */ React5.createElement("div", null, annotation.agentReply)
+      ),
+      annotation.reviewNote && /* @__PURE__ */ React5.createElement(
+        ScrollFade,
+        {
+          className: "dsh-texedit-agent-reply dsh-texedit-review-note",
+          role: "group",
+          "aria-label": t2("reviewNoteLabel"),
+          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("reviewNoteLabel"))
+        },
+        /* @__PURE__ */ React5.createElement("div", null, annotation.reviewNote)
+      ),
+      annotation.reviewId && annotation.status === "review" && /* @__PURE__ */ React5.createElement(
         ReviewBox,
         {
           annotation,
@@ -76156,7 +77331,7 @@ function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
         }
       })();
     };
-    return /* @__PURE__ */ React4.createElement(React4.Fragment, { key: `${depth}-${index}-${item.title}` }, /* @__PURE__ */ React4.createElement(
+    return /* @__PURE__ */ React5.createElement(React5.Fragment, { key: `${depth}-${index}-${item.title}` }, /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -76169,7 +77344,7 @@ function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
         }
       },
       item.title
-    ), Array.isArray(item.items) && item.items.length > 0 && /* @__PURE__ */ React4.createElement(OutlineBranch, { items: item.items, depth: depth + 1, document: pdfDocument, onNavigate }));
+    ), Array.isArray(item.items) && item.items.length > 0 && /* @__PURE__ */ React5.createElement(OutlineBranch, { items: item.items, depth: depth + 1, document: pdfDocument, onNavigate }));
   });
 }
 function PdfAnnotationOverlay({
@@ -76186,7 +77361,7 @@ function PdfAnnotationOverlay({
   if (showMarks) for (const annotation of annotations) visiblePages.add(annotation.page);
   if (pending !== null) visiblePages.add(pending.page);
   if (sourcePulse !== null) visiblePages.add(sourcePulse.page);
-  return /* @__PURE__ */ React4.createElement("div", { className: "dsh-texview-overlay", style: { width: layout.contentWidth, height: layout.totalHeight } }, [...visiblePages].sort((left, right) => left - right).map((page) => {
+  return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-overlay", style: { width: layout.contentWidth, height: layout.totalHeight } }, [...visiblePages].sort((left, right) => left - right).map((page) => {
     const index = page - 1;
     if (index < 0 || index >= layout.offsets.length) return null;
     const width = layout.widths[index];
@@ -76195,7 +77370,7 @@ function PdfAnnotationOverlay({
     const pagePending = pending !== null && pending.page === page ? pending : null;
     const pagePulse = sourcePulse !== null && sourcePulse.page === page ? sourcePulse : null;
     if (marks2.length === 0 && pagePending === null && pagePulse === null) return null;
-    return /* @__PURE__ */ React4.createElement(
+    return /* @__PURE__ */ React5.createElement(
       "div",
       {
         key: page,
@@ -76207,7 +77382,7 @@ function PdfAnnotationOverlay({
           height
         }
       },
-      marks2.map((mark) => mark.rects.map((rect, rectIndex) => /* @__PURE__ */ React4.createElement(React4.Fragment, { key: `${mark.id}-${rectIndex}` }, /* @__PURE__ */ React4.createElement(
+      marks2.map((mark) => mark.rects.map((rect, rectIndex) => /* @__PURE__ */ React5.createElement(React5.Fragment, { key: `${mark.id}-${rectIndex}` }, /* @__PURE__ */ React5.createElement(
         "div",
         {
           className: `dsh-texedit-mark ${mark.kind === "text" ? "dsh-texedit-mark-text" : "dsh-texedit-mark-region"}`,
@@ -76215,7 +77390,7 @@ function PdfAnnotationOverlay({
           "data-active": activeAnnotation === mark.id ? "true" : void 0,
           style: { left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }
         }
-      ), rectIndex === 0 && /* @__PURE__ */ React4.createElement(
+      ), rectIndex === 0 && /* @__PURE__ */ React5.createElement(
         "button",
         {
           type: "button",
@@ -76233,7 +77408,7 @@ function PdfAnnotationOverlay({
         },
         mark.number
       )))),
-      pagePending !== null && pagePending.rects.map((rect, index2) => /* @__PURE__ */ React4.createElement(
+      pagePending !== null && pagePending.rects.map((rect, index2) => /* @__PURE__ */ React5.createElement(
         "div",
         {
           key: `pending-${index2}`,
@@ -76242,7 +77417,7 @@ function PdfAnnotationOverlay({
           style: { left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }
         }
       )),
-      pagePulse !== null && /* @__PURE__ */ React4.createElement(
+      pagePulse !== null && /* @__PURE__ */ React5.createElement(
         "div",
         {
           className: "dsh-texedit-source-pulse",
@@ -76265,6 +77440,7 @@ var zh = {
   password: "\u8FD9\u4E2A PDF \u9700\u8981\u5BC6\u7801\uFF0C\u8BF7\u4ECE\u201C\u6253\u5F00\u65B9\u5F0F\u201D\u5207\u6362\u5230\u5185\u7F6E PDF \u9605\u8BFB\u5668\u3002",
   unsupported: "\u5FEB\u901F PDF \u9605\u8BFB\u5668\u9700\u8981\u5B8C\u6574\u6587\u4EF6\u5185\u5BB9\u3002",
   pdfReadUnavailable: "\u65E0\u6CD5\u8BFB\u53D6 PDF \u6587\u4EF6\u5185\u5BB9\u3002",
+  pdfTooLarge: "PDF \u6587\u4EF6\u8D85\u8FC7 {limit} MB\uFF0C\u65E0\u6CD5\u6253\u5F00\u3002",
   retry: "\u91CD\u8BD5",
   outline: "\u76EE\u5F55",
   closeOutline: "\u6536\u8D77\u76EE\u5F55",
@@ -76306,6 +77482,7 @@ var zh = {
   commentPlaceholder: "\u544A\u8BC9 AI \u8BE5\u600E\u4E48\u6539\uFF0C\u4F8B\u5982\uFF1A\u8FD9\u6BB5\u592A\u5570\u55E6\uFF0C\u8BF7\u538B\u7F29\u5E76\u8865\u5145\u5F15\u7528\u2026",
   saveHint: "Ctrl+Enter \u4FDD\u5B58",
   cancel: "\u53D6\u6D88",
+  confirm: "\u786E\u5B9A",
   saveAnnotation: "\u6DFB\u52A0\u6279\u6CE8",
   savedToast: "\u6279\u6CE8\u5DF2\u6DFB\u52A0\uFF0C\u53EF\u7EE7\u7EED\u8865\u5145\u6216\u4EA4\u7ED9 AI",
   deletedToast: "\u6279\u6CE8\u5DF2\u5220\u9664",
@@ -76438,17 +77615,22 @@ var zh = {
   texCloseSidebar: "\u6536\u8D77\u4FA7\u8FB9\u680F",
   texHelpTitle: "\u5E2E\u52A9\u4E0E\u5FEB\u6377\u952E",
   texHelpIntro: "\u6E90\u7801\u7F16\u8F91\u5668\u5FEB\u6377\u952E\uFF1A",
-  texHelpSave: "\u4FDD\u5B58\u5F53\u524D\u6587\u4EF6",
-  texHelpCompile: "\u7F16\u8BD1\u5E76\u5237\u65B0 PDF",
-  texHelpSearch: "\u6253\u5F00\u641C\u7D22\u4E0E\u66FF\u6362\uFF0C\u53EF\u641C\u7D22\u6574\u4E2A\u9879\u76EE",
-  texHelpComment: "\u4E3A\u5F53\u524D\u884C\u6216\u9009\u4E2D\u7684\u884C\u6DFB\u52A0/\u79FB\u9664 % \u6CE8\u91CA",
-  texHelpBold: "\u52A0\u7C97\u9009\u4E2D\u6587\u5B57\uFF1B\u65E0\u9009\u533A\u65F6\u63D2\u5165 \\textbf{}\uFF0C\u518D\u6B21\u6309\u53EF\u53D6\u6D88\u5DF2\u6709\u5305\u88F9",
-  texHelpItalic: "\u659C\u4F53\u9009\u4E2D\u6587\u5B57\uFF1B\u65E0\u9009\u533A\u65F6\u63D2\u5165 \\textit{}\uFF0C\u4E5F\u8BC6\u522B \\emph{}",
-  texHelpCompletion: "\u89E6\u53D1 LaTeX \u8865\u5168\uFF1B\u8865\u5168\u5217\u8868\u6253\u5F00\u65F6\u518D\u6309 Tab \u63A5\u53D7\uFF0C\u5176\u4ED6\u4F4D\u7F6E\u4ECD\u63D2\u5165\u7F29\u8FDB\uFF08Ctrl+Space \u4E5F\u53EF\u624B\u52A8\u89E6\u53D1\uFF09",
+  texHelpSave: "\u4FDD\u5B58",
+  texHelpCompile: "\u7F16\u8BD1",
+  texHelpJumpPdf: "\u8DF3\u8F6C PDF",
+  texHelpSearch: "\u641C\u7D22",
+  texHelpComment: "\u6CE8\u91CA",
+  texHelpBold: "\u52A0\u7C97",
+  texHelpItalic: "\u659C\u4F53",
+  texHelpCompletion: "\u8865\u5168",
+  texHelpFold: "\u6298\u53E0",
+  texHelpUnfold: "\u5C55\u5F00",
+  texHelpFoldAll: "\u5168\u90E8\u6298\u53E0",
+  texHelpUnfoldAll: "\u5168\u90E8\u5C55\u5F00",
   texCommentToggle: "\u6CE8\u91CA",
-  texCommentToggleHint: "\u5207\u6362\u5F53\u524D\u884C\u6216\u9009\u4E2D\u884C\u7684 % \u6CE8\u91CA\uFF08Ctrl+Shift+/\uFF09",
-  texHelpLocate: "\u6E90\u7801\u4E0E PDF \u53CC\u5411\u5B9A\u4F4D",
-  texHelpVim: "Vim \u6A21\u5F0F\u4E0B\u4FDD\u5B58",
+  texCommentToggleHint: "\u6CE8\u91CA\uFF08Ctrl+/ / Ctrl+Shift+/\uFF09",
+  texHelpLocate: "\u53CC\u5411\u5B9A\u4F4D",
+  texHelpVim: "\u4FDD\u5B58",
   texHelpFileTree: "\u5728\u6587\u4EF6\u6811\u4E2D\u5355\u51FB\u6587\u4EF6\u53EF\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u5219\u56FA\u5B9A\u5230\u6807\u7B7E\u680F\uFF1B\u53CC\u51FB\u9884\u89C8\u6807\u7B7E\u6216\u5F00\u59CB\u7F16\u8F91\u4E5F\u4F1A\u56FA\u5B9A\u3002\u5173\u95ED\u6807\u7B7E\u4E0D\u4F1A\u5220\u9664\u6587\u4EF6\u3002\u53F3\u952E\u70B9\u51FB\u6587\u4EF6\u6216\u6587\u4EF6\u5939\u53EF\u65B0\u5EFA\u3001\u91CD\u547D\u540D\u6216\u5220\u9664\uFF0C\u53F3\u952E\u70B9\u51FB\u7A7A\u767D\u5904\u53EF\u5728\u6839\u76EE\u5F55\u65B0\u5EFA\u3002",
   texEditorLabel: "{file} \u7684 LaTeX \u6E90\u7801",
   texLoading: "\u6B63\u5728\u8BFB\u53D6\u6E90\u7801\u2026",
@@ -76544,7 +77726,7 @@ var zh = {
   texHaltLabel: "\u9047\u9519\u5373\u505C",
   texHaltAria: "\u9047\u5230\u7B2C\u4E00\u4E2A\u9519\u8BEF\u65F6\u505C\u6B62\u7F16\u8BD1",
   texHaltHint: "\u5F00\u542F\u65F6\u9047\u7B2C\u4E00\u4E2A LaTeX \u9519\u8BEF\u5C31\u505C\u6B62\uFF1B\u5173\u95ED\u53EF\u7EE7\u7EED\u6536\u96C6\u66F4\u591A\u9519\u8BEF\u3002",
-  texBuildSummary: "\u5B9E\u9645\uFF1A{compiler} \xB7 {tex} \xB7 {output}",
+  texBuildSummary: "{compiler} \xB7 {tex} \xB7 {output}",
   texNoDistribution: "\u672A\u68C0\u6D4B\u5230 TeX",
   texOutputUnknown: "\u672A\u77E5\u8F93\u51FA",
   texConfigInvalid: "\u7F16\u8BD1\u8BBE\u7F6E\u6587\u4EF6\u65E0\u6548\uFF0C\u5DF2\u4F7F\u7528\u81EA\u52A8\u8BBE\u7F6E\u3002",
@@ -76571,6 +77753,7 @@ var en = {
   password: "This PDF requires a password. Choose the built-in PDF viewer from \u201COpen with\u201D.",
   unsupported: "The fast PDF reader requires the complete file contents.",
   pdfReadUnavailable: "Cannot read the PDF file contents.",
+  pdfTooLarge: "The PDF exceeds the {limit} MB reader limit.",
   retry: "Retry",
   outline: "Contents",
   closeOutline: "Hide contents",
@@ -76612,6 +77795,7 @@ var en = {
   commentPlaceholder: "Tell the AI what to change, e.g. shorten this sentence and add a citation\u2026",
   saveHint: "Ctrl+Enter to save",
   cancel: "Cancel",
+  confirm: "Confirm",
   saveAnnotation: "Add comment",
   savedToast: "Comment added. Add another or hand it to the AI.",
   deletedToast: "Comment deleted",
@@ -76744,17 +77928,22 @@ var en = {
   texCloseSidebar: "Close sidebar",
   texHelpTitle: "Help and shortcuts",
   texHelpIntro: "Source editor shortcuts:",
-  texHelpSave: "Save the current file",
-  texHelpCompile: "Compile and refresh the PDF",
-  texHelpSearch: "Open search and replace, including whole-project search",
-  texHelpComment: "Add or remove % comments on the current or selected lines",
-  texHelpBold: "Bold the selection, or insert \\textbf{} at the caret; press again inside a wrapped selection to remove it",
-  texHelpItalic: "Italicize the selection, or insert \\textit{} at the caret; \\emph{} is also recognized",
-  texHelpCompletion: "Trigger LaTeX completion; Tab accepts the selected item while the list is open, and indents elsewhere (Ctrl+Space also works)",
+  texHelpSave: "Save",
+  texHelpCompile: "Compile",
+  texHelpJumpPdf: "Jump to PDF",
+  texHelpSearch: "Search",
+  texHelpComment: "Comment",
+  texHelpBold: "Bold",
+  texHelpItalic: "Italic",
+  texHelpCompletion: "Complete",
+  texHelpFold: "Fold",
+  texHelpUnfold: "Unfold",
+  texHelpFoldAll: "Fold all",
+  texHelpUnfoldAll: "Unfold all",
   texCommentToggle: "Comment",
-  texCommentToggleHint: "Toggle % comments on the current or selected lines (Ctrl+Shift+/)",
-  texHelpLocate: "Jump between source and PDF",
-  texHelpVim: "Save in Vim mode",
+  texCommentToggleHint: "Comment (Ctrl+/ / Ctrl+Shift+/)",
+  texHelpLocate: "Locate",
+  texHelpVim: "Save",
   texHelpFileTree: "Click a file in the tree to preview it temporarily, or double-click it to keep it as a tab. Double-click a preview tab or start editing to pin it. Closing a tab does not delete the file. Right-click a file or folder to create, rename or delete items; right-click empty space to create at the project root.",
   texEditorLabel: "LaTeX source for {file}",
   texLoading: "Loading source\u2026",
@@ -76870,6 +78059,8 @@ var en = {
 
 // src/previewFile.js
 var FILE_ADDRESS_PREFIX = "dsh-resource://file/";
+var PDF_READ_WINDOW_BYTES = 2 * 1024 * 1024;
+var MAX_PDF_BYTES = 256 * 1024 * 1024;
 function sessionFileOf(address) {
   if (typeof address !== "string" || !address.startsWith(FILE_ADDRESS_PREFIX)) {
     throw new Error(`dsh-tex-edit: not a session file address "${String(address)}"`);
@@ -76907,6 +78098,43 @@ function sessionFileOf(address) {
     throw new Error(`dsh-tex-edit: malformed session file address "${address}"`);
   }
   return hostId === void 0 ? { sessionId: decodedSession, path } : { sessionId: decodedSession, path, hostId };
+}
+async function readSessionFileBytes(readBytes, sessionId, location2, signal2, options = {}) {
+  const chunks = [];
+  let total = 0;
+  let offset = 0;
+  let last2;
+  while (true) {
+    const result = await readBytes(sessionId, location2, {
+      range: { offset, length: PDF_READ_WINDOW_BYTES }
+    }, signal2);
+    if (result?.ok !== true) return result;
+    const value = result.value;
+    if (value === null || typeof value !== "object" || !(value.data instanceof Uint8Array)) return result;
+    last2 = value;
+    const { data: data2 } = value;
+    if (typeof value.bytes === "number" && value.bytes > MAX_PDF_BYTES) {
+      throw new Error(options.tooLargeMessage ?? "PDF exceeds the 256 MB reader limit");
+    }
+    if (data2.byteLength > 0) {
+      total += data2.byteLength;
+      if (total > MAX_PDF_BYTES) {
+        throw new Error(options.tooLargeMessage ?? "PDF exceeds the 256 MB reader limit");
+      }
+      chunks.push(data2);
+      offset += data2.byteLength;
+    }
+    if (value.eof === true) break;
+    if (data2.byteLength === 0) throw new Error("PDF read ended before the file was complete");
+    if (typeof value.bytes === "number" && offset >= value.bytes) break;
+  }
+  const data = new Uint8Array(total);
+  let position = 0;
+  for (const chunk of chunks) {
+    data.set(chunk, position);
+    position += chunk.byteLength;
+  }
+  return { ok: true, value: { ...last2, offset: 0, data, eof: true } };
 }
 
 // src/client.jsx
@@ -76956,7 +78184,13 @@ ${ANNOTATION_CSS}`;
         readPdfBytes: (address, signal2) => {
           const file = sessionFileOf(address);
           const location2 = file.hostId === void 0 ? { path: file.path } : { path: file.path, hostId: file.hostId };
-          return ctx.remote.workspaceFiles.readBytes(file.sessionId, location2, {}, signal2);
+          return readSessionFileBytes(
+            ctx.remote.workspaceFiles.readBytes.bind(ctx.remote.workspaceFiles),
+            file.sessionId,
+            location2,
+            signal2,
+            { tooLargeMessage: t2("pdfTooLarge", { limit: MAX_PDF_BYTES / (1024 * 1024) }) }
+          );
         }
       })
     }, FastPdfBody)), "dsh-tex-edit: preview body");

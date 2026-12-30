@@ -1,4 +1,6 @@
 const FILE_ADDRESS_PREFIX = 'dsh-resource://file/'
+export const PDF_READ_WINDOW_BYTES = 2 * 1024 * 1024
+export const MAX_PDF_BYTES = 256 * 1024 * 1024
 
 /**
  * Read a tab's session-scoped file address into the inputs of
@@ -46,4 +48,52 @@ export function sessionFileOf(address) {
   return hostId === undefined
     ? { sessionId: decodedSession, path }
     : { sessionId: decodedSession, path, hostId }
+}
+
+/**
+ * Read a complete PDF in bounded byte windows. DSH caps a complete-file
+ * `readBytes` call at 32 MiB by default, while its ranged reads are independent
+ * of that cap. Each window still respects the host's per-window byte limit.
+ * @param {Function} readBytes DSH workspace byte reader.
+ * @param {string} sessionId authorizing session.
+ * @param {{ path: string, hostId?: string }} location absolute file location.
+ * @param {AbortSignal} signal caller cancellation.
+ * @returns {Promise<{ ok: boolean, value?: { data: Uint8Array }, error?: Error }>} assembled result.
+ */
+export async function readSessionFileBytes(readBytes, sessionId, location, signal, options = {}) {
+  const chunks = []
+  let total = 0
+  let offset = 0
+  let last
+  while (true) {
+    const result = await readBytes(sessionId, location, {
+      range: { offset, length: PDF_READ_WINDOW_BYTES },
+    }, signal)
+    if (result?.ok !== true) return result
+    const value = result.value
+    if (value === null || typeof value !== 'object' || !(value.data instanceof Uint8Array)) return result
+    last = value
+    const { data } = value
+    if (typeof value.bytes === 'number' && value.bytes > MAX_PDF_BYTES) {
+      throw new Error(options.tooLargeMessage ?? 'PDF exceeds the 256 MB reader limit')
+    }
+    if (data.byteLength > 0) {
+      total += data.byteLength
+      if (total > MAX_PDF_BYTES) {
+        throw new Error(options.tooLargeMessage ?? 'PDF exceeds the 256 MB reader limit')
+      }
+      chunks.push(data)
+      offset += data.byteLength
+    }
+    if (value.eof === true) break
+    if (data.byteLength === 0) throw new Error('PDF read ended before the file was complete')
+    if (typeof value.bytes === 'number' && offset >= value.bytes) break
+  }
+  const data = new Uint8Array(total)
+  let position = 0
+  for (const chunk of chunks) {
+    data.set(chunk, position)
+    position += chunk.byteLength
+  }
+  return { ok: true, value: { ...last, offset: 0, data, eof: true } }
 }

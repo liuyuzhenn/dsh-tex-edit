@@ -20,7 +20,8 @@ import { bridgePost, fetchCompiledPdf } from './texBridge.js'
 import { TexWorkbench } from './TexWorkbench.jsx'
 import { makeSourceAnchor } from './sourceAnchors.js'
 import { ReviewBox } from './ReviewBox.jsx'
-import { SOURCE_THEME_EVENT, loadSourceTheme, themeById, themeStyle } from './sourceThemes.js'
+import { SOURCE_THEME_EVENT, accentStyle, loadSourceTheme, themeById, themeStyle } from './sourceThemes.js'
+import { ScrollFade } from './scrollFade.jsx'
 import {
   applyAnnotationHighlights, applyAnnotationTextContexts, captureAnnotationTextContexts,
   projectAnnotationHighlights,
@@ -658,6 +659,15 @@ function FastPdfLayout({
   const [reviewBusyId, setReviewBusyId] = useState(null)
   const [excludedAiIds, setExcludedAiIds] = useState(() => new Set())
   const [showResolvedAnnotations, setShowResolvedAnnotations] = useState(initialUi.showResolvedAnnotations)
+  useEffect(() => {
+    const clearAnnotationFocus = (event) => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return
+      if (event.target.closest('.dsh-texedit-card')) return
+      setActiveAnnotation(current => current === null ? current : null)
+    }
+    document.addEventListener('pointerdown', clearAnnotationFocus, true)
+    return () => document.removeEventListener('pointerdown', clearAnnotationFocus, true)
+  }, [])
   const annotationsRef = useRef(annotations)
   const annotationRevisionRef = useRef(0)
   const setAnnotations = useCallback((updater) => {
@@ -1244,7 +1254,6 @@ function FastPdfLayout({
     setPending(draft)
     setDraftComment('')
     setActiveAnnotation(null)
-    setAnnotationsOpen(true)
     return true
   }
 
@@ -1379,6 +1388,15 @@ function FastPdfLayout({
     const rangeRects = [...range.getClientRects()]
     const selectionRect = rangeRects[rangeRects.length - 1] ?? range.getBoundingClientRect()
     const below = selectionRect.bottom + 42 <= window.innerHeight
+    const composerWidth = Math.min(360, window.innerWidth - 16)
+    const composerHeight = 180
+    const composerLeft = Math.max(8, Math.min(
+      window.innerWidth - composerWidth - 8,
+      selectionRect.left + selectionRect.width / 2 - composerWidth / 2,
+    ))
+    let composerTop = selectionRect.bottom + 10
+    if (composerTop + composerHeight > window.innerHeight - 8) composerTop = selectionRect.top - composerHeight - 10
+    composerTop = Math.max(8, Math.min(window.innerHeight - composerHeight - 8, composerTop))
     setSelectionAction({
       page: pageNumber,
       rects,
@@ -1386,6 +1404,7 @@ function FastPdfLayout({
       textContext,
       x: Math.max(72, Math.min(window.innerWidth - 72, selectionRect.left + selectionRect.width / 2)),
       y: below ? selectionRect.bottom + 8 : Math.max(8, selectionRect.top - 38),
+      composer: { left: composerLeft, top: composerTop, width: composerWidth },
     })
   }
 
@@ -1397,7 +1416,7 @@ function FastPdfLayout({
     const accepted = proposeAnnotation({
       token: pendingToken, kind: 'text', page: draft.page, rects: draft.rects, quote: draft.quote,
       textContext: draft.textContext ?? null,
-      source: null, sourceState: 'locating',
+      source: null, sourceState: 'locating', composer: draft.composer,
     })
     if (!accepted) {
       window.getSelection()?.removeAllRanges()
@@ -1441,6 +1460,7 @@ function FastPdfLayout({
     setPending(null)
     setDraftComment('')
     setActiveAnnotation(annotation.id)
+    setAnnotationsOpen(true)
     window.getSelection()?.removeAllRanges()
     showToast(t('savedToast'))
   }
@@ -1780,11 +1800,49 @@ function FastPdfLayout({
       onPointerDownCapture={trackSourcePanePointer}>
       {selectionAction !== null && (
         <button type="button" className="dsh-texedit-selection-action" data-tex-selection-action
-          style={{ left: `${selectionAction.x}px`, top: `${selectionAction.y}px` }}
+          style={{ left: `${selectionAction.x}px`, top: `${selectionAction.y}px`, ...accentStyle(sourceTheme) }}
           title={t('selectionAnnotateHint')} onClick={addAnnotationFromSelection}>
           <span aria-hidden="true">＋</span>
           <span>{t('selectionAnnotate')}</span>
         </button>
+      )}
+      {pending !== null && pending.composer && (
+        <div className="dsh-texedit-inline-composer" role="dialog" aria-label={t('selectionAnnotate')}
+          data-source-theme={sourceTheme?.id ?? 'default'}
+          style={{
+            left: pending.composer.left,
+            top: pending.composer.top,
+            width: pending.composer.width,
+            ...themeStyle(sourceTheme),
+          }}
+          onKeyDown={(event) => {
+            // Escape and Ctrl+Enter belong to the IME while a composition is
+            // active; cancelling or saving there would discard unfinished text.
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              cancelPending()
+            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              savePending()
+            }
+          }}>
+          <div className="dsh-texedit-inline-head">
+            <span className="dsh-texedit-inline-title">{t('selectionAnnotate')}</span>
+            <button type="button" className="dsh-texedit-inline-close" aria-label={t('cancel')}
+              title={t('cancel')} onClick={cancelPending}>×</button>
+          </div>
+          <textarea autoFocus className="dsh-texedit-inline-input" rows={3}
+            aria-label={t('newCommentLabel')} placeholder={t('commentPlaceholder')}
+            value={draftComment} onChange={event => setDraftComment(event.target.value)} />
+          <div className="dsh-texedit-inline-actions">
+            <button type="button" className="dsh-texedit-btn" onClick={cancelPending}>{t('cancel')}</button>
+            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary"
+              disabled={draftComment.trim().length === 0 || pending.sourceState === 'locating'}
+              title={pending.sourceState === 'locating' ? t('texLocating') : t('saveHint')}
+              onClick={savePending}>{t('confirm')}</button>
+          </div>
+        </div>
       )}
       <div className="dsh-texview-toolbar" role="toolbar" aria-label={t('toolbar')}>
         <button type="button" className="dsh-texview-outline-toggle" aria-pressed={outlineOpen}
@@ -1876,11 +1934,6 @@ function FastPdfLayout({
         {annotationsOpen && !workbenchActive && (
           <AnnotationPanel
             annotations={annotations}
-            pending={pending}
-            draftComment={draftComment}
-            onDraftComment={setDraftComment}
-            onSavePending={savePending}
-            onCancelPending={cancelPending}
             activeAnnotation={activeAnnotation}
             onActive={setActiveAnnotation}
             revealTarget={annotationReveal}
@@ -1934,11 +1987,6 @@ function FastPdfLayout({
             overlayInsetRight={outlineOpen ? outlineWidth : 0}
             sourceActive={sourcePaneActive}
             annotations={annotations}
-            pending={pending}
-            draftComment={draftComment}
-            onDraftComment={setDraftComment}
-            onSavePending={savePending}
-            onCancelPending={cancelPending}
             activeAnnotation={activeAnnotation}
             onActive={setActiveAnnotation}
             revealTarget={annotationReveal}
@@ -1982,11 +2030,6 @@ function AnnotationPanel({
   overlayInsetLeft = 0,
   overlayInsetRight = 0,
   annotations,
-  pending,
-  draftComment,
-  onDraftComment,
-  onSavePending,
-  onCancelPending,
   activeAnnotation,
   onActive,
   revealTarget,
@@ -2028,6 +2071,8 @@ function AnnotationPanel({
   const visibleAnnotationEntries = annotations
     .map((annotation, index) => ({ annotation, index }))
     .filter(({ annotation }) => showResolved || annotation.status !== 'resolved')
+  const hasFocusedAnnotation = activeAnnotation !== null
+    && visibleAnnotationEntries.some(({ annotation }) => annotation.id === activeAnnotation)
   const fillTitle = selectedAnnotations.length > 0
     ? t('sendToAiHint')
     : selectableAnnotations.length > 0
@@ -2048,12 +2093,6 @@ function AnnotationPanel({
       maxHeight: `${panelSize.height + panelBounds.y * (1 - panelPosition.y)}px`,
     } : {}),
   } : undefined
-  const draftKeyDown = (event) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      onSavePending()
-    }
-  }
   useEffect(() => {
     if (revealTarget === null) return undefined
     const card = cardRefs.current.get(revealTarget.id)
@@ -2186,93 +2225,55 @@ function AnnotationPanel({
     <aside ref={panelRef} className={`dsh-texedit-panel${overlay ? ' dsh-texedit-panel-overlay' : ''}`}
       style={{ ...panelStyle, ...themeStyle(sourceTheme) }} data-source-theme={sourceThemeId}
       data-source-active={overlay && sourceActive ? 'true' : undefined}
+      data-card-focus={hasFocusedAnnotation ? 'true' : undefined}
       aria-label={t('annotations')}>
       <div className="dsh-texedit-panel-sticky">
         <div className="dsh-texedit-panel-head" title={overlay ? t('panelDragHint') : undefined}
           onPointerDown={beginPanelDrag} onPointerMove={movePanelDrag}
           onPointerUp={endPanelDrag} onPointerCancel={endPanelDrag}>
-          <span className="dsh-texedit-panel-title">{t('annotationsTitle', { count: visibleAnnotationEntries.length })}</span>
-          <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={highlightsVisible}
-            aria-label={highlightsVisible ? t('hideHighlights') : t('showHighlights')}
-            title={t('highlightsHint')} onClick={onToggleHighlights}>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-              strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" />
-              <circle cx="8" cy="8" r="1.7" />
-              {!highlightsVisible && <path d="M2.5 2.5 13.5 13.5" />}
-            </svg>
-          </button>
-          {resolvedCount > 0 && (
-            <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={showResolved}
-              onClick={onToggleResolved}>
-              {showResolved ? t('hideResolved') : t('showResolved')}
+          <div className="dsh-texedit-panel-actions">
+            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn"
+              disabled={selectedAnnotations.length === 0} title={fillTitle}
+              aria-label={t('sendToAiCount', { count: selectedAnnotations.length })}
+              onClick={onSendToAi}>
+              {t('sendToAi')}
+              {selectedAnnotations.length > 0 && (
+                <span className="dsh-texedit-fill-count" aria-hidden="true">{selectedAnnotations.length}</span>
+              )}
             </button>
-          )}
-        </div>
-        <div className="dsh-texedit-panel-actions">
-          <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn"
-            disabled={selectedAnnotations.length === 0} title={fillTitle}
-            aria-label={t('sendToAiCount', { count: selectedAnnotations.length })}
-            onClick={onSendToAi}>
-            {t('sendToAi')}
-            {selectedAnnotations.length > 0 && (
-              <span className="dsh-texedit-fill-count" aria-hidden="true">{selectedAnnotations.length}</span>
+            {canUndoDelete && (
+              <button type="button" className="dsh-texedit-btn" onClick={onUndoDelete}>{t('undoDelete')}</button>
             )}
-          </button>
-          {canUndoDelete && (
-            <button type="button" className="dsh-texedit-btn" onClick={onUndoDelete}>{t('undoDelete')}</button>
-          )}
+          </div>
+          <div className="dsh-texedit-panel-tools">
+            <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={highlightsVisible}
+              aria-label={highlightsVisible ? t('hideHighlights') : t('showHighlights')}
+              title={t('highlightsHint')} onClick={onToggleHighlights}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" />
+                <circle cx="8" cy="8" r="1.7" />
+                {!highlightsVisible && <path d="M2.5 2.5 13.5 13.5" />}
+              </svg>
+            </button>
+            {resolvedCount > 0 && (
+              <button type="button" className="dsh-texedit-resolved-toggle" aria-pressed={showResolved}
+                aria-label={showResolved ? t('hideResolved') : t('showResolved')}
+                title={showResolved ? t('hideResolved') : t('showResolved')} onClick={onToggleResolved}>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                  strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="5.6" />
+                  <path d="m5.3 8.2 1.8 1.8 3.5-4" />
+                  {!showResolved && <path d="M2.7 2.7 13.3 13.3" />}
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
       </div>
       {storageFailed && <div className="dsh-texedit-warning" role="alert">{t('storageFailed')}</div>}
-      {pending !== null && (
-        <div className="dsh-texedit-card" data-draft="true" data-kind={pending.kind}>
-          <div className="dsh-texedit-card-head">
-            <span className="dsh-texedit-badge" aria-hidden="true">＋</span>
-            <span className="dsh-texedit-where">{pagePositionLabel(pending.page, labels, t)}</span>
-          </div>
-          {(pending.quote.length > 0
-            || (pending.source !== null && pending.source !== undefined)
-            || pending.sourceState === 'locating'
-            || pending.sourceState === 'unmapped') && (
-            <div className="dsh-texedit-source-content">
-              <div className="dsh-texedit-source-head">
-                <div className="dsh-texedit-agent-label">{t('sourceContentLabel')}</div>
-                {pending.sourceState === 'locating' && (
-                  <div className="dsh-texedit-source-ref" data-state="locating">{t('texLocating')}</div>
-                )}
-                {pending.source !== null && pending.source !== undefined && (
-                  <div className="dsh-texedit-source-ref">
-                    {pending.source.file}:{pending.source.line}
-                    {pending.source.endLine > pending.source.line ? `–${pending.source.endLine}` : ''}
-                  </div>
-                )}
-                {pending.sourceState === 'unmapped' && (
-                  <div className="dsh-texedit-source-ref" data-state="unmapped">{t('texLocatingFailed')}</div>
-                )}
-              </div>
-              {pending.quote.length > 0 && <blockquote className="dsh-texedit-quote">{pending.quote}</blockquote>}
-            </div>
-          )}
-          <div className="dsh-texedit-annotation-comment">
-            <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
-            <textarea autoFocus className="dsh-texedit-comment" rows={3}
-              aria-label={t('newCommentLabel')} placeholder={t('commentPlaceholder')}
-              value={draftComment} onChange={event => onDraftComment(event.target.value)}
-              onKeyDown={draftKeyDown} />
-          </div>
-          <div className="dsh-texedit-card-actions">
-            <div>
-              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small" onClick={onCancelPending}>{t('cancel')}</button>
-              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary"
-                disabled={draftComment.trim().length === 0 || pending.sourceState === 'locating'}
-                onClick={onSavePending}>{t('saveAnnotation')}</button>
-            </div>
-          </div>
-        </div>
-      )}
       {toast.length > 0 && <div className="dsh-texedit-toast" role="status">{toast}</div>}
-      {visibleAnnotationEntries.length === 0 && pending === null && (
+      {visibleAnnotationEntries.length === 0 && (
         <p className="dsh-texedit-empty">{annotations.length === 0 ? t('emptyAnnotations') : t('emptyPendingAnnotations')}</p>
       )}
       {visibleAnnotationEntries.map(({ annotation, index }) => (
@@ -2284,7 +2285,13 @@ function AnnotationPanel({
           data-active={activeAnnotation === annotation.id ? 'true' : undefined}
           data-status={annotation.status ?? 'open'}
           data-kind={annotation.kind}
-          aria-current={activeAnnotation === annotation.id ? 'true' : undefined}>
+          aria-current={activeAnnotation === annotation.id ? 'true' : undefined}
+          onClick={(event) => {
+            if (event.target instanceof Element
+              && event.target.closest('button, a, label, summary, [contenteditable="true"]')) return
+            onActive(annotation.id)
+            onGoToPage(annotation.page)
+          }}>
           <div className="dsh-texedit-card-head">
             {annotation.status !== 'resolved' && !annotation.reviewId && (
               <input type="checkbox" className="dsh-texedit-ai-select"
@@ -2325,8 +2332,9 @@ function AnnotationPanel({
             )}
           </div>
           {(annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === 'stale') && (
-            <div className="dsh-texedit-source-content">
-              <div className="dsh-texedit-source-head">
+            <ScrollFade className="dsh-texedit-source-content" role="group" aria-label={t('sourceContentLabel')}
+              header={(
+                <div className="dsh-texedit-source-head">
                 <div className="dsh-texedit-agent-label">{t('sourceContentLabel')}</div>
                 {annotation.source && (
                   <div className="dsh-texedit-source-ref">
@@ -2334,18 +2342,19 @@ function AnnotationPanel({
                     {annotation.source.endLine > annotation.source.line ? `–${annotation.source.endLine}` : ''}
                   </div>
                 )}
-              </div>
+                </div>
+              )}>
               {annotation.quote.length > 0 && (
                 <blockquote className="dsh-texedit-quote">{annotation.quote}</blockquote>
               )}
               {annotation.source?.anchorState === 'stale' && (
                 <div className="dsh-texedit-anchor-warning">{t('texAnchorStale')}</div>
               )}
-            </div>
+            </ScrollFade>
           )}
           {(!annotation.reviewId || annotation.comment.length > 0) && (
-            <div className="dsh-texedit-annotation-comment">
-              <div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>
+            <ScrollFade className="dsh-texedit-annotation-comment" role="group" aria-label={t('annotationCommentLabel')}
+              header={<div className="dsh-texedit-agent-label">{t('annotationCommentLabel')}</div>}>
               {annotation.reviewId ? (
                 <div>{annotation.comment}</div>
               ) : (
@@ -2353,19 +2362,20 @@ function AnnotationPanel({
                   aria-label={t('commentNumbered', { number: index + 1 })} placeholder={t('commentPlaceholder')}
                   onChange={event => onUpdate(annotation.id, event.target.value)} />
               )}
-            </div>
+            </ScrollFade>
           )}
           {annotation.agentReply && (
-            <div className="dsh-texedit-agent-reply">
-              <div className="dsh-texedit-agent-label">{t('agentReplyLabel')}</div>
+            <ScrollFade className="dsh-texedit-agent-reply" role="group" aria-label={t('agentReplyLabel')}
+              header={<div className="dsh-texedit-agent-label">{t('agentReplyLabel')}</div>}>
               <div>{annotation.agentReply}</div>
-            </div>
+            </ScrollFade>
           )}
           {annotation.reviewNote && (
-            <div className="dsh-texedit-agent-reply dsh-texedit-review-note">
-              <div className="dsh-texedit-agent-label">{t('reviewNoteLabel')}</div>
+            <ScrollFade className="dsh-texedit-agent-reply dsh-texedit-review-note"
+              role="group" aria-label={t('reviewNoteLabel')}
+              header={<div className="dsh-texedit-agent-label">{t('reviewNoteLabel')}</div>}>
               <div>{annotation.reviewNote}</div>
-            </div>
+            </ScrollFade>
           )}
           {annotation.reviewId && annotation.status === 'review' && (
             <ReviewBox annotation={annotation} projectDir={projectDir} t={t}
