@@ -5,6 +5,48 @@ const MAX_SOURCE_LINES = 200
 const FORWARD_CONCURRENCY = 4
 const BOX_TOLERANCE = 0.05
 const CONTEXT_LIMIT = 64
+const DEFAULT_TEXT_FONT_SIZE = 30
+
+const textAscentCache = new Map()
+const isWindowsFirefox = typeof navigator !== 'undefined'
+  && /Firefox/i.test(navigator.userAgent)
+  && /Windows/i.test(navigator.platform || navigator.userAgent)
+const textFontFamilyMap = new Map([
+  ['sans-serif', `${isWindowsFirefox ? 'Calibri, ' : ''}sans-serif`],
+  ['monospace', `${isWindowsFirefox ? 'Lucida Console, ' : ''}monospace`],
+])
+
+/**
+ * PDF.js places text-layer spans with the browser's font ascent, not with the
+ * PDF font's full em box. Mirror that calculation here so projected highlight
+ * rectangles use the same top edge as the text they cover.
+ */
+function textAscentRatio(style) {
+  const family = textFontFamilyMap.get(style?.fontFamily) ?? style?.fontFamily ?? 'sans-serif'
+  if (textAscentCache.has(family)) return textAscentCache.get(family)
+  let ratio = 0.8
+  if (typeof document !== 'undefined') {
+    try {
+      const canvas = document.createElement('canvas')
+      const context = canvas.getContext('2d')
+      if (context !== null) {
+        context.canvas.width = context.canvas.height = DEFAULT_TEXT_FONT_SIZE
+        context.font = `${DEFAULT_TEXT_FONT_SIZE}px ${family}`
+        const metrics = context.measureText('')
+        const ascent = metrics.fontBoundingBoxAscent
+        const descent = Math.abs(metrics.fontBoundingBoxDescent ?? 0)
+        if (ascent > 0) {
+          ratio = ascent / (ascent + descent)
+          textAscentCache.set(family, ratio)
+          return ratio
+        }
+      }
+    } catch {}
+  }
+  if (style?.ascent) ratio = style.ascent
+  else if (style?.descent) ratio = 1 + style.descent
+  return ratio
+}
 
 function roundedRect(rect) {
   const round = value => Math.round(value * 1000) / 1000
@@ -72,7 +114,7 @@ function contextMatchesExactly(index, at, length, textContext) {
   return true
 }
 
-function buildPageTextIndex(items, pageWidth, pageHeight) {
+export function buildPageTextIndex(items, pageWidth, pageHeight, styles = {}) {
   const chars = []
   const itemInfo = []
   for (const item of items) {
@@ -83,11 +125,16 @@ function buildPageTextIndex(items, pageWidth, pageHeight) {
     if (Math.abs(b) > 0.01 || Math.abs(c) > 0.01) continue
     const height = Math.abs(d)
     if (!(height > 0) || !(item.width > 0)) continue
+    const style = styles?.[item.fontName]
+    const ascentHeight = height * textAscentRatio(style)
     const index = itemInfo.length
     itemInfo.push({
       str: item.str,
       x: e / pageWidth * 100,
-      y: (pageHeight - (f + height)) / pageHeight * 100,
+      // PDF.js positions the text span at the baseline minus its ascent.
+      // Starting the highlight a full font height above the baseline makes it
+      // sit above the selected text by the font's descent.
+      y: (pageHeight - (f + ascentHeight)) / pageHeight * 100,
       w: item.width / pageWidth * 100,
       h: height / pageHeight * 100,
     })
@@ -107,7 +154,7 @@ async function loadPageTextIndex(pdfDocument, pageNumber, cache) {
         const page = await pdfDocument.getPage(pageNumber)
         const viewport = page.getViewport({ scale: 1 })
         const content = await page.getTextContent()
-        return buildPageTextIndex(content.items, viewport.width, viewport.height)
+        return buildPageTextIndex(content.items, viewport.width, viewport.height, content.styles)
       } catch {
         return null
       }

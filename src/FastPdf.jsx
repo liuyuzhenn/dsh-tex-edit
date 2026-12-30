@@ -312,6 +312,8 @@ export function FastPdfBody(props) {
   const inputState = typeof props.useInput === 'function' ? props.useInput(state => state) : undefined
   const composerDraft = inputState?.draft ?? ''
   const composerPhase = inputState?.phase ?? 'plain'
+  const composerHasNonTextContent = (inputState?.attachmentIds?.length ?? 0) > 0
+    || (inputState?.occurrences?.length ?? 0) > 0
   const fileMeta = typeof props.useResource === 'function' ? props.useResource(props.resourceAddress) : undefined
   // Keep the last real filesystem path for this resource. A transient resource
   // refresh (status loading with no value) must not change the project path,
@@ -521,6 +523,7 @@ export function FastPdfBody(props) {
       inputActions={props.inputActions}
       composerDraft={composerDraft}
       composerPhase={composerPhase}
+      composerHasNonTextContent={composerHasNonTextContent}
       documentLabel={documentLabel}
       onPdfCompiled={onPdfCompiled}
       refreshError={session.refreshError}
@@ -533,7 +536,7 @@ export function FastPdfBody(props) {
 }
 
 function FastPdfDocumentView({
-  document: pdfDocument, workerFailure, storageKey, inputActions, composerDraft, composerPhase, documentLabel, onPdfCompiled,
+  document: pdfDocument, workerFailure, storageKey, inputActions, composerDraft, composerPhase, composerHasNonTextContent, documentLabel, onPdfCompiled,
   refreshError, onRetry, scrollportRef, sourceTheme, t,
 }) {
   const [failure, setFailure] = useState(undefined)
@@ -589,6 +592,7 @@ function FastPdfDocumentView({
       inputActions={inputActions}
       composerDraft={composerDraft}
       composerPhase={composerPhase}
+      composerHasNonTextContent={composerHasNonTextContent}
       documentLabel={documentLabel}
       onPdfCompiled={onPdfCompiled}
       refreshError={failure ?? refreshError}
@@ -602,7 +606,7 @@ function FastPdfDocumentView({
 
 function FastPdfLayout({
   document: pdfDocument, sizes, outline, labels, storageKey, inputActions, composerDraft,
-  composerPhase, documentLabel, onPdfCompiled, refreshError, onRetry, scrollportRef, sourceTheme, t,
+  composerPhase, composerHasNonTextContent, documentLabel, onPdfCompiled, refreshError, onRetry, scrollportRef, sourceTheme, t,
 }) {
   const total = sizes.length
   const initialUiRef = useRef(null)
@@ -645,6 +649,8 @@ function FastPdfLayout({
   const pendingScrollRef = useRef(null)
   const viewportWidthRef = useRef(0)
   const zoomTargetRef = useRef(null)
+  const readerRootRef = useRef(null)
+  const directSendShortcutRef = useRef(null)
   const [annotations, setAnnotationsState] = useState(() => loadAnnotations(storageKey, total))
   const [annotationSyncTick, setAnnotationSyncTick] = useState(0)
   const [highlightsVisible, setHighlightsVisible] = useState(initialUi.highlightsVisible)
@@ -1546,7 +1552,13 @@ function FastPdfLayout({
     showToast(t('deleteUndone'))
   }
 
-  const sendReviewToAi = async () => {
+  const composerOccupied = composerDraft.trim().length > 0 || composerHasNonTextContent
+  const canSendToAiDirect = composerPhase === 'plain' && !composerOccupied
+    && inputActions !== undefined
+    && typeof inputActions.setDraft === 'function'
+    && typeof inputActions.submit === 'function'
+
+  const selectedReviewPrompt = () => {
     if (annotations.length === 0) return
     const selected = annotations.filter(annotation =>
       annotation.status !== 'resolved' && !excludedAiIds.has(annotation.id))
@@ -1561,8 +1573,48 @@ function FastPdfLayout({
       showToast(t('aiPromptNoPending'))
       return
     }
+    return prompt
+  }
+
+  const sendReviewToAi = async () => {
+    const prompt = selectedReviewPrompt()
+    if (prompt === undefined) return
     await placePromptInComposer(prompt, 'aiPromptAdded', 'aiPromptAppended')
   }
+
+  const sendReviewToAiDirect = () => {
+    const prompt = selectedReviewPrompt()
+    if (prompt === undefined) return
+    if (!canSendToAiDirect) {
+      showToast(t(composerOccupied ? 'sendToAiDirectBlocked' : 'sendToAiDirectBusy'))
+      return
+    }
+    // The host commits setDraft synchronously, so submit reads this prompt.
+    inputActions.setDraft(prompt)
+    inputActions.submit()
+    showToast(t('sendToAiDirectSent'))
+  }
+
+  directSendShortcutRef.current = sendReviewToAiDirect
+  useEffect(() => {
+    if (!annotationsOpen) return undefined
+    const handleDirectSendShortcut = (event) => {
+      if (event.defaultPrevented || event.isComposing) return
+      if (event.key !== 'Enter' || event.altKey || event.repeat || !event.shiftKey
+        || (!event.ctrlKey && !event.metaKey)) return
+      const root = readerRootRef.current
+      if (root === null) return
+      const visible = typeof root.checkVisibility === 'function'
+        ? root.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+        : root.getClientRects().length > 0
+      if (!visible) return
+      event.preventDefault()
+      event.stopPropagation()
+      directSendShortcutRef.current?.()
+    }
+    window.addEventListener('keydown', handleDirectSendShortcut, true)
+    return () => window.removeEventListener('keydown', handleDirectSendShortcut, true)
+  }, [annotationsOpen])
 
   const toggleAiSelection = (id) => {
     setExcludedAiIds(previous => {
@@ -1795,7 +1847,7 @@ function FastPdfLayout({
   ) : null
 
   return (
-    <div className="dsh-texview-root" data-tex-preview data-tex-edit-reader
+    <div ref={readerRootRef} className="dsh-texview-root" data-tex-preview data-tex-edit-reader
       role="region" aria-label={t('readerLabel')} onMouseUp={handleTextMouseUp}
       onPointerDownCapture={trackSourcePanePointer}>
       {selectionAction !== null && (
@@ -1822,7 +1874,7 @@ function FastPdfLayout({
             if (event.key === 'Escape') {
               event.preventDefault()
               cancelPending()
-            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
               event.preventDefault()
               savePending()
             }
@@ -1947,6 +1999,9 @@ function FastPdfLayout({
             onUndoDelete={undoDelete}
             canUndoDelete={lastDeleted !== null}
             onSendToAi={sendReviewToAi}
+            onSendToAiDirect={sendReviewToAiDirect}
+            canSendToAiDirect={canSendToAiDirect}
+            composerOccupied={composerOccupied}
             excludedAiIds={excludedAiIds}
             onToggleAiSelection={toggleAiSelection}
             showResolved={showResolvedAnnotations}
@@ -2000,6 +2055,9 @@ function FastPdfLayout({
             onUndoDelete={undoDelete}
             canUndoDelete={lastDeleted !== null}
             onSendToAi={sendReviewToAi}
+            onSendToAiDirect={sendReviewToAiDirect}
+            canSendToAiDirect={canSendToAiDirect}
+            composerOccupied={composerOccupied}
             excludedAiIds={excludedAiIds}
             onToggleAiSelection={toggleAiSelection}
             showResolved={showResolvedAnnotations}
@@ -2043,6 +2101,9 @@ function AnnotationPanel({
   onUndoDelete,
   canUndoDelete,
   onSendToAi,
+  onSendToAiDirect,
+  canSendToAiDirect = false,
+  composerOccupied = false,
   excludedAiIds,
   onToggleAiSelection,
   showResolved,
@@ -2078,6 +2139,11 @@ function AnnotationPanel({
     : selectableAnnotations.length > 0
       ? t('aiPromptNoSelection')
       : annotations.some(annotation => annotation.reviewId) ? t('aiPromptReviewPending') : t('aiPromptNoPending')
+  const directSendTitle = selectedAnnotations.length === 0
+    ? fillTitle
+    : canSendToAiDirect
+      ? t('sendToAiDirectHint')
+      : t(composerOccupied ? 'sendToAiDirectBlocked' : 'sendToAiDirectBusy')
   const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
     Math.max(0, overlayInsetLeft),
     Math.max(0, parent.clientWidth - Math.max(0, overlayInsetRight) - panel.offsetWidth - PANEL_MARGIN * 2),
@@ -2232,17 +2298,17 @@ function AnnotationPanel({
           onPointerDown={beginPanelDrag} onPointerMove={movePanelDrag}
           onPointerUp={endPanelDrag} onPointerCancel={endPanelDrag}>
           <div className="dsh-texedit-panel-actions">
-            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn"
+            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn"
               disabled={selectedAnnotations.length === 0} title={fillTitle}
-              aria-label={t('sendToAiCount', { count: selectedAnnotations.length })}
-              onClick={onSendToAi}>
-              {t('sendToAi')}
-              {selectedAnnotations.length > 0 && (
-                <span className="dsh-texedit-fill-count" aria-hidden="true">{selectedAnnotations.length}</span>
-              )}
-            </button>
+              aria-label={t('sendToAiAria')} onClick={onSendToAi}>{t('sendToAi')}</button>
+            <button type="button" className="dsh-texedit-btn dsh-texedit-ai-btn"
+              disabled={selectedAnnotations.length === 0 || !canSendToAiDirect}
+              title={directSendTitle} aria-label={t('sendToAiDirectAria')}
+              aria-keyshortcuts="Control+Shift+Enter"
+              onClick={onSendToAiDirect}>{t('sendToAiDirect')}</button>
             {canUndoDelete && (
-              <button type="button" className="dsh-texedit-btn" onClick={onUndoDelete}>{t('undoDelete')}</button>
+              <button type="button" className="dsh-texedit-btn" title={t('undoDeleteHint')}
+                onClick={onUndoDelete}>{t('undoDelete')}</button>
             )}
           </div>
           <div className="dsh-texedit-panel-tools">

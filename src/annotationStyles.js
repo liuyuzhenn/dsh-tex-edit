@@ -317,6 +317,8 @@ export const ANNOTATION_CSS = `
 
 .dsh-texedit-panel {
   --dsh-texedit-panel-inset: 16px;
+  /* One gap for sibling buttons, header controls, and annotation cards. */
+  --dsh-texedit-panel-gap: 12px;
   flex: 0 0 312px;
   max-width: 44%;
   min-width: 230px;
@@ -358,8 +360,8 @@ export const ANNOTATION_CSS = `
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
-  padding: 2px 0 10px;
+  gap: var(--dsh-texedit-panel-gap);
+  padding: 2px 0 var(--dsh-texedit-panel-gap);
 }
 
 /* An explicit source palette also colors the annotation panel and its review
@@ -438,7 +440,7 @@ export const ANNOTATION_CSS = `
   flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--dsh-texedit-panel-gap);
   min-width: 0;
   margin: 0;
 }
@@ -447,7 +449,7 @@ export const ANNOTATION_CSS = `
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsh-texedit-panel-gap);
   margin-left: auto;
 }
 
@@ -470,42 +472,8 @@ export const ANNOTATION_CSS = `
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
-.dsh-texedit-fill-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-right: 4px;
+.dsh-texedit-ai-btn {
   border-radius: 14px;
-}
-
-.dsh-texedit-fill-count {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
-  border-radius: 999px;
-  corner-shape: round;
-  /* The counter sits on the primary button; paint the same brand tint over
-     the same panel surface so it reads as part of the button. */
-  background-color: var(--dsh-texedit-panel-bg);
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent),
-      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent)
-    ),
-    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
 }
 
 .dsh-texedit-btn:hover:not(:disabled) {
@@ -594,7 +562,7 @@ export const ANNOTATION_CSS = `
       color-mix(in srgb, #fff 4%, transparent)
     ),
     var(--dsh-texedit-panel-bg-image);
-  margin: 0 0 16px;
+  margin: 0 0 var(--dsh-texedit-panel-gap, 12px);
   padding: 12px;
   position: relative;
   border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);

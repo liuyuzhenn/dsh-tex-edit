@@ -1777,9 +1777,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
 <li><kbd>Ctrl+Alt+[</kbd><span>{t('texHelpFoldAll')}</span></li>
 <li><kbd>Ctrl+Alt+]</kbd><span>{t('texHelpUnfoldAll')}</span></li>
                     <li><kbd>{t('texAltCap')}</kbd><span>{t('texHelpLocate')}</span></li>
-                    <li><kbd>:w</kbd><span>{t('texHelpVim')}</span></li>
-                    <li><kbd>za / zc / zo</kbd><span>{t('texHelpFold')} / {t('texHelpUnfold')}</span></li>
-                    <li><kbd>zR / zM</kbd><span>{t('texHelpUnfoldAll')} / {t('texHelpFoldAll')}</span></li>
                   </ul>
                   <p className="dsh-texedit-help-note">{t('texHelpFileTree')}</p>
                 </div>

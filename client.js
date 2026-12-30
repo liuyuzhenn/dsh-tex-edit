@@ -913,6 +913,8 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-panel {
   --dsh-texedit-panel-inset: 16px;
+  /* One gap for sibling buttons, header controls, and annotation cards. */
+  --dsh-texedit-panel-gap: 12px;
   flex: 0 0 312px;
   max-width: 44%;
   min-width: 230px;
@@ -954,8 +956,8 @@ var ANNOTATION_CSS = `
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
-  padding: 2px 0 10px;
+  gap: var(--dsh-texedit-panel-gap);
+  padding: 2px 0 var(--dsh-texedit-panel-gap);
 }
 
 /* An explicit source palette also colors the annotation panel and its review
@@ -1034,7 +1036,7 @@ var ANNOTATION_CSS = `
   flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--dsh-texedit-panel-gap);
   min-width: 0;
   margin: 0;
 }
@@ -1043,7 +1045,7 @@ var ANNOTATION_CSS = `
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsh-texedit-panel-gap);
   margin-left: auto;
 }
 
@@ -1066,42 +1068,8 @@ var ANNOTATION_CSS = `
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
-.dsh-texedit-fill-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-right: 4px;
+.dsh-texedit-ai-btn {
   border-radius: 14px;
-}
-
-.dsh-texedit-fill-count {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
-  border-radius: 999px;
-  corner-shape: round;
-  /* The counter sits on the primary button; paint the same brand tint over
-     the same panel surface so it reads as part of the button. */
-  background-color: var(--dsh-texedit-panel-bg);
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent),
-      color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent)
-    ),
-    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
 }
 
 .dsh-texedit-btn:hover:not(:disabled) {
@@ -1190,7 +1158,7 @@ var ANNOTATION_CSS = `
       color-mix(in srgb, #fff 4%, transparent)
     ),
     var(--dsh-texedit-panel-bg-image);
-  margin: 0 0 16px;
+  margin: 0 0 var(--dsh-texedit-panel-gap, 12px);
   padding: 12px;
   position: relative;
   border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
@@ -73787,7 +73755,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-file" }, match2.file.relative, ":", match2.line),
           /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-line" }, match2.snippet)
         )))),
-        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+L"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpJumpPdf"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Tab"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Space"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, ":w"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpVim"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "za / zc / zo"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFold"), " / ", t2("texHelpUnfold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "zR / zM"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfoldAll"), " / ", t2("texHelpFoldAll")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
+        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+L"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpJumpPdf"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Tab"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Space"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
       )
     ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement(
       "div",
@@ -74511,6 +74479,40 @@ var MAX_SOURCE_LINES = 200;
 var FORWARD_CONCURRENCY = 4;
 var BOX_TOLERANCE = 0.05;
 var CONTEXT_LIMIT = 64;
+var DEFAULT_TEXT_FONT_SIZE = 30;
+var textAscentCache = /* @__PURE__ */ new Map();
+var isWindowsFirefox = typeof navigator !== "undefined" && /Firefox/i.test(navigator.userAgent) && /Windows/i.test(navigator.platform || navigator.userAgent);
+var textFontFamilyMap = /* @__PURE__ */ new Map([
+  ["sans-serif", `${isWindowsFirefox ? "Calibri, " : ""}sans-serif`],
+  ["monospace", `${isWindowsFirefox ? "Lucida Console, " : ""}monospace`]
+]);
+function textAscentRatio(style) {
+  const family = textFontFamilyMap.get(style?.fontFamily) ?? style?.fontFamily ?? "sans-serif";
+  if (textAscentCache.has(family)) return textAscentCache.get(family);
+  let ratio = 0.8;
+  if (typeof document !== "undefined") {
+    try {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      if (context !== null) {
+        context.canvas.width = context.canvas.height = DEFAULT_TEXT_FONT_SIZE;
+        context.font = `${DEFAULT_TEXT_FONT_SIZE}px ${family}`;
+        const metrics = context.measureText("");
+        const ascent = metrics.fontBoundingBoxAscent;
+        const descent = Math.abs(metrics.fontBoundingBoxDescent ?? 0);
+        if (ascent > 0) {
+          ratio = ascent / (ascent + descent);
+          textAscentCache.set(family, ratio);
+          return ratio;
+        }
+      }
+    } catch {
+    }
+  }
+  if (style?.ascent) ratio = style.ascent;
+  else if (style?.descent) ratio = 1 + style.descent;
+  return ratio;
+}
 function roundedRect(rect) {
   const round = (value) => Math.round(value * 1e3) / 1e3;
   return { x: round(rect.x), y: round(rect.y), w: round(rect.w), h: round(rect.h) };
@@ -74560,7 +74562,7 @@ function contextMatchesExactly(index, at, length, textContext) {
   }
   return true;
 }
-function buildPageTextIndex(items, pageWidth, pageHeight) {
+function buildPageTextIndex(items, pageWidth, pageHeight, styles = {}) {
   const chars = [];
   const itemInfo = [];
   for (const item of items) {
@@ -74571,11 +74573,16 @@ function buildPageTextIndex(items, pageWidth, pageHeight) {
     if (Math.abs(b) > 0.01 || Math.abs(c) > 0.01) continue;
     const height = Math.abs(d);
     if (!(height > 0) || !(item.width > 0)) continue;
+    const style = styles?.[item.fontName];
+    const ascentHeight = height * textAscentRatio(style);
     const index = itemInfo.length;
     itemInfo.push({
       str: item.str,
       x: e / pageWidth * 100,
-      y: (pageHeight - (f + height)) / pageHeight * 100,
+      // PDF.js positions the text span at the baseline minus its ascent.
+      // Starting the highlight a full font height above the baseline makes it
+      // sit above the selected text by the font's descent.
+      y: (pageHeight - (f + ascentHeight)) / pageHeight * 100,
       w: item.width / pageWidth * 100,
       h: height / pageHeight * 100
     });
@@ -74594,7 +74601,7 @@ async function loadPageTextIndex(pdfDocument, pageNumber, cache2) {
         const page = await pdfDocument.getPage(pageNumber);
         const viewport = page.getViewport({ scale: 1 });
         const content2 = await page.getTextContent();
-        return buildPageTextIndex(content2.items, viewport.width, viewport.height);
+        return buildPageTextIndex(content2.items, viewport.width, viewport.height, content2.styles);
       } catch {
         return null;
       }
@@ -75149,6 +75156,7 @@ function FastPdfBody(props) {
   const inputState = typeof props.useInput === "function" ? props.useInput((state) => state) : void 0;
   const composerDraft = inputState?.draft ?? "";
   const composerPhase = inputState?.phase ?? "plain";
+  const composerHasNonTextContent = (inputState?.attachmentIds?.length ?? 0) > 0 || (inputState?.occurrences?.length ?? 0) > 0;
   const fileMeta = typeof props.useResource === "function" ? props.useResource(props.resourceAddress) : void 0;
   const resolvedPathRef = useRef5({ address: props.resourceAddress, path: "" });
   if (resolvedPathRef.current.address !== props.resourceAddress) {
@@ -75325,6 +75333,7 @@ function FastPdfBody(props) {
       inputActions: props.inputActions,
       composerDraft,
       composerPhase,
+      composerHasNonTextContent,
       documentLabel,
       onPdfCompiled,
       refreshError: session.refreshError,
@@ -75342,6 +75351,7 @@ function FastPdfDocumentView({
   inputActions,
   composerDraft,
   composerPhase,
+  composerHasNonTextContent,
   documentLabel,
   onPdfCompiled,
   refreshError,
@@ -75403,6 +75413,7 @@ function FastPdfDocumentView({
       inputActions,
       composerDraft,
       composerPhase,
+      composerHasNonTextContent,
       documentLabel,
       onPdfCompiled,
       refreshError: failure ?? refreshError,
@@ -75422,6 +75433,7 @@ function FastPdfLayout({
   inputActions,
   composerDraft,
   composerPhase,
+  composerHasNonTextContent,
   documentLabel,
   onPdfCompiled,
   refreshError,
@@ -75467,6 +75479,8 @@ function FastPdfLayout({
   const pendingScrollRef = useRef5(null);
   const viewportWidthRef = useRef5(0);
   const zoomTargetRef = useRef5(null);
+  const readerRootRef = useRef5(null);
+  const directSendShortcutRef = useRef5(null);
   const [annotations, setAnnotationsState] = useState3(() => loadAnnotations(storageKey, total));
   const [annotationSyncTick, setAnnotationSyncTick] = useState3(0);
   const [highlightsVisible, setHighlightsVisible] = useState3(initialUi.highlightsVisible);
@@ -76334,7 +76348,9 @@ ${prompt2}` : prompt2);
     setLastDeleted(null);
     showToast(t2("deleteUndone"));
   };
-  const sendReviewToAi = async () => {
+  const composerOccupied = composerDraft.trim().length > 0 || composerHasNonTextContent;
+  const canSendToAiDirect = composerPhase === "plain" && !composerOccupied && inputActions !== void 0 && typeof inputActions.setDraft === "function" && typeof inputActions.submit === "function";
+  const selectedReviewPrompt = () => {
     if (annotations.length === 0) return;
     const selected = annotations.filter((annotation) => annotation.status !== "resolved" && !excludedAiIds.has(annotation.id));
     if (selected.length === 0) {
@@ -76346,8 +76362,41 @@ ${prompt2}` : prompt2);
       showToast(t2("aiPromptNoPending"));
       return;
     }
+    return prompt2;
+  };
+  const sendReviewToAi = async () => {
+    const prompt2 = selectedReviewPrompt();
+    if (prompt2 === void 0) return;
     await placePromptInComposer(prompt2, "aiPromptAdded", "aiPromptAppended");
   };
+  const sendReviewToAiDirect = () => {
+    const prompt2 = selectedReviewPrompt();
+    if (prompt2 === void 0) return;
+    if (!canSendToAiDirect) {
+      showToast(t2(composerOccupied ? "sendToAiDirectBlocked" : "sendToAiDirectBusy"));
+      return;
+    }
+    inputActions.setDraft(prompt2);
+    inputActions.submit();
+    showToast(t2("sendToAiDirectSent"));
+  };
+  directSendShortcutRef.current = sendReviewToAiDirect;
+  useEffect5(() => {
+    if (!annotationsOpen) return void 0;
+    const handleDirectSendShortcut = (event) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key !== "Enter" || event.altKey || event.repeat || !event.shiftKey || !event.ctrlKey && !event.metaKey) return;
+      const root = readerRootRef.current;
+      if (root === null) return;
+      const visible = typeof root.checkVisibility === "function" ? root.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : root.getClientRects().length > 0;
+      if (!visible) return;
+      event.preventDefault();
+      event.stopPropagation();
+      directSendShortcutRef.current?.();
+    };
+    window.addEventListener("keydown", handleDirectSendShortcut, true);
+    return () => window.removeEventListener("keydown", handleDirectSendShortcut, true);
+  }, [annotationsOpen]);
   const toggleAiSelection = (id) => {
     setExcludedAiIds((previous) => {
       const next = new Set(previous);
@@ -76584,6 +76633,7 @@ ${prompt2}` : prompt2);
   return /* @__PURE__ */ React5.createElement(
     "div",
     {
+      ref: readerRootRef,
       className: "dsh-texview-root",
       "data-tex-preview": true,
       "data-tex-edit-reader": true,
@@ -76623,7 +76673,7 @@ ${prompt2}` : prompt2);
           if (event.key === "Escape") {
             event.preventDefault();
             cancelPending();
-          } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+          } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
             event.preventDefault();
             savePending();
           }
@@ -76807,6 +76857,9 @@ ${prompt2}` : prompt2);
         onUndoDelete: undoDelete,
         canUndoDelete: lastDeleted !== null,
         onSendToAi: sendReviewToAi,
+        onSendToAiDirect: sendReviewToAiDirect,
+        canSendToAiDirect,
+        composerOccupied,
         excludedAiIds,
         onToggleAiSelection: toggleAiSelection,
         showResolved: showResolvedAnnotations,
@@ -76858,6 +76911,9 @@ ${prompt2}` : prompt2);
         onUndoDelete: undoDelete,
         canUndoDelete: lastDeleted !== null,
         onSendToAi: sendReviewToAi,
+        onSendToAiDirect: sendReviewToAiDirect,
+        canSendToAiDirect,
+        composerOccupied,
         excludedAiIds,
         onToggleAiSelection: toggleAiSelection,
         showResolved: showResolvedAnnotations,
@@ -76895,6 +76951,9 @@ function AnnotationPanel({
   onUndoDelete,
   canUndoDelete,
   onSendToAi,
+  onSendToAiDirect,
+  canSendToAiDirect = false,
+  composerOccupied = false,
   excludedAiIds,
   onToggleAiSelection,
   showResolved,
@@ -76922,6 +76981,7 @@ function AnnotationPanel({
   const visibleAnnotationEntries = annotations.map((annotation, index) => ({ annotation, index })).filter(({ annotation }) => showResolved || annotation.status !== "resolved");
   const hasFocusedAnnotation = activeAnnotation !== null && visibleAnnotationEntries.some(({ annotation }) => annotation.id === activeAnnotation);
   const fillTitle = selectedAnnotations.length > 0 ? t2("sendToAiHint") : selectableAnnotations.length > 0 ? t2("aiPromptNoSelection") : annotations.some((annotation) => annotation.reviewId) ? t2("aiPromptReviewPending") : t2("aiPromptNoPending");
+  const directSendTitle = selectedAnnotations.length === 0 ? fillTitle : canSendToAiDirect ? t2("sendToAiDirectHint") : t2(composerOccupied ? "sendToAiDirectBlocked" : "sendToAiDirectBusy");
   const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
     Math.max(0, overlayInsetLeft),
     Math.max(0, parent.clientWidth - Math.max(0, overlayInsetRight) - panel.offsetWidth - PANEL_MARGIN * 2)
@@ -77093,15 +77153,35 @@ function AnnotationPanel({
         "button",
         {
           type: "button",
-          className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-fill-btn",
+          className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn",
           disabled: selectedAnnotations.length === 0,
           title: fillTitle,
-          "aria-label": t2("sendToAiCount", { count: selectedAnnotations.length }),
+          "aria-label": t2("sendToAiAria"),
           onClick: onSendToAi
         },
-        t2("sendToAi"),
-        selectedAnnotations.length > 0 && /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-fill-count", "aria-hidden": "true" }, selectedAnnotations.length)
-      ), canUndoDelete && /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: onUndoDelete }, t2("undoDelete"))),
+        t2("sendToAi")
+      ), /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-btn dsh-texedit-ai-btn",
+          disabled: selectedAnnotations.length === 0 || !canSendToAiDirect,
+          title: directSendTitle,
+          "aria-label": t2("sendToAiDirectAria"),
+          "aria-keyshortcuts": "Control+Shift+Enter",
+          onClick: onSendToAiDirect
+        },
+        t2("sendToAiDirect")
+      ), canUndoDelete && /* @__PURE__ */ React5.createElement(
+        "button",
+        {
+          type: "button",
+          className: "dsh-texedit-btn",
+          title: t2("undoDeleteHint"),
+          onClick: onUndoDelete
+        },
+        t2("undoDelete")
+      )),
       /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-tools" }, /* @__PURE__ */ React5.createElement(
         "button",
         {
@@ -77488,11 +77568,18 @@ var zh = {
   deletedToast: "\u6279\u6CE8\u5DF2\u5220\u9664",
   deleteUndone: "\u5DF2\u6062\u590D\u5220\u9664\u7684\u6279\u6CE8",
   undoDelete: "\u64A4\u9500\u5220\u9664",
+  undoDeleteHint: "\u6062\u590D\u521A\u5220\u9664\u7684\u6279\u6CE8",
   draftPendingWarning: "\u5F53\u524D\u8FD8\u6709\u672A\u4FDD\u5B58\u7684\u6279\u6CE8\u8349\u7A3F\uFF1B\u8BF7\u5148\u70B9\u201C\u6DFB\u52A0\u6279\u6CE8\u201D\u6216\u201C\u53D6\u6D88\u201D\uFF0C\u518D\u65B0\u5EFA\u4E0B\u4E00\u6761\u3002",
   annotationsWithCount: "\u6279\u6CE8\uFF0C\u5171 {count} \u6761",
-  sendToAi: "\u4EA4\u7ED9 AI",
-  sendToAiCount: "\u4EA4\u7ED9 AI \xB7 {count}",
-  sendToAiHint: "\u5C06\u52FE\u9009\u7684\u672A\u89E3\u51B3\u6279\u6CE8\u751F\u6210\u77ED\u6307\u4EE4\u5E76\u653E\u5165\u5BF9\u8BDD\u6846\uFF1B\u5DF2\u6709\u8349\u7A3F\u65F6\u8FFD\u52A0\u5728\u672B\u5C3E\uFF0C\u4E0D\u4F1A\u8986\u76D6\u3002AI \u901A\u8FC7 tex_edit_annotations \u6309\u9700\u8BFB\u53D6\u6279\u6CE8\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002",
+  sendToAi: "\u586B\u5165",
+  sendToAiDirect: "\u53D1\u9001",
+  sendToAiAria: "\u5C06\u9009\u4E2D\u7684\u6279\u6CE8\u586B\u5165\u5BF9\u8BDD\u6846",
+  sendToAiDirectAria: "\u5C06\u9009\u4E2D\u7684\u6279\u6CE8\u76F4\u63A5\u53D1\u9001\u7ED9 AI",
+  sendToAiHint: "\u53EA\u586B\u5165\u5BF9\u8BDD\u6846\uFF0C\u4E0D\u53D1\u9001",
+  sendToAiDirectHint: "\u76F4\u63A5\u53D1\u9001\u7ED9 AI\uFF08Ctrl+Shift+Enter\uFF09",
+  sendToAiDirectBlocked: "\u8BF7\u5148\u5904\u7406\u5BF9\u8BDD\u6846\u4E2D\u7684\u5185\u5BB9",
+  sendToAiDirectBusy: "\u5BF9\u8BDD\u6846\u6B63\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
+  sendToAiDirectSent: "\u5DF2\u53D1\u9001\u7ED9 AI",
   aiSelectAnnotation: "\u9009\u62E9\u7B2C {number} \u6761\u6279\u6CE8\u4EA4\u7ED9 AI",
   aiPromptNoSelection: "\u8BF7\u5148\u52FE\u9009\u8981\u4EA4\u7ED9 AI \u7684\u6279\u6CE8",
   aiPromptReviewPending: "\u5F85\u5BA1\u9605\u6279\u6CE8\u9700\u5148\u63A5\u53D7\u3001\u62D2\u7EDD\u6216\u7EE7\u7EED\u8C03\u6574",
@@ -77630,7 +77717,6 @@ var zh = {
   texCommentToggle: "\u6CE8\u91CA",
   texCommentToggleHint: "\u6CE8\u91CA\uFF08Ctrl+/ / Ctrl+Shift+/\uFF09",
   texHelpLocate: "\u53CC\u5411\u5B9A\u4F4D",
-  texHelpVim: "\u4FDD\u5B58",
   texHelpFileTree: "\u5728\u6587\u4EF6\u6811\u4E2D\u5355\u51FB\u6587\u4EF6\u53EF\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u5219\u56FA\u5B9A\u5230\u6807\u7B7E\u680F\uFF1B\u53CC\u51FB\u9884\u89C8\u6807\u7B7E\u6216\u5F00\u59CB\u7F16\u8F91\u4E5F\u4F1A\u56FA\u5B9A\u3002\u5173\u95ED\u6807\u7B7E\u4E0D\u4F1A\u5220\u9664\u6587\u4EF6\u3002\u53F3\u952E\u70B9\u51FB\u6587\u4EF6\u6216\u6587\u4EF6\u5939\u53EF\u65B0\u5EFA\u3001\u91CD\u547D\u540D\u6216\u5220\u9664\uFF0C\u53F3\u952E\u70B9\u51FB\u7A7A\u767D\u5904\u53EF\u5728\u6839\u76EE\u5F55\u65B0\u5EFA\u3002",
   texEditorLabel: "{file} \u7684 LaTeX \u6E90\u7801",
   texLoading: "\u6B63\u5728\u8BFB\u53D6\u6E90\u7801\u2026",
@@ -77801,11 +77887,18 @@ var en = {
   deletedToast: "Comment deleted",
   deleteUndone: "Deleted comment restored",
   undoDelete: "Undo delete",
+  undoDeleteHint: "Restore the last deleted comment",
   draftPendingWarning: "You still have an unsaved comment draft. Add or cancel it before starting another annotation.",
   annotationsWithCount: "Comments, {count} total",
-  sendToAi: "Ask AI",
-  sendToAiCount: "Ask AI \xB7 {count}",
-  sendToAiHint: "Put a short request for the checked unresolved comments into the chat box. If a draft already exists, the request is appended to it instead of replacing it. The AI reads comments on demand through tex_edit_annotations; nothing is sent automatically.",
+  sendToAi: "Insert",
+  sendToAiDirect: "Send",
+  sendToAiAria: "Insert selected annotations into the chat box",
+  sendToAiDirectAria: "Send selected annotations directly to the AI",
+  sendToAiHint: "Insert into the chat box without sending",
+  sendToAiDirectHint: "Send directly to the AI (Ctrl+Shift+Enter)",
+  sendToAiDirectBlocked: "Clear the chat draft or attachments first",
+  sendToAiDirectBusy: "The chat box is busy right now",
+  sendToAiDirectSent: "Sent to the AI",
   aiSelectAnnotation: "Include annotation {number} in the request to the AI",
   aiPromptNoSelection: "Select at least one annotation to send to the AI",
   aiPromptReviewPending: "Accept, reject or continue adjusting pending reviews first",
@@ -77943,7 +78036,6 @@ var en = {
   texCommentToggle: "Comment",
   texCommentToggleHint: "Comment (Ctrl+/ / Ctrl+Shift+/)",
   texHelpLocate: "Locate",
-  texHelpVim: "Save",
   texHelpFileTree: "Click a file in the tree to preview it temporarily, or double-click it to keep it as a tab. Double-click a preview tab or start editing to pin it. Closing a tab does not delete the file. Right-click a file or folder to create, rename or delete items; right-click empty space to create at the project root.",
   texEditorLabel: "LaTeX source for {file}",
   texLoading: "Loading source\u2026",
