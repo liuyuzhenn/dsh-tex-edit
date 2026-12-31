@@ -38,13 +38,14 @@ export const CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 30px;
-  padding: 0 9px;
+  height: 26px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-weight: 500;
   line-height: 1;
@@ -53,7 +54,7 @@ export const CSS_TEXT = `
 }
 
 .dsh-texview-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
   color: var(--dsw-alias-label-primary);
 }
 
@@ -74,7 +75,7 @@ export const CSS_TEXT = `
 }
 
 .dsh-texview-toolbar button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -89,11 +90,13 @@ export const CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 30px;
-  padding: 0 9px;
+  height: 26px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--dsw-alias-label-secondary);
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
   list-style: none;
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
@@ -105,12 +108,12 @@ export const CSS_TEXT = `
 
 .dsh-texview-more > summary:hover,
 .dsh-texview-more[open] > summary {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texview-more[open] > summary {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
 }
 
 .dsh-texview-more > summary:active {
@@ -130,10 +133,16 @@ export const CSS_TEXT = `
   min-width: 128px;
   padding: 4px;
   box-sizing: border-box;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-base);
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
 .dsh-texview-more-menu button {
@@ -141,6 +150,76 @@ export const CSS_TEXT = `
   justify-content: flex-start;
   gap: 6px;
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more-divider {
+  height: 0.5px;
+  margin: 4px 4px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+}
+
+.dsh-texview-color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 4px 3px;
+}
+
+.dsh-texview-color-label {
+  padding: 0 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dsh-texview-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  appearance: none;
+  cursor: pointer;
+  box-shadow: none;
+  transition: transform 120ms ease, box-shadow 160ms ease;
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch:hover {
+  transform: scale(1.06);
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch:active {
+  transform: scale(0.96);
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--dsw-alias-bg-base),
+    0 0 0 4px color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.dsh-texview-color-swatch svg {
+  display: block;
+  width: 12px;
+  height: 12px;
 }
 
 .dsh-texview-outline-toggle {
@@ -172,11 +251,12 @@ export const CSS_TEXT = `
   box-sizing: border-box;
   width: 58px;
   height: 26px;
-  padding: 0 5px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 7px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   outline: none;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsh-texedit-pill-bg, color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent));
   color: var(--dsw-alias-label-primary);
   font: inherit;
   text-align: center;
@@ -229,12 +309,13 @@ export const CSS_TEXT = `
 .dsh-texview-notice button {
   flex: none;
   box-sizing: border-box;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  border-radius: 10px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  background: var(--dsh-texedit-pill-bg, color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent));
   color: var(--dsw-alias-label-primary);
   font: inherit;
   line-height: 1;
@@ -243,8 +324,8 @@ export const CSS_TEXT = `
 }
 
 .dsh-texview-notice button:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
 }
 
 .dsh-texview-notice button:active {
@@ -490,12 +571,13 @@ export const CSS_TEXT = `
 
 .dsh-texview-retry {
   box-sizing: border-box;
-  height: 32px;
+  height: 28px;
   padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  background: var(--dsh-texedit-pill-bg, color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent));
   color: var(--dsw-alias-label-primary);
   font: inherit;
   cursor: pointer;
@@ -503,8 +585,8 @@ export const CSS_TEXT = `
 }
 
 .dsh-texview-retry:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
 }
 
 .dsh-texview-retry:active {

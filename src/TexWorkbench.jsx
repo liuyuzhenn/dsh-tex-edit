@@ -276,6 +276,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled)
   const [leftTool, setLeftTool] = useState(initialView.leftTool)
   const settingsOpen = leftTool === 'settings'
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false)
   const [collapsedDirs, setCollapsedDirs] = useState(() => new Set())
   const [openFiles, setOpenFiles] = useState(initialView.openFiles)
   const [searchQuery, setSearchQuery] = useState('')
@@ -312,6 +313,8 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const treeActionRef = useRef(Promise.resolve())
   const settingsButtonRef = useRef(null)
   const settingsPanelRef = useRef(null)
+  const themeButtonRef = useRef(null)
+  const themeMenuRef = useRef(null)
   const fileMenuRef = useRef(null)
   const loadSeq = useRef(0)
   const conflictRef = useRef(null)
@@ -1238,6 +1241,91 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   }, [settingsOpen])
 
   useEffect(() => {
+    if (!settingsOpen) setThemeMenuOpen(false)
+  }, [settingsOpen])
+
+  useLayoutEffect(() => {
+    if (!themeMenuOpen) return undefined
+    const menu = themeMenuRef.current
+    const anchor = themeButtonRef.current
+    if (menu === null || menu === undefined || anchor === null || anchor === undefined) return undefined
+    const place = () => {
+      const rect = anchor.getBoundingClientRect()
+      const width = Math.min(260, Math.max(196, window.innerWidth - 16))
+      let left = rect.right - width
+      left = Math.max(8, Math.min(window.innerWidth - width - 8, left))
+      let top = rect.bottom + 6
+      let maxHeight = Math.min(320, window.innerHeight - top - 8)
+      if (maxHeight < 160) {
+        maxHeight = Math.min(320, Math.max(120, rect.top - 14))
+        top = Math.max(8, rect.top - maxHeight - 6)
+      }
+      menu.style.left = `${left}px`
+      menu.style.top = `${top}px`
+      menu.style.width = `${width}px`
+      menu.style.maxHeight = `${Math.max(120, maxHeight)}px`
+    }
+    place()
+    if (typeof menu.showPopover === 'function') {
+      try {
+        if (!menu.matches(':popover-open')) menu.showPopover()
+      } catch {}
+      place()
+    }
+    window.addEventListener('resize', place)
+    const panel = settingsPanelRef.current
+    panel?.addEventListener('scroll', place, { passive: true })
+    const onPointerDown = (event) => {
+      if (menu.contains(event.target) || anchor.contains(event.target)) return
+      setThemeMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    const frame = requestAnimationFrame(() => {
+      const selected = menu.querySelector('[aria-selected="true"]') ?? menu.querySelector('.dsh-texedit-theme-option')
+      selected?.focus({ preventScroll: true })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', place)
+      panel?.removeEventListener('scroll', place)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      try {
+        if (menu.matches(':popover-open')) menu.hidePopover()
+      } catch {}
+    }
+  }, [themeMenuOpen])
+
+  useEffect(() => {
+    if (!themeMenuOpen) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        setThemeMenuOpen(false)
+        themeButtonRef.current?.focus()
+        return
+      }
+      const menu = themeMenuRef.current
+      if (menu === null || menu === undefined) return
+      const options = [...menu.querySelectorAll('.dsh-texedit-theme-option')]
+      if (options.length === 0) return
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+        event.preventDefault()
+        const current = Math.max(0, options.indexOf(document.activeElement))
+        const next = event.key === 'Home' ? 0
+          : event.key === 'End' ? options.length - 1
+            : event.key === 'ArrowDown' ? (current + 1) % options.length
+              : (current - 1 + options.length) % options.length
+        options[next]?.focus()
+      } else if (event.key === 'Tab') {
+        setThemeMenuOpen(false)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => document.removeEventListener('keydown', onKeyDown, true)
+  }, [themeMenuOpen])
+
+  useEffect(() => {
     if (fileMenu === null) return undefined
     const menu = fileMenuRef.current
     const closeOnPointer = (event) => {
@@ -1494,11 +1582,14 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
             </div>
             <div className="dsh-texedit-settings-row">
               <span className="dsh-texedit-settings-label">{t('texThemeLabel')}</span>
-              <select className="dsh-texedit-theme-select" aria-label={t('texThemeAria')}
-                title={t('texThemeHint')} value={sourceTheme.id}
-                onChange={event => setSourceTheme(themeById(event.target.value))}>
-                {SOURCE_THEMES.map(theme => <option key={theme.id} value={theme.id}>{t(theme.labelKey)}</option>)}
-              </select>
+              <button type="button" ref={themeButtonRef} className="dsh-texedit-theme-picker"
+                aria-label={t('texThemeAria')} aria-haspopup="listbox" aria-expanded={themeMenuOpen}
+                title={t('texThemeHint')} onClick={() => setThemeMenuOpen(open => !open)}>
+                <span>{t(sourceTheme.labelKey)}</span>
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
             </div>
             <div className="dsh-texedit-settings-row">
               <span className="dsh-texedit-settings-label">{t('texFontLabel')}</span>
@@ -1656,6 +1747,21 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               </label>
             </section>
           </details>
+          <div ref={themeMenuRef} id="dsh-texedit-theme-menu" className="dsh-texedit-theme-menu"
+            popover="manual" role="listbox" aria-label={t('texThemeAria')}>
+            {SOURCE_THEMES.map(theme => (
+              <button type="button" key={theme.id} role="option" tabIndex={-1}
+                className="dsh-texedit-theme-option" aria-selected={sourceTheme.id === theme.id}
+                onClick={() => {
+                  setSourceTheme(theme)
+                }}>
+                <span className="dsh-texedit-theme-option-label">{t(theme.labelKey)}</span>
+                <svg className="dsh-texedit-theme-option-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="m3.5 8.5 3 3 6-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <div className="dsh-texedit-code-body">

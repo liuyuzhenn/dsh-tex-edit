@@ -4,7 +4,65 @@ export const SOURCE_THEME_EVENT = 'dsh-tex-edit:source-theme-change'
 const LEGACY_SOURCE_THEME_KEY = 'dsh-pdf-edit:source-theme'
 
 export const SOURCE_THEMES = [
-  { id: 'default', labelKey: 'themeDefault', vars: null },
+  { id: 'default', labelKey: 'themeAuto', vars: null },
+  {
+    id: 'light', labelKey: 'themeLight', dark: false,
+    // Fixed DSH-stock light mode: the same alias tokens DSH renders when
+    // its own preference is light, so Auto matches this when DSH is stock.
+    stock: true,
+    vars: {
+      bg: '#ffffff', gutterBg: '#ffffff', chromeBg: '#ffffff',
+      fg: '#0f1115', muted: '#81858c', border: 'rgba(0, 0, 0, 0.04)',
+      activeBg: 'rgba(15, 17, 21, 0.15)', gutterActiveBg: 'rgba(15, 17, 21, 0.19)',
+      selectionBg: 'rgba(15, 17, 21, 0.28)', selectionFg: '#0f1115', cursor: '#0f1115', accent: '#0f1115',
+    },
+    tokens: {
+      '--dsw-alias-bg-base': '#ffffff',
+      '--dsw-alias-bg-document-preview': '#ebedf0',
+      '--dsw-alias-bg-layer-1': '#ffffff',
+      '--dsw-alias-bg-layer-2': '#ffffff',
+      '--dsw-alias-bg-overlay': '#e9ecf2',
+      '--dsw-alias-bg-skeleton': 'rgba(0, 0, 0, 0.04)',
+      '--dsw-alias-border-l1': 'rgba(0, 0, 0, 0.04)',
+      '--dsw-alias-border-l2': 'rgba(0, 0, 0, 0.1)',
+      '--dsw-alias-brand-primary': '#0f1115',
+      '--dsw-alias-label-primary': '#0f1115',
+      '--dsw-alias-label-primary-inverted': '#ffffff',
+      '--dsw-alias-label-secondary': '#61666b',
+      '--dsw-alias-label-tertiary': '#81858c',
+      '--dsw-alias-state-error-primary': '#ec1313',
+      '--dsw-alias-state-success-primary': '#22c55e',
+      '--dsw-alias-state-warn-primary': '#f59e0b',
+    },
+  },
+  {
+    id: 'dark', labelKey: 'themeDark', dark: true,
+    stock: true,
+    vars: {
+      bg: '#232324', gutterBg: '#2c2c2e', chromeBg: '#151517',
+      fg: '#f9fafb', muted: '#adb2b8', border: 'rgba(255, 255, 255, 0.06)',
+      activeBg: 'rgba(249, 250, 251, 0.15)', gutterActiveBg: 'rgba(249, 250, 251, 0.19)',
+      selectionBg: 'rgba(249, 250, 251, 0.28)', selectionFg: '#f9fafb', cursor: '#f9fafb', accent: '#f9fafb',
+    },
+    tokens: {
+      '--dsw-alias-bg-base': '#151517',
+      '--dsw-alias-bg-document-preview': '#151517',
+      '--dsw-alias-bg-layer-1': '#232324',
+      '--dsw-alias-bg-layer-2': '#2c2c2e',
+      '--dsw-alias-bg-overlay': '#61666b',
+      '--dsw-alias-bg-skeleton': 'rgba(255, 255, 255, 0.08)',
+      '--dsw-alias-border-l1': 'rgba(255, 255, 255, 0.06)',
+      '--dsw-alias-border-l2': 'rgba(255, 255, 255, 0.12)',
+      '--dsw-alias-brand-primary': '#f9fafb',
+      '--dsw-alias-label-primary': '#f9fafb',
+      '--dsw-alias-label-primary-inverted': '#353638',
+      '--dsw-alias-label-secondary': '#cfd3d6',
+      '--dsw-alias-label-tertiary': '#adb2b8',
+      '--dsw-alias-state-error-primary': '#f25a5a',
+      '--dsw-alias-state-success-primary': '#22c55e',
+      '--dsw-alias-state-warn-primary': '#f59e0b',
+    },
+  },
   {
     id: 'warm-light', labelKey: 'themeWarmLight', dark: false,
     vars: {
@@ -170,6 +228,9 @@ function accentPresentation(accent, preference = {}) {
 
 /** Accent tokens for controls that sit outside the themed source pane. */
 export function accentStyle(theme) {
+  // Stock DSH light/dark reuse the host primary-button ink fallback, exactly
+  // like Auto, so the fixed options stay pixel-identical to stock DSH.
+  if (theme?.stock) return {}
   const accent = accentPresentation(theme?.vars?.accent, theme?.solidAccent)
   if (accent === null) return {}
   return {
@@ -179,11 +240,19 @@ export function accentStyle(theme) {
   }
 }
 
+/** True for accents with enough saturation to carry an annotation highlight;
+ *  near-black and near-white DSH tokens are left to the blue CSS fallback. */
+function isChromaticAccent(accent) {
+  const rgb = parseHexColor(accent)
+  if (rgb === null) return false
+  return Math.max(...rgb) - Math.min(...rgb) >= 0.08
+}
+
 /** CSS custom properties consumed by the source editor. */
 export function themeStyle(theme) {
   if (!theme?.vars) return {}
   const v = theme.vars
-  return {
+  const style = {
     '--dsh-src-bg': v.bg,
     '--dsh-src-gutter-bg': v.gutterBg,
     '--dsh-src-fg': v.fg,
@@ -195,7 +264,22 @@ export function themeStyle(theme) {
     '--dsh-src-selection-fg': v.selectionFg,
     '--dsh-src-cursor': v.cursor,
     '--dsh-src-accent': v.accent,
-    ...accentStyle(theme),
+    // Stock DSH light/dark modes reuse DSH's own alias tokens and button-ink
+    // fallback, so Auto and the fixed counterpart render identically.
+    ...(theme.stock ? {} : accentStyle(theme)),
+    ...(theme.tokens ?? {}),
     ...Object.fromEntries(Object.entries(v.syntax ?? {}).map(([token, color]) => [`--dsh-src-syntax-${token}`, color])),
   }
+  if (!theme.stock && isChromaticAccent(v.accent)) {
+    const annotationAccent = `oklch(from ${v.accent} l calc(c * 1.25) h)`
+    style['--dsh-texedit-text-annotation-accent'] = annotationAccent
+    style['--dsh-texedit-highlight-accent'] = annotationAccent
+  }
+  // Fixed stock modes ignore Wallpaper Engine's panel tint so they stay
+  // identical to DSH's own light/dark rendering.
+  if (theme.stock) style['--dsh-texedit-control-bg'] = v.bg
+  // Only the fixed DSH-matched light/dark themes pin the chrome background;
+  // named palettes keep their original gutter-coloured chrome.
+  if (v.chromeBg) style['--dsh-src-chrome-bg'] = v.chromeBg
+  return style
 }

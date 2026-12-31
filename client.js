@@ -76,13 +76,14 @@ var CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 30px;
-  padding: 0 9px;
+  height: 26px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-weight: 500;
   line-height: 1;
@@ -91,7 +92,7 @@ var CSS_TEXT = `
 }
 
 .dsh-texview-toolbar button:hover:not(:disabled):not([aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
   color: var(--dsw-alias-label-primary);
 }
 
@@ -112,7 +113,7 @@ var CSS_TEXT = `
 }
 
 .dsh-texview-toolbar button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -127,11 +128,13 @@ var CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 30px;
-  padding: 0 9px;
+  height: 26px;
+  padding: 0 11px;
   border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--dsw-alias-label-secondary);
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
   list-style: none;
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
@@ -143,12 +146,12 @@ var CSS_TEXT = `
 
 .dsh-texview-more > summary:hover,
 .dsh-texview-more[open] > summary {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texview-more[open] > summary {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
 }
 
 .dsh-texview-more > summary:active {
@@ -168,10 +171,16 @@ var CSS_TEXT = `
   min-width: 128px;
   padding: 4px;
   box-sizing: border-box;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-base);
-  box-shadow: 0 5px 18px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
 .dsh-texview-more-menu button {
@@ -179,6 +188,76 @@ var CSS_TEXT = `
   justify-content: flex-start;
   gap: 6px;
   color: var(--dsw-alias-label-primary);
+}
+
+.dsh-texview-more-divider {
+  height: 0.5px;
+  margin: 4px 4px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+}
+
+.dsh-texview-color-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 4px 3px;
+}
+
+.dsh-texview-color-label {
+  padding: 0 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dsh-texview-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  appearance: none;
+  cursor: pointer;
+  box-shadow: none;
+  transition: transform 120ms ease, box-shadow 160ms ease;
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch:hover {
+  transform: scale(1.06);
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch:active {
+  transform: scale(0.96);
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--dsw-alias-bg-base),
+    0 0 0 4px color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
+}
+
+.dsh-texview-more-menu .dsh-texview-color-swatch:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
+.dsh-texview-color-swatch svg {
+  display: block;
+  width: 12px;
+  height: 12px;
 }
 
 .dsh-texview-outline-toggle {
@@ -210,11 +289,12 @@ var CSS_TEXT = `
   box-sizing: border-box;
   width: 58px;
   height: 26px;
-  padding: 0 5px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 7px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   outline: none;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsh-texedit-pill-bg, color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent));
   color: var(--dsw-alias-label-primary);
   font: inherit;
   text-align: center;
@@ -267,12 +347,13 @@ var CSS_TEXT = `
 .dsh-texview-notice button {
   flex: none;
   box-sizing: border-box;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  border-radius: 10px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  background: var(--dsh-texedit-pill-bg, color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent));
   color: var(--dsw-alias-label-primary);
   font: inherit;
   line-height: 1;
@@ -281,8 +362,8 @@ var CSS_TEXT = `
 }
 
 .dsh-texview-notice button:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
 }
 
 .dsh-texview-notice button:active {
@@ -528,12 +609,13 @@ var CSS_TEXT = `
 
 .dsh-texview-retry {
   box-sizing: border-box;
-  height: 32px;
+  height: 28px;
   padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  background: var(--dsh-texedit-pill-bg, color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent));
   color: var(--dsw-alias-label-primary);
   font: inherit;
   cursor: pointer;
@@ -541,8 +623,8 @@ var CSS_TEXT = `
 }
 
 .dsh-texview-retry:hover {
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent));
 }
 
 .dsh-texview-retry:active {
@@ -603,14 +685,36 @@ var ANNOTATION_CSS = `
 /* The host applies a global superellipse corner shape. True circles and
    capsules opt out here; fixed-pixel rounded corners keep the host shape. */
 .dsh-texview-root,
-.dsh-texedit-panel,
-.dsh-texview-overlay {
-  --dsh-texedit-text-annotation-accent: var(--dsh-src-accent, var(--dsw-alias-brand-primary));
-  --dsh-texedit-highlight-accent: var(--dsh-src-accent, #4a86d1);
-  --dsh-texedit-text-annotation-bg: color-mix(in srgb, var(--dsh-texedit-highlight-accent) 22%, transparent);
-  --dsh-texedit-text-annotation-solid: color-mix(in srgb, var(--dsh-texedit-text-annotation-accent) 22%, var(--dsw-alias-bg-base));
-  --dsh-texedit-text-annotation-ink: color-mix(in srgb, var(--dsh-texedit-text-annotation-accent) 72%, var(--dsh-src-fg, var(--dsw-alias-label-primary)));
-  --dsh-texedit-highlight-ink: color-mix(in srgb, var(--dsh-texedit-highlight-accent) 72%, var(--dsh-src-fg, var(--dsw-alias-label-primary)));
+.dsh-texedit-panel {
+  /* PDF pages stay white in every app theme, so annotation marks always need a
+     chromatic accent and reference ink. Monochrome DSH themes fall back to
+     this blue; explicit chromatic palettes override the accent via themeStyle. */
+  --dsh-texedit-text-annotation-accent: #2563eb;
+  --dsh-texedit-highlight-accent: #2563eb;
+  --dsh-texedit-text-annotation-bg: color-mix(in srgb, var(--dsh-texedit-highlight-accent) 26%, transparent);
+  --dsh-texedit-text-annotation-solid: color-mix(in srgb, var(--dsh-texedit-text-annotation-accent) 22%, #ffffff);
+  --dsh-texedit-text-annotation-ink: color-mix(in srgb, var(--dsh-texedit-text-annotation-accent) 72%, #0f172a);
+  --dsh-texedit-highlight-ink: color-mix(in srgb, var(--dsh-texedit-highlight-accent) 80%, #0f172a);
+  /* The annotation panel follows the selected theme accent (including the
+     neutral DSH light/dark accents); only marks drawn on white PDF paper use
+     the chromatic fallback above. */
+  --dsh-texedit-theme-annotation-accent: oklch(from var(--dsh-src-accent, var(--dsw-alias-brand-primary)) l calc(c * 1.25) h);
+  /* Shared floating-surface geometry: every popover, menu, and dialog uses the
+     same glass, radius, and shadow so they read as one material. */
+  --dsh-texedit-popup-radius: 14px;
+  --dsh-texedit-popup-shadow:
+    0 10px 34px color-mix(in srgb, #000 22%, transparent),
+    0 2px 8px color-mix(in srgb, #000 10%, transparent);
+  --dsh-texedit-input-focus-glow:
+    0 0 12px 2px color-mix(in srgb, #5b8def 21%, transparent),
+    0 0 28px 6px color-mix(in srgb, #5b8def 7%, transparent);
+  /* One soft neutral capsule language for every control: buttons, toolbar
+     toggles, file tabs, segmented switches, and selects. Selection is shown
+     by a deeper ink fill instead of the brand colour. */
+  --dsh-texedit-pill-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  --dsh-texedit-pill-bg-hover: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  --dsh-texedit-pill-bg-active: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
+  --dsh-texedit-pill-radius: 999px;
 }
 
 .dsh-texedit-selection-action {
@@ -619,18 +723,20 @@ var ANNOTATION_CSS = `
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 32px;
-  padding: 0 12px;
+  height: 28px;
+  padding: 0 14px;
   box-sizing: border-box;
   border: 0.5px solid transparent;
   border-radius: 999px;
   corner-shape: round;
   appearance: none;
-  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 86%, var(--dsw-alias-bg-base));
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
   color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
   box-shadow: 0 4px 14px color-mix(in srgb, #000 20%, transparent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -639,11 +745,11 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-selection-action:hover {
-  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 92%, var(--dsw-alias-bg-base));
 }
 
 .dsh-texedit-selection-action:active {
-  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
   transform: translate(-50%, 0) scale(0.97);
 }
 
@@ -658,30 +764,26 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
-  overflow: auto;
+  overflow: visible;
   overscroll-behavior: contain;
   padding: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 18px;
-  /* Follow the annotation panel's layered surface and keep it opaque over
-     the PDF even when the host uses a glass background theme. */
-  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, #000 4%, transparent),
-      color-mix(in srgb, #000 4%, transparent)
-    ),
-    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   color: var(--dsw-alias-label-primary);
-  box-shadow:
-    0 2px 5px color-mix(in srgb, #000 9%, transparent),
-    0 14px 38px color-mix(in srgb, #000 18%, transparent);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   font-size: 13px;
   line-height: 1.5;
 }
 
-.dsh-texedit-inline-composer[data-source-theme]:not([data-source-theme="default"]) {
-  --dsw-alias-bg-base: var(--dsh-src-bg);
+.dsh-texedit-inline-composer[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) {
+  --dsw-alias-bg-base: var(--dsh-src-chrome-bg, var(--dsh-src-bg));
   --dsw-alias-bg-document-preview: var(--dsh-src-bg);
   --dsw-alias-label-primary: var(--dsh-src-fg);
   --dsw-alias-label-secondary: var(--dsh-src-muted);
@@ -755,10 +857,10 @@ var ANNOTATION_CSS = `
   max-height: min(180px, 35vh);
   resize: vertical;
   padding: 8px 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 1px solid transparent;
   border-radius: 12px;
   outline: none;
-  background: var(--dsw-alias-bg-base);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 45%, transparent);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 13px;
@@ -772,8 +874,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-inline-input:focus {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);
+  border-color: transparent;
+  box-shadow: var(--dsh-texedit-input-focus-glow);
 }
 
 .dsh-texedit-inline-actions {
@@ -789,6 +891,7 @@ var ANNOTATION_CSS = `
   min-height: 30px;
   padding: 5px 12px;
   border-radius: 12px;
+  corner-shape: round;
 }
 
 .dsh-texview-pdf-host .textLayer {
@@ -870,7 +973,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texview-toolbar button.dsh-texedit-tool[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
 }
@@ -912,8 +1015,8 @@ var ANNOTATION_CSS = `
   border: 1px solid var(--dsw-alias-bg-base);
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsh-texedit-text-annotation-solid);
-  color: var(--dsh-texedit-text-annotation-ink);
+  background: var(--dsh-texedit-pill-bg-active, color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent));
+  color: var(--dsw-alias-label-primary);
   font-size: 10px;
   font-weight: 600;
   line-height: 14px;
@@ -930,20 +1033,24 @@ var ANNOTATION_CSS = `
   max-width: 44%;
   min-width: 230px;
   box-sizing: border-box;
-  overflow: auto;
-  padding: 0 var(--dsh-texedit-panel-inset) 20px;
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
-  /* Match the plugin background (the host page base). When a glass theme
-     makes that base transparent, keep the panel opaque with the solid
-     document-preview surface underneath instead of showing the PDF. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border-right: 0.5px solid transparent;
+  /* Keep the preview colour as an opaque fallback and let the popup glass
+     layer decide how much of the surface behind it shows through. */
   --dsh-texedit-panel-bg: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
   --dsh-texedit-panel-bg-image: linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
   --dsh-texedit-panel-shade: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-panel-shade), var(--dsh-texedit-panel-bg-image);
+  background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 60%, transparent);
+  background-image: var(--dsh-texedit-panel-shade);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   --dsh-scrollbar-width: 8px;
   --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
@@ -954,13 +1061,35 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-panel-sticky {
-  position: sticky;
+  position: absolute;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 5;
-  margin: 0 calc(-1 * var(--dsh-texedit-panel-inset));
+  box-sizing: border-box;
+  margin: 0;
   padding: 10px var(--dsh-texedit-panel-inset) 0;
-  background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-panel-shade), var(--dsh-texedit-panel-bg-image);
+  background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 50%, transparent);
+  background-image: var(--dsh-texedit-panel-shade);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  backdrop-filter: blur(18px) saturate(1.35);
+}
+
+.dsh-texedit-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--dsh-texedit-panel-head-height, 0px) var(--dsh-texedit-panel-inset) 20px;
+  scroll-padding-top: calc(var(--dsh-texedit-panel-head-height, 0px) + 8px);
+}
+
+.dsh-texedit-panel-scroll::-webkit-scrollbar-track {
+  margin-top: calc(var(--dsh-scrollbar-track-margin) + var(--dsh-texedit-panel-head-height, 0px));
+  margin-bottom: var(--dsh-scrollbar-track-margin);
 }
 
 .dsh-texedit-panel-head {
@@ -973,8 +1102,8 @@ var ANNOTATION_CSS = `
 
 /* An explicit source palette also colors the annotation panel and its review
    surfaces, so they match the source pane instead of the host page theme. */
-.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]) {
-  --dsw-alias-bg-base: var(--dsh-src-bg);
+.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) {
+  --dsw-alias-bg-base: var(--dsh-src-chrome-bg, var(--dsh-src-bg));
   --dsw-alias-bg-document-preview: var(--dsh-src-bg);
   --dsw-alias-bg-layer-1: var(--dsh-src-gutter-bg);
   --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
@@ -988,12 +1117,10 @@ var ANNOTATION_CSS = `
   --dsh-texedit-control-bg: var(--dsh-src-bg);
   --dsh-texedit-panel-bg: var(--dsh-src-bg);
   --dsh-texedit-panel-bg-image: none;
-  background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-panel-shade), var(--dsh-texedit-panel-bg-image);
   color: var(--dsh-src-fg);
 }
 
-.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-diff-dialog {
+.dsh-texedit-panel[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-diff-dialog {
   --we-panel-color: var(--dsh-src-bg);
   background: var(--dsh-src-bg);
   color: var(--dsh-src-fg);
@@ -1019,8 +1146,8 @@ var ANNOTATION_CSS = `
   border-radius: 50%;
   corner-shape: round;
   appearance: none;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -1028,12 +1155,12 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-resolved-toggle:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-resolved-toggle[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -1065,12 +1192,13 @@ var ANNOTATION_CSS = `
    and selection disappear; ink overlays read on both solid and glass surfaces. */
 .dsh-texedit-btn {
   box-sizing: border-box;
-  min-height: 28px;
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  border-radius: 10px;
+  min-height: 26px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  background: var(--dsh-texedit-pill-bg);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-weight: 500;
@@ -1080,17 +1208,21 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-ai-btn {
-  border-radius: 14px;
+  min-width: 60px;
+  min-height: 26px;
+  padding: 0 16px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
 }
 
 .dsh-texedit-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
+  border-color: transparent;
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-btn:active:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
   transform: scale(0.98);
 }
 
@@ -1106,53 +1238,85 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-btn-primary {
-  border-color: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
-  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  border-color: transparent;
+  background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 86%, var(--dsw-alias-bg-base));
   color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
   font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 16%, transparent);
 }
 
 .dsh-texedit-btn-primary:hover:not(:disabled) {
-  border-color: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
-  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  border-color: transparent;
+  background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 92%, var(--dsw-alias-bg-base));
   color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
 }
 
 .dsh-texedit-btn-primary:active:not(:disabled) {
-  border-color: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
-  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  border-color: transparent;
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
   color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
 }
 
 .dsh-texedit-btn-danger {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg);
   color: var(--dsw-alias-state-error-primary);
 }
 
 .dsh-texedit-btn-danger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-state-error-primary);
 }
 
 .dsh-texedit-btn-danger:active:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 18%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
   color: var(--dsw-alias-state-error-primary);
 }
 
 .dsh-texedit-btn-small.dsh-texedit-btn-danger {
-  border-radius: 12px;
-  min-height: 28px;
-  padding: 4px 10px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
+  min-height: 26px;
+  padding: 0 12px;
 }
 
 .dsh-texedit-btn-small {
-  min-height: 24px;
-  padding: 2px 8px;
-  border-radius: 8px;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   font-size: 12px;
+}
+
+.dsh-texedit-btn-small.dsh-texedit-delete-btn {
+  min-width: 60px;
+  min-height: 26px;
+  padding: 0 16px;
+  border-color: transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texedit-btn-small.dsh-texedit-delete-btn:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texedit-btn-small.dsh-texedit-delete-btn:active:not(:disabled) {
+  background: var(--dsh-texedit-pill-bg-active);
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dsh-texedit-btn-small.dsh-texedit-compile-btn {
+  min-width: 60px;
+  min-height: 26px;
+  padding: 0 16px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
 }
 
 .dsh-texedit-empty {
@@ -1174,7 +1338,7 @@ var ANNOTATION_CSS = `
   margin: 0 0 var(--dsh-texedit-panel-gap, 12px);
   padding: 14px 14px 16px;
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+  border: 1px solid transparent;
   border-radius: 18px;
   background-color: var(--dsh-texedit-panel-bg);
   background-image: var(--dsh-texedit-card-bg-image);
@@ -1182,8 +1346,10 @@ var ANNOTATION_CSS = `
     0 1px 2px color-mix(in srgb, #000 8%, transparent),
     0 4px 12px color-mix(in srgb, #000 6%, transparent);
   cursor: pointer;
+  outline: 3px solid transparent;
+  outline-offset: 1px;
   transform-origin: center;
-  transition: opacity 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition: opacity 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.2, 0.7, 0.3, 1), outline-color 300ms ease;
 }
 
 .dsh-texedit-card:hover {
@@ -1192,6 +1358,11 @@ var ANNOTATION_CSS = `
     0 8px 22px color-mix(in srgb, #000 9%, transparent);
   z-index: 1;
   transform: scale(1.004);
+}
+
+/* Brief locator frame after jumping from a PDF pin to its annotation card. */
+.dsh-texedit-card[data-reveal-flash="true"] {
+  outline-color: color-mix(in srgb, #2563eb 55%, transparent);
 }
 
 .dsh-texedit-card[data-status="resolved"] {
@@ -1206,7 +1377,7 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   height: 28px;
   padding: 2px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  border: 1px solid transparent;
   border-radius: 999px;
   corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
@@ -1234,11 +1405,11 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-status-choice[aria-pressed="true"] {
-  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
-  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  background: var(--dsh-texedit-pill-bg-active);
+  color: var(--dsw-alias-label-primary);
   font-weight: 600;
   cursor: default;
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+  box-shadow: none;
 }
 
 .dsh-texedit-status-choice:active:not(:disabled):not([aria-pressed="true"]) {
@@ -1493,11 +1664,17 @@ var ANNOTATION_CSS = `
   max-height: calc(100vh - 32px);
   margin: auto;
   padding: 0;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 14px;
-  background: var(--we-panel-color, var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base)));
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   overflow: hidden;
   font: inherit;
 }
@@ -1622,10 +1799,12 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-review .dsh-texedit-review-toggle {
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent);
+  padding: 0 12px;
+  min-height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
+  background: var(--dsh-texedit-pill-bg);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   line-height: 1.35;
@@ -1633,8 +1812,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-review .dsh-texedit-review-toggle:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -1991,8 +2170,8 @@ var ANNOTATION_CSS = `
   border-radius: 50%;
   corner-shape: round;
   appearance: none;
-  background: var(--dsh-texedit-text-annotation-solid);
-  color: var(--dsh-texedit-text-annotation-ink);
+  background: color-mix(in srgb, var(--dsh-texedit-theme-annotation-accent) 26%, var(--dsw-alias-bg-base));
+  color: color-mix(in srgb, var(--dsh-texedit-theme-annotation-accent) 72%, var(--dsw-alias-label-primary));
   font-size: 11px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -2068,15 +2247,16 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-annotation-comment-input {
   --dsh-texedit-comment-bg: color-mix(in srgb, #808080 4%, var(--dsw-alias-bg-base));
+  overflow: visible;
 }
 
 .dsh-texedit-annotation-comment-input .dsh-texedit-scroll-body-wrap {
-  border: 1px solid color-mix(in srgb, #808080 14%, transparent);
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
   background: var(--dsh-texedit-comment-bg);
   box-shadow: none;
   overflow: hidden;
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .dsh-texedit-annotation-comment-input .dsh-texedit-scroll-body {
@@ -2084,11 +2264,12 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-annotation-comment-input:focus-within .dsh-texedit-scroll-body-wrap {
-  border-color: color-mix(in srgb, #808080 34%, transparent);
+  border-color: transparent;
+  box-shadow: var(--dsh-texedit-input-focus-glow);
 }
 
 .dsh-texedit-annotation-comment-input:focus-within {
-  --dsh-texedit-comment-bg: color-mix(in srgb, #808080 7%, var(--dsw-alias-bg-base));
+  --dsh-texedit-comment-bg: var(--dsw-alias-bg-base);
 }
 
 .dsh-texedit-annotation-comment-input .dsh-texedit-scroll-shade.top {
@@ -2242,9 +2423,9 @@ var ANNOTATION_CSS = `
   min-height: 180px;
   height: auto;
   resize: both;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid transparent;
   border-radius: 18px;
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-label-primary) 19%, transparent);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   max-width: calc(100% - 16px);
   transition: opacity 140ms ease;
 }
@@ -2387,8 +2568,8 @@ var ANNOTATION_CSS = `
    background. For explicit palettes, remap surfaces as well as inks so the
    chrome and controls stay opaque and coherent instead of mixing host light
    bands with palette-colored borders. */
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) {
-  --dsw-alias-bg-base: var(--dsh-src-bg);
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) {
+  --dsw-alias-bg-base: var(--dsh-src-chrome-bg, var(--dsh-src-bg));
   --dsw-alias-bg-layer-1: var(--dsh-src-bg);
   --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
   --dsw-alias-bg-overlay: var(--dsh-src-gutter-bg);
@@ -2406,11 +2587,11 @@ var ANNOTATION_CSS = `
 /* An explicit source palette owns the surrounding chrome too. Leaving the
    rail, tabs or status bar on the host background makes light bands beside
    palette-colored borders, which read as stray dark lines in dark themes. */
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-rail,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-tabbar,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-tab-actions::before,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-status {
-  background: var(--dsh-src-gutter-bg);
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-rail,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-tabbar,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-tab-actions::before,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-status {
+  background: var(--dsh-src-chrome-bg, var(--dsh-src-gutter-bg));
 }
 
 .dsh-texedit-code-tabbar {
@@ -2450,9 +2631,10 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab-actions .dsh-texedit-btn {
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 10px;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   font-size: var(--dsh-texedit-control-font-size);
   line-height: 1.25;
   white-space: nowrap;
@@ -2462,11 +2644,12 @@ var ANNOTATION_CSS = `
   flex: none;
   height: 28px;
   max-width: 158px;
-  padding: 0 6px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   outline: none;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsh-texedit-pill-bg);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
   font-size: var(--dsh-texedit-control-font-size);
@@ -2477,6 +2660,159 @@ var ANNOTATION_CSS = `
 .dsh-texedit-theme-select:focus-visible {
   border-color: var(--dsw-alias-brand-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+}
+
+/* Theme picker: a pill trigger plus a top-layer glass listbox that matches the
+   settings/help popovers instead of Chromium's square native select menu. */
+.dsh-texedit-theme-picker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 28px;
+  min-width: 108px;
+  max-width: 170px;
+  padding: 0 10px 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
+  appearance: none;
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: var(--dsh-texedit-control-font-size);
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.dsh-texedit-theme-picker > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-texedit-theme-picker > svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--dsw-alias-label-secondary);
+  transition: transform 140ms ease;
+}
+
+.dsh-texedit-theme-picker:hover {
+  background: var(--dsh-texedit-pill-bg-hover);
+}
+
+.dsh-texedit-theme-picker[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.dsh-texedit-theme-picker:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texedit-theme-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 1300;
+  box-sizing: border-box;
+  min-width: 196px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: var(--dsh-texedit-control-font-size);
+}
+
+.dsh-texedit-theme-menu::-webkit-scrollbar {
+  width: 10px;
+}
+
+.dsh-texedit-theme-menu::-webkit-scrollbar-track {
+  margin-block: 4px;
+  background: transparent;
+}
+
+.dsh-texedit-theme-menu::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+  background-clip: padding-box;
+}
+
+.dsh-texedit-theme-menu::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
+  background-clip: padding-box;
+}
+
+.dsh-texedit-theme-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  appearance: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: var(--dsh-texedit-control-font-size);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dsh-texedit-theme-option:hover,
+.dsh-texedit-theme-option:focus-visible {
+  background: var(--dsh-texedit-pill-bg-hover);
+  outline: none;
+}
+
+.dsh-texedit-theme-option[aria-selected="true"] {
+  background: var(--dsh-texedit-pill-bg-active);
+  font-weight: 600;
+}
+
+.dsh-texedit-theme-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dsh-texedit-theme-option-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--dsw-alias-label-primary);
+  opacity: 0;
+}
+
+.dsh-texedit-theme-option[aria-selected="true"] .dsh-texedit-theme-option-check {
+  opacity: 1;
 }
 
 .dsh-texedit-settings-panel {
@@ -2495,26 +2831,25 @@ var ANNOTATION_CSS = `
   overscroll-behavior: contain;
   scrollbar-width: thin;
   padding: 6px 12px 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 14px;
-  /* Match the annotation panel: solid document fallback, source background,
-     and the same subtle shade so both floating surfaces read as siblings. */
-  background-color: var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950));
-  background-image:
-    linear-gradient(
-      color-mix(in srgb, #000 4%, transparent),
-      color-mix(in srgb, #000 4%, transparent)
-    ),
-    linear-gradient(var(--dsw-alias-bg-base), var(--dsw-alias-bg-base));
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  /* Share the annotation panel's frosted surface. */
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   font-size: var(--dsh-texedit-control-font-size);
 }
 
 /* The settings popover matches the selected source palette, but this remap
    is scoped to the popover and does not restyle the rest of the source pane. */
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel {
-  --dsw-alias-bg-base: var(--dsh-src-bg);
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-settings-panel {
+  --dsw-alias-bg-base: var(--dsh-src-chrome-bg, var(--dsh-src-bg));
   --dsw-alias-bg-document-preview: var(--dsh-src-bg);
   --dsw-alias-bg-layer-1: var(--dsh-src-bg);
   --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
@@ -2529,17 +2864,17 @@ var ANNOTATION_CSS = `
 /* Wallpaper Engine also rewrites the dialog's background tokens, which made
    native selects dark while their text followed the light tex-edit palette.
    Keep the explicit-theme controls on the same solid palette. */
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select {
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select {
   background-color: var(--dsh-src-bg) !important;
   color: var(--dsh-src-fg) !important;
 }
 
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option {
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option {
   background-color: var(--dsh-src-gutter-bg);
   color: var(--dsh-src-fg);
 }
 
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option:checked {
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-settings-panel .dsh-texedit-theme-select option:checked {
   background-color: var(--dsh-src-accent);
   color: var(--dsh-src-bg);
 }
@@ -2717,14 +3052,15 @@ var ANNOTATION_CSS = `
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 29px;
-  height: 28px;
+  width: 28px;
+  height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
   font-family: Consolas, 'SFMono-Regular', monospace;
   font-size: var(--dsh-texedit-control-font-size);
   font-weight: 600;
@@ -2734,7 +3070,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-font-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -2805,22 +3141,23 @@ var ANNOTATION_CSS = `
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 50%;
+  corner-shape: round;
   appearance: none;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-rail-btn:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-rail-btn[aria-pressed="true"],
 .dsh-texedit-rail-btn[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -2863,9 +3200,35 @@ var ANNOTATION_CSS = `
   max-width: calc(100% - 56px);
   max-height: calc(100% - 54px);
   overflow: hidden;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 14px;
-  box-shadow: 0 8px 24px color-mix(in srgb, #000 22%, transparent);
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  /* Match the annotation panel, settings popover, and composer glass so the
+     floating help sheet blurs its backdrop instead of only turning see-through. */
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
+}
+
+/* An explicit source palette owns the floating help sheet's glass too, so it
+   reads as the same material as the settings popover over that palette. */
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-side-panel[data-tool="help"] {
+  --dsw-alias-bg-base: var(--dsh-src-chrome-bg, var(--dsh-src-bg));
+  --dsw-alias-bg-document-preview: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
+  --dsw-alias-label-primary: var(--dsh-src-fg);
+  --dsw-alias-label-secondary: var(--dsh-src-muted);
+  --dsw-alias-label-tertiary: var(--dsh-src-muted);
+  --dsw-alias-border-l1: var(--dsh-src-border);
+  --dsw-alias-border-l2: var(--dsh-src-border);
+  --dsw-alias-brand-primary: var(--dsh-src-accent);
+  --dsw-alias-label-primary-inverted: var(--dsh-src-bg);
+  --dsh-texedit-control-bg: var(--dsh-src-bg);
 }
 
 .dsh-texedit-side-head {
@@ -2971,11 +3334,11 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-scope-btn[aria-pressed="true"] {
-  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
-  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  background: var(--dsh-texedit-pill-bg-active);
+  color: var(--dsw-alias-label-primary);
   font-weight: 600;
   cursor: default;
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+  box-shadow: none;
 }
 
 .dsh-texedit-scope-btn:active:not(:disabled):not([aria-pressed="true"]) {
@@ -3151,8 +3514,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-search-result[data-active="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
+  border-color: transparent;
 }
 
 .dsh-texedit-search-result:focus-visible {
@@ -3189,11 +3552,12 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-side-action {
   height: 26px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  border-radius: 9px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  background: var(--dsh-texedit-pill-bg);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
   font-size: 11px;
@@ -3203,8 +3567,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-side-action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
+  border-color: transparent;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -3213,21 +3577,22 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-side-action:last-child {
-  border-color: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
-  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
-  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
-  font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, #000 18%, transparent);
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+  box-shadow: none;
 }
 
 .dsh-texedit-side-action:last-child:hover:not(:disabled) {
-  border-color: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
-  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
-  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  border-color: transparent;
+  background: var(--dsh-texedit-pill-bg-hover);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-side-action:last-child:active:not(:disabled) {
-  background: var(--dsh-texedit-accent-hover, color-mix(in srgb, var(--dsw-alias-brand-primary) 94%, #000));
+  background: var(--dsh-texedit-pill-bg-active);
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-side-action:disabled {
@@ -3314,7 +3679,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-filetree-row[data-active="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
 }
@@ -3364,11 +3729,17 @@ var ANNOTATION_CSS = `
   min-width: 184px;
   box-sizing: border-box;
   padding: 4px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-base);
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 6px 22px color-mix(in srgb, #000000 24%, transparent);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
 .dsh-texedit-file-context-menu button {
@@ -3427,11 +3798,17 @@ var ANNOTATION_CSS = `
   width: min(360px, 100%);
   box-sizing: border-box;
   padding: 14px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background: var(--dsw-alias-bg-base);
+  border: 0.5px solid transparent;
+  border-radius: var(--dsh-texedit-popup-radius, 14px);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
   color: var(--dsw-alias-label-primary);
-  box-shadow: 0 10px 30px color-mix(in srgb, #000000 26%, transparent);
+  box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
 .dsh-texedit-file-dialog-title {
@@ -3516,11 +3893,11 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-code-tab-wrap .dsh-texedit-code-tab {
   max-width: 220px;
-  padding-right: 22px;
+  padding-right: 24px;
 }
 
 .dsh-texedit-code-tab-wrap[data-closable="false"] .dsh-texedit-code-tab {
-  padding-right: 8px;
+  padding-right: 12px;
 }
 
 .dsh-texedit-code-tab-close {
@@ -3565,14 +3942,16 @@ var ANNOTATION_CSS = `
   align-items: center;
   gap: 5px;
   max-width: 190px;
+  min-height: 26px;
   overflow: hidden;
   box-sizing: border-box;
-  padding: 5px 9px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, transparent);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
   font-family: Consolas, 'SFMono-Regular', monospace;
   font-size: var(--dsh-texedit-control-font-size);
   line-height: 1.45;
@@ -3589,7 +3968,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -3599,7 +3978,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab[aria-selected="true"] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+  background: var(--dsh-texedit-pill-bg-active);
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
 }
@@ -3674,12 +4053,14 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-status-action {
   flex: none;
-  padding: 2px 6px;
+  height: 22px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--dsh-texedit-pill-radius, 999px);
+  corner-shape: round;
   appearance: none;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsh-texedit-pill-bg);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 10px;
   cursor: pointer;
@@ -3687,7 +4068,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-status-action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  background: var(--dsh-texedit-pill-bg-hover);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -3861,11 +4242,11 @@ var ANNOTATION_CSS = `
    with its own dark/light content background (!important). An explicit
    tex-edit palette owns this pane, so win over that surface colour while the
    default palette continues to receive the wallpaper-engine treatment. */
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-main,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-edit,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm .cm-editor,
-.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]) .dsh-texedit-code-cm .cm-scroller {
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-main,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-edit,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-cm,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-cm .cm-editor,
+.dsh-texedit-code[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) .dsh-texedit-code-cm .cm-scroller {
   background-color: var(--dsh-src-bg) !important;
   color: var(--dsh-src-fg) !important;
 }
@@ -41678,7 +42059,85 @@ var SOURCE_THEME_KEY = "dsh-tex-edit:source-theme";
 var SOURCE_THEME_EVENT = "dsh-tex-edit:source-theme-change";
 var LEGACY_SOURCE_THEME_KEY = "dsh-pdf-edit:source-theme";
 var SOURCE_THEMES = [
-  { id: "default", labelKey: "themeDefault", vars: null },
+  { id: "default", labelKey: "themeAuto", vars: null },
+  {
+    id: "light",
+    labelKey: "themeLight",
+    dark: false,
+    // Fixed DSH-stock light mode: the same alias tokens DSH renders when
+    // its own preference is light, so Auto matches this when DSH is stock.
+    stock: true,
+    vars: {
+      bg: "#ffffff",
+      gutterBg: "#ffffff",
+      chromeBg: "#ffffff",
+      fg: "#0f1115",
+      muted: "#81858c",
+      border: "rgba(0, 0, 0, 0.04)",
+      activeBg: "rgba(15, 17, 21, 0.15)",
+      gutterActiveBg: "rgba(15, 17, 21, 0.19)",
+      selectionBg: "rgba(15, 17, 21, 0.28)",
+      selectionFg: "#0f1115",
+      cursor: "#0f1115",
+      accent: "#0f1115"
+    },
+    tokens: {
+      "--dsw-alias-bg-base": "#ffffff",
+      "--dsw-alias-bg-document-preview": "#ebedf0",
+      "--dsw-alias-bg-layer-1": "#ffffff",
+      "--dsw-alias-bg-layer-2": "#ffffff",
+      "--dsw-alias-bg-overlay": "#e9ecf2",
+      "--dsw-alias-bg-skeleton": "rgba(0, 0, 0, 0.04)",
+      "--dsw-alias-border-l1": "rgba(0, 0, 0, 0.04)",
+      "--dsw-alias-border-l2": "rgba(0, 0, 0, 0.1)",
+      "--dsw-alias-brand-primary": "#0f1115",
+      "--dsw-alias-label-primary": "#0f1115",
+      "--dsw-alias-label-primary-inverted": "#ffffff",
+      "--dsw-alias-label-secondary": "#61666b",
+      "--dsw-alias-label-tertiary": "#81858c",
+      "--dsw-alias-state-error-primary": "#ec1313",
+      "--dsw-alias-state-success-primary": "#22c55e",
+      "--dsw-alias-state-warn-primary": "#f59e0b"
+    }
+  },
+  {
+    id: "dark",
+    labelKey: "themeDark",
+    dark: true,
+    stock: true,
+    vars: {
+      bg: "#232324",
+      gutterBg: "#2c2c2e",
+      chromeBg: "#151517",
+      fg: "#f9fafb",
+      muted: "#adb2b8",
+      border: "rgba(255, 255, 255, 0.06)",
+      activeBg: "rgba(249, 250, 251, 0.15)",
+      gutterActiveBg: "rgba(249, 250, 251, 0.19)",
+      selectionBg: "rgba(249, 250, 251, 0.28)",
+      selectionFg: "#f9fafb",
+      cursor: "#f9fafb",
+      accent: "#f9fafb"
+    },
+    tokens: {
+      "--dsw-alias-bg-base": "#151517",
+      "--dsw-alias-bg-document-preview": "#151517",
+      "--dsw-alias-bg-layer-1": "#232324",
+      "--dsw-alias-bg-layer-2": "#2c2c2e",
+      "--dsw-alias-bg-overlay": "#61666b",
+      "--dsw-alias-bg-skeleton": "rgba(255, 255, 255, 0.08)",
+      "--dsw-alias-border-l1": "rgba(255, 255, 255, 0.06)",
+      "--dsw-alias-border-l2": "rgba(255, 255, 255, 0.12)",
+      "--dsw-alias-brand-primary": "#f9fafb",
+      "--dsw-alias-label-primary": "#f9fafb",
+      "--dsw-alias-label-primary-inverted": "#353638",
+      "--dsw-alias-label-secondary": "#cfd3d6",
+      "--dsw-alias-label-tertiary": "#adb2b8",
+      "--dsw-alias-state-error-primary": "#f25a5a",
+      "--dsw-alias-state-success-primary": "#22c55e",
+      "--dsw-alias-state-warn-primary": "#f59e0b"
+    }
+  },
   {
     id: "warm-light",
     labelKey: "themeWarmLight",
@@ -41915,6 +42374,7 @@ function accentPresentation(accent, preference = {}) {
   return { accent: colorToHex(surface), ink: colorToHex(ink), hover: colorToHex(hover) };
 }
 function accentStyle(theme2) {
+  if (theme2?.stock) return {};
   const accent = accentPresentation(theme2?.vars?.accent, theme2?.solidAccent);
   if (accent === null) return {};
   return {
@@ -41923,10 +42383,15 @@ function accentStyle(theme2) {
     "--dsh-texedit-accent-hover": accent.hover
   };
 }
+function isChromaticAccent(accent) {
+  const rgb = parseHexColor(accent);
+  if (rgb === null) return false;
+  return Math.max(...rgb) - Math.min(...rgb) >= 0.08;
+}
 function themeStyle(theme2) {
   if (!theme2?.vars) return {};
   const v = theme2.vars;
-  return {
+  const style = {
     "--dsh-src-bg": v.bg,
     "--dsh-src-gutter-bg": v.gutterBg,
     "--dsh-src-fg": v.fg,
@@ -41938,9 +42403,20 @@ function themeStyle(theme2) {
     "--dsh-src-selection-fg": v.selectionFg,
     "--dsh-src-cursor": v.cursor,
     "--dsh-src-accent": v.accent,
-    ...accentStyle(theme2),
+    // Stock DSH light/dark modes reuse DSH's own alias tokens and button-ink
+    // fallback, so Auto and the fixed counterpart render identically.
+    ...theme2.stock ? {} : accentStyle(theme2),
+    ...theme2.tokens ?? {},
     ...Object.fromEntries(Object.entries(v.syntax ?? {}).map(([token, color]) => [`--dsh-src-syntax-${token}`, color]))
   };
+  if (!theme2.stock && isChromaticAccent(v.accent)) {
+    const annotationAccent = `oklch(from ${v.accent} l calc(c * 1.25) h)`;
+    style["--dsh-texedit-text-annotation-accent"] = annotationAccent;
+    style["--dsh-texedit-highlight-accent"] = annotationAccent;
+  }
+  if (theme2.stock) style["--dsh-texedit-control-bg"] = v.bg;
+  if (v.chromeBg) style["--dsh-src-chrome-bg"] = v.chromeBg;
+  return style;
 }
 
 // src/sourceFonts.js
@@ -72158,6 +72634,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled);
   const [leftTool, setLeftTool] = useState(initialView.leftTool);
   const settingsOpen = leftTool === "settings";
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [collapsedDirs, setCollapsedDirs] = useState(() => /* @__PURE__ */ new Set());
   const [openFiles, setOpenFiles] = useState(initialView.openFiles);
   const [searchQuery, setSearchQuery2] = useState("");
@@ -72194,6 +72671,8 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   const treeActionRef = useRef2(Promise.resolve());
   const settingsButtonRef = useRef2(null);
   const settingsPanelRef = useRef2(null);
+  const themeButtonRef = useRef2(null);
+  const themeMenuRef = useRef2(null);
   const fileMenuRef = useRef2(null);
   const loadSeq = useRef2(0);
   const conflictRef = useRef2(null);
@@ -73106,6 +73585,87 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     };
   }, [settingsOpen]);
   useEffect2(() => {
+    if (!settingsOpen) setThemeMenuOpen(false);
+  }, [settingsOpen]);
+  useLayoutEffect(() => {
+    if (!themeMenuOpen) return void 0;
+    const menu = themeMenuRef.current;
+    const anchor = themeButtonRef.current;
+    if (menu === null || menu === void 0 || anchor === null || anchor === void 0) return void 0;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const width = Math.min(260, Math.max(196, window.innerWidth - 16));
+      let left = rect.right - width;
+      left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
+      let top2 = rect.bottom + 6;
+      let maxHeight = Math.min(320, window.innerHeight - top2 - 8);
+      if (maxHeight < 160) {
+        maxHeight = Math.min(320, Math.max(120, rect.top - 14));
+        top2 = Math.max(8, rect.top - maxHeight - 6);
+      }
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top2}px`;
+      menu.style.width = `${width}px`;
+      menu.style.maxHeight = `${Math.max(120, maxHeight)}px`;
+    };
+    place();
+    if (typeof menu.showPopover === "function") {
+      try {
+        if (!menu.matches(":popover-open")) menu.showPopover();
+      } catch {
+      }
+      place();
+    }
+    window.addEventListener("resize", place);
+    const panel = settingsPanelRef.current;
+    panel?.addEventListener("scroll", place, { passive: true });
+    const onPointerDown = (event) => {
+      if (menu.contains(event.target) || anchor.contains(event.target)) return;
+      setThemeMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    const frame = requestAnimationFrame(() => {
+      const selected = menu.querySelector('[aria-selected="true"]') ?? menu.querySelector(".dsh-texedit-theme-option");
+      selected?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", place);
+      panel?.removeEventListener("scroll", place);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      try {
+        if (menu.matches(":popover-open")) menu.hidePopover();
+      } catch {
+      }
+    };
+  }, [themeMenuOpen]);
+  useEffect2(() => {
+    if (!themeMenuOpen) return void 0;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setThemeMenuOpen(false);
+        themeButtonRef.current?.focus();
+        return;
+      }
+      const menu = themeMenuRef.current;
+      if (menu === null || menu === void 0) return;
+      const options = [...menu.querySelectorAll(".dsh-texedit-theme-option")];
+      if (options.length === 0) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        const current = Math.max(0, options.indexOf(document.activeElement));
+        const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : event.key === "ArrowDown" ? (current + 1) % options.length : (current - 1 + options.length) % options.length;
+        options[next]?.focus();
+      } else if (event.key === "Tab") {
+        setThemeMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [themeMenuOpen]);
+  useEffect2(() => {
     if (fileMenu === null) return void 0;
     const menu = fileMenuRef.current;
     const closeOnPointer = (event) => {
@@ -73350,15 +73910,19 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         "aria-label": t2("texSettingsTitle")
       },
       /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-appearance" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-appearance" }, t2("texSettingsAppearance")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texThemeLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+        "button",
         {
-          className: "dsh-texedit-theme-select",
+          type: "button",
+          ref: themeButtonRef,
+          className: "dsh-texedit-theme-picker",
           "aria-label": t2("texThemeAria"),
+          "aria-haspopup": "listbox",
+          "aria-expanded": themeMenuOpen,
           title: t2("texThemeHint"),
-          value: sourceTheme.id,
-          onChange: (event) => setSourceTheme(themeById(event.target.value))
+          onClick: () => setThemeMenuOpen((open) => !open)
         },
-        SOURCE_THEMES.map((theme2) => /* @__PURE__ */ React2.createElement("option", { key: theme2.id, value: theme2.id }, t2(theme2.labelKey)))
+        /* @__PURE__ */ React2.createElement("span", null, t2(sourceTheme.labelKey)),
+        /* @__PURE__ */ React2.createElement("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }))
       )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texFontLabel")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-fontsize", role: "group", "aria-label": t2("texFontGroup") }, /* @__PURE__ */ React2.createElement(
         "button",
         {
@@ -73546,7 +74110,34 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             void applyProjectConfig({ haltOnError: event.target.checked });
           }
         }
-      ))))
+      )))),
+      /* @__PURE__ */ React2.createElement(
+        "div",
+        {
+          ref: themeMenuRef,
+          id: "dsh-texedit-theme-menu",
+          className: "dsh-texedit-theme-menu",
+          popover: "manual",
+          role: "listbox",
+          "aria-label": t2("texThemeAria")
+        },
+        SOURCE_THEMES.map((theme2) => /* @__PURE__ */ React2.createElement(
+          "button",
+          {
+            type: "button",
+            key: theme2.id,
+            role: "option",
+            tabIndex: -1,
+            className: "dsh-texedit-theme-option",
+            "aria-selected": sourceTheme.id === theme2.id,
+            onClick: () => {
+              setSourceTheme(theme2);
+            }
+          },
+          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-theme-option-label" }, t2(theme2.labelKey)),
+          /* @__PURE__ */ React2.createElement("svg", { className: "dsh-texedit-theme-option-check", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }))
+        ))
+      )
     ),
     /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-body" }, /* @__PURE__ */ React2.createElement("nav", { className: "dsh-texedit-rail", "aria-label": t2("texRailLabel") }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-rail-group" }, /* @__PURE__ */ React2.createElement(
       "button",
@@ -74465,6 +75056,41 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       }
     )))) : /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-details" }, summaries.length > 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-section-title" }, t2("reviewDetailsLabel")), summaries.map((item, index) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-item", key: `summary-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-summary-loc" }, formatChangeLocation(item)), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-text" }, item.summary)))), error !== "" && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, error), error === "" && loading && review === null && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, t2("reviewLoadingDiff")), files.map(({ file, diff }) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-file", key: file.path }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-fname", title: file.path }, file.path), file.before === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge added" }, t2("reviewFileAdded")), file.after === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge deleted" }, t2("reviewFileDeleted")), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-stat" }, diff.added > 0 && /* @__PURE__ */ React3.createElement("span", { className: "add" }, "+", diff.added), diff.removed > 0 && /* @__PURE__ */ React3.createElement("span", { className: "del" }, "\u2212", diff.removed))), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff", role: "region", tabIndex: 0, "aria-label": file.path }, /* @__PURE__ */ React3.createElement(DiffLines, { file, diff, expanded, onToggleGap: toggleGap, t: t2 })))), review !== null && files.length === 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, summaries.length > 0 ? t2("reviewSummaryOnly") : t2("reviewNoDiff")))))
   ));
+}
+
+// src/annotationColors.js
+var ANNOTATION_COLOR_KEY = "dsh-tex-edit:annotation-color";
+var ANNOTATION_COLORS = [
+  { id: "blue", color: "#2563eb", ink: "#0d2e77", labelKey: "annotationColorBlue" },
+  { id: "yellow", color: "#ebba25", ink: "#775d0d", labelKey: "annotationColorYellow" },
+  { id: "green", color: "#25eb6e", ink: "#0d7734", labelKey: "annotationColorGreen" },
+  { id: "red", color: "#eb2525", ink: "#770d0d", labelKey: "annotationColorRed" }
+];
+function annotationColorById(id) {
+  return ANNOTATION_COLORS.find((color) => color.id === id) ?? ANNOTATION_COLORS[0];
+}
+function loadAnnotationColor() {
+  try {
+    const saved = window.localStorage.getItem(ANNOTATION_COLOR_KEY);
+    return ANNOTATION_COLORS.some((color) => color.id === saved) ? saved : ANNOTATION_COLORS[0].id;
+  } catch {
+    return ANNOTATION_COLORS[0].id;
+  }
+}
+function saveAnnotationColor(id) {
+  try {
+    window.localStorage.setItem(ANNOTATION_COLOR_KEY, annotationColorById(id).id);
+  } catch {
+  }
+}
+function annotationColorStyle(id) {
+  const color = annotationColorById(id);
+  return {
+    "--dsh-texedit-text-annotation-accent": color.color,
+    "--dsh-texedit-highlight-accent": color.color,
+    "--dsh-texedit-text-annotation-ink": color.ink,
+    "--dsh-texedit-highlight-ink": color.ink
+  };
 }
 
 // src/scrollFade.jsx
@@ -75519,6 +76145,7 @@ function FastPdfLayout({
   const [viewportWidth, setViewportWidth] = useState3(0);
   const [currentPage, setCurrentPage] = useState3(1);
   const [pageInput, setPageInput] = useState3("1");
+  const [annotationColor, setAnnotationColor] = useState3(loadAnnotationColor);
   const [outlineOpen, setOutlineOpen] = useState3(initialUi.outlineOpen);
   const [outlineWidth, setOutlineWidth] = useState3(0);
   const [zoomPreference, setZoomPreference] = useState3(initialUi.zoomPreference);
@@ -76695,7 +77322,7 @@ ${prompt2}` : prompt2);
       className: "dsh-texview-root",
       "data-tex-preview": true,
       "data-tex-edit-reader": true,
-      style: themeStyle(sourceTheme),
+      style: { ...themeStyle(sourceTheme), ...annotationColorStyle(annotationColor) },
       role: "region",
       "aria-label": t2("readerLabel"),
       onMouseUp: handleTextMouseUp,
@@ -76834,7 +77461,32 @@ ${prompt2}` : prompt2);
         }
       )),
       /* @__PURE__ */ React5.createElement("span", null, t2("texSwap"))
-    ))), /* @__PURE__ */ React5.createElement(
+    ), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-more-divider", role: "separator" }), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-color-picker", role: "group", "aria-label": t2("annotationColorLabel") }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texview-color-label" }, t2("annotationColorLabel")), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-color-swatches" }, ANNOTATION_COLORS.map((color) => /* @__PURE__ */ React5.createElement(
+      "button",
+      {
+        type: "button",
+        key: color.id,
+        className: "dsh-texview-color-swatch",
+        style: { background: color.color, color: color.ink },
+        "aria-label": t2(color.labelKey),
+        title: t2(color.labelKey),
+        "aria-pressed": annotationColor === color.id,
+        onClick: () => {
+          setAnnotationColor(color.id);
+          saveAnnotationColor(color.id);
+        }
+      },
+      annotationColor === color.id && /* @__PURE__ */ React5.createElement("svg", { width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
+        "path",
+        {
+          d: "m3.5 8.5 3 3 6-7",
+          stroke: "currentColor",
+          strokeWidth: "1.8",
+          strokeLinecap: "round",
+          strokeLinejoin: "round"
+        }
+      ))
+    )))))), /* @__PURE__ */ React5.createElement(
       "span",
       {
         className: "dsh-texview-tool-group-separator",
@@ -77028,12 +77680,26 @@ function AnnotationPanel({
 }) {
   const cardRefs = useRef5(/* @__PURE__ */ new Map());
   const panelRef = useRef5(null);
+  const panelHeaderRef = useRef5(null);
   const panelDragRef = useRef5(null);
   const panelBoundsReadyRef = useRef5(false);
   const [panelPosition, setPanelPosition] = useState3(loadPanelPosition);
   const [panelSize, setPanelSize] = useState3(loadPanelSize);
   const [panelBounds, setPanelBounds] = useState3({ x: 0, y: 0 });
   const [panelInset, setPanelInset] = useState3(0);
+  const [revealFlash, setRevealFlash] = useState3(null);
+  useLayoutEffect3(() => {
+    const panel = panelRef.current;
+    const header = panelHeaderRef.current;
+    if (panel === null || header === null) return void 0;
+    const update = () => {
+      panel.style.setProperty("--dsh-texedit-panel-head-height", `${header.getBoundingClientRect().height}px`);
+    };
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(header);
+    return () => observer?.disconnect();
+  }, []);
   const selectableAnnotations = annotations.filter((annotation) => annotation.status !== "resolved" && !annotation.reviewId);
   const selectedAnnotations = selectableAnnotations.filter((annotation) => !excludedAiIds.has(annotation.id));
   const resolvedCount = annotations.filter((annotation) => annotation.status === "resolved").length;
@@ -77065,6 +77731,19 @@ function AnnotationPanel({
       if (input instanceof HTMLTextAreaElement) input.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
+  }, [revealTarget]);
+  useEffect5(() => {
+    if (revealTarget === null) return void 0;
+    setRevealFlash(revealTarget.id);
+    const timer = window.setTimeout(() => {
+      setRevealFlash((current) => current === revealTarget.id ? null : current);
+    }, 1e3);
+    const clear = () => setRevealFlash(null);
+    document.addEventListener("pointerdown", clear, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", clear, true);
+    };
   }, [revealTarget]);
   useLayoutEffect3(() => {
     if (!overlay) return void 0;
@@ -77196,7 +77875,7 @@ function AnnotationPanel({
       "data-source-active": overlay && sourceActive ? "true" : void 0,
       "aria-label": t2("annotations")
     },
-    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React5.createElement(
+    /* @__PURE__ */ React5.createElement("div", { ref: panelHeaderRef, className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React5.createElement(
       "div",
       {
         className: "dsh-texedit-panel-head",
@@ -77221,7 +77900,7 @@ function AnnotationPanel({
         "button",
         {
           type: "button",
-          className: "dsh-texedit-btn dsh-texedit-ai-btn",
+          className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn",
           disabled: selectedAnnotations.length === 0 || !canSendToAiDirect,
           title: directSendTitle,
           "aria-label": t2("sendToAiDirectAria"),
@@ -77295,10 +77974,7 @@ function AnnotationPanel({
         )
       ))
     )),
-    storageFailed && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")),
-    toast.length > 0 && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-toast", role: "status" }, toast),
-    visibleAnnotationEntries.length === 0 && /* @__PURE__ */ React5.createElement("p", { className: "dsh-texedit-empty" }, annotations.length === 0 ? t2("emptyAnnotations") : t2("emptyPendingAnnotations")),
-    visibleAnnotationEntries.map(({ annotation, index }) => /* @__PURE__ */ React5.createElement(
+    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-scroll" }, storageFailed && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")), toast.length > 0 && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-toast", role: "status" }, toast), visibleAnnotationEntries.length === 0 && /* @__PURE__ */ React5.createElement("p", { className: "dsh-texedit-empty" }, annotations.length === 0 ? t2("emptyAnnotations") : t2("emptyPendingAnnotations")), visibleAnnotationEntries.map(({ annotation, index }) => /* @__PURE__ */ React5.createElement(
       "div",
       {
         className: "dsh-texedit-card",
@@ -77308,6 +77984,7 @@ function AnnotationPanel({
           else cardRefs.current.set(annotation.id, node);
         },
         "data-active": activeAnnotation === annotation.id ? "true" : void 0,
+        "data-reveal-flash": revealFlash === annotation.id ? "true" : void 0,
         "data-status": annotation.status ?? "open",
         "data-kind": annotation.kind,
         "aria-current": activeAnnotation === annotation.id ? "true" : void 0,
@@ -77394,7 +78071,7 @@ function AnnotationPanel({
         "button",
         {
           type: "button",
-          className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger",
+          className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-delete-btn",
           "aria-label": t2("deleteAnnotationNumbered", { number: index + 1 }),
           title: t2("deleteAnnotation"),
           onClick: () => onDelete(annotation.id)
@@ -77462,7 +78139,7 @@ function AnnotationPanel({
           onDecision: onReviewDecision
         }
       )
-    ))
+    )))
   );
 }
 function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
@@ -77611,6 +78288,11 @@ var zh = {
   selectionAnnotateHint: "\u7528\u6240\u9009\u6587\u5B57\u521B\u5EFA\u6279\u6CE8\uFF1B\u666E\u901A\u62D6\u9009\u548C\u590D\u5236\u4ECD\u7136\u53EF\u7528",
   moreTools: "\u66F4\u591A",
   moreToolsHint: "\u66F4\u591A\u5E03\u5C40\u64CD\u4F5C",
+  annotationColorLabel: "\u6279\u6CE8\u989C\u8272",
+  annotationColorBlue: "\u84DD\u8272",
+  annotationColorYellow: "\u9EC4\u8272",
+  annotationColorGreen: "\u7EFF\u8272",
+  annotationColorRed: "\u7EA2\u8272",
   highlightsHint: "\u663E\u793A\u6216\u9690\u85CF\u5DF2\u6709\u6279\u6CE8\u7684\u9AD8\u4EAE\u3001\u7F16\u53F7\u548C\u533A\u57DF\u6807\u8BB0\uFF08\u4E0D\u5F71\u54CD\u6279\u6CE8\u5217\u8868\uFF09",
   toolbarGroupSeparator: "\u663E\u793A\u5DE5\u5177\u4E0E\u6279\u6CE8\u5DE5\u5177",
   hideHighlights: "\u9690\u85CF\u9AD8\u4EAE",
@@ -77834,7 +78516,9 @@ var zh = {
   texWrapLabel: "\u81EA\u52A8\u6362\u884C",
   texWrapAria: "\u6E90\u7801\u81EA\u52A8\u6362\u884C",
   texWrapHint: "\u5F00\u542F\u540E\u957F\u884C\u5728\u7A97\u53E3\u5185\u81EA\u52A8\u6362\u884C\uFF1B\u5173\u95ED\u540E\u4FDD\u6301\u5355\u884C\u5E76\u53EF\u6A2A\u5411\u6EDA\u52A8\u3002",
-  themeDefault: "DSH \u9ED8\u8BA4",
+  themeAuto: "\u81EA\u52A8",
+  themeLight: "\u6D45\u8272",
+  themeDark: "\u6DF1\u8272",
   themeWarmLight: "\u6696\u767D\u6D45\u8272",
   themeFalconLightGrey: "Falcon Light Grey",
   themeFalconLightBuff: "Falcon Light Buff",
@@ -77845,8 +78529,8 @@ var zh = {
   themeMonokai: "Monokai",
   themeTomorrowNight: "Tomorrow Night",
   texThemeLabel: "\u4E3B\u9898",
-  texThemeAria: "\u6E90\u7801\u4E3B\u9898\u914D\u8272",
-  texThemeHint: "\u66F4\u6362\u6E90\u7801\u533A\u57DF\u7684\u4E3B\u9898\u914D\u8272\uFF08\u6696\u767D\u3001Solarized\u3001Monokai\u3001Tomorrow Night \u7B49\uFF09\u3002\u9009\u62E9\u81EA\u52A8\u4FDD\u5B58\u5728\u672C\u673A\u3002",
+  texThemeAria: "\u6E90\u7801\u5916\u89C2\u4E3B\u9898",
+  texThemeHint: "\u81EA\u52A8\uFF1A\u8DDF\u968F DSH \u5F53\u524D\u7684\u6D45\u8272\u6216\u6DF1\u8272\u5916\u89C2\uFF1B\u6D45\u8272\u6216\u6DF1\u8272\uFF1A\u56FA\u5B9A\u6E90\u7801\u533A\u57DF\u7684\u5916\u89C2\uFF1B\u5176\u4ED6\u9879\u4E3A\u72EC\u7ACB\u914D\u8272\u3002\u9009\u62E9\u81EA\u52A8\u4FDD\u5B58\u5728\u672C\u673A\u3002",
   texVimLabel: "Vim \u6A21\u5F0F",
   texVimAria: "Vim \u6A21\u5F0F",
   texVimOnHint: "Vim \u6A21\u5F0F\u5DF2\u5F00\u542F\uFF08\u9ED8\u8BA4 Normal\uFF09\uFF1Ai \u8FDB\u5165\u63D2\u5165\uFF0CEsc \u8FD4\u56DE Normal\uFF1B\u652F\u6301 hjkl \u79FB\u52A8\u3001dd/yy/p \u7B49\u64CD\u4F5C\uFF0Cu/Ctrl+r \u64A4\u9500\u91CD\u505A\u3001:w \u4FDD\u5B58\u3002\u70B9\u51FB\u5173\u95ED\u3002",
@@ -77930,6 +78614,11 @@ var en = {
   selectionAnnotateHint: "Create a comment from the selected text; normal selection and copying still work",
   moreTools: "More",
   moreToolsHint: "More layout actions",
+  annotationColorLabel: "Annotation color",
+  annotationColorBlue: "Blue",
+  annotationColorYellow: "Yellow",
+  annotationColorGreen: "Green",
+  annotationColorRed: "Red",
   highlightsHint: "Show or hide highlights, number pins and region outlines for existing comments (the list stays visible)",
   toolbarGroupSeparator: "View tools and comment tools",
   hideHighlights: "Hide highlights",
@@ -78153,7 +78842,9 @@ var en = {
   texWrapLabel: "Wrap lines",
   texWrapAria: "Wrap source lines",
   texWrapHint: "Wrap long lines in the pane, or turn off to keep single lines with horizontal scrolling.",
-  themeDefault: "DSH default",
+  themeAuto: "Auto",
+  themeLight: "Light",
+  themeDark: "Dark",
   themeWarmLight: "Warm Light",
   themeFalconLightGrey: "Falcon Light Grey",
   themeFalconLightBuff: "Falcon Light Buff",
@@ -78164,8 +78855,8 @@ var en = {
   themeMonokai: "Monokai",
   themeTomorrowNight: "Tomorrow Night",
   texThemeLabel: "Theme",
-  texThemeAria: "Source background theme",
-  texThemeHint: "Change the source background palette (warm light, Solarized, Monokai, Tomorrow Night and more). The choice is saved on this computer.",
+  texThemeAria: "Source appearance theme",
+  texThemeHint: "Auto follows the current DSH light or dark appearance; Light or Dark fixes the source area\u2019s appearance; the remaining entries are standalone palettes. The choice is saved on this computer.",
   texVimLabel: "Vim mode",
   texVimAria: "Vim mode",
   texVimOnHint: "Vim mode is ON (starts in Normal): i enters Insert, Esc returns to Normal; supports hjkl movement, dd/yy/p, u/Ctrl+r undo/redo and :w to save. Click to turn off.",

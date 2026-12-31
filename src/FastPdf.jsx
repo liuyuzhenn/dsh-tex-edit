@@ -21,6 +21,7 @@ import { TexWorkbench } from './TexWorkbench.jsx'
 import { makeSourceAnchor } from './sourceAnchors.js'
 import { ReviewBox } from './ReviewBox.jsx'
 import { SOURCE_THEME_EVENT, accentStyle, loadSourceTheme, themeById, themeStyle } from './sourceThemes.js'
+import { ANNOTATION_COLORS, annotationColorStyle, loadAnnotationColor, saveAnnotationColor } from './annotationColors.js'
 import { ScrollFade } from './scrollFade.jsx'
 import {
   applyAnnotationHighlights, applyAnnotationTextContexts, captureAnnotationTextContexts,
@@ -631,6 +632,7 @@ function FastPdfLayout({
   const [viewportWidth, setViewportWidth] = useState(0)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
+  const [annotationColor, setAnnotationColor] = useState(loadAnnotationColor)
   const [outlineOpen, setOutlineOpen] = useState(initialUi.outlineOpen)
   const [outlineWidth, setOutlineWidth] = useState(0)
   const [zoomPreference, setZoomPreference] = useState(initialUi.zoomPreference)
@@ -1848,7 +1850,7 @@ function FastPdfLayout({
 
   return (
     <div ref={readerRootRef} className="dsh-texview-root" data-tex-preview data-tex-edit-reader
-      style={themeStyle(sourceTheme)}
+      style={{ ...themeStyle(sourceTheme), ...annotationColorStyle(annotationColor) }}
       role="region" aria-label={t('readerLabel')} onMouseUp={handleTextMouseUp}
       onPointerDownCapture={trackSourcePanePointer}>
       {selectionAction !== null && (
@@ -1935,6 +1937,29 @@ function FastPdfLayout({
                 </svg>
                 <span>{t('texSwap')}</span>
               </button>
+              <div className="dsh-texview-more-divider" role="separator" />
+              <div className="dsh-texview-color-picker" role="group" aria-label={t('annotationColorLabel')}>
+                <span className="dsh-texview-color-label">{t('annotationColorLabel')}</span>
+                <div className="dsh-texview-color-swatches">
+                  {ANNOTATION_COLORS.map(color => (
+                    <button type="button" key={color.id} className="dsh-texview-color-swatch"
+                      style={{ background: color.color, color: color.ink }}
+                      aria-label={t(color.labelKey)} title={t(color.labelKey)}
+                      aria-pressed={annotationColor === color.id}
+                      onClick={() => {
+                        setAnnotationColor(color.id)
+                        saveAnnotationColor(color.id)
+                      }}>
+                      {annotationColor === color.id && (
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path d="m3.5 8.5 3 3 6-7" stroke="currentColor" strokeWidth="1.8"
+                            strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </details>
         )}
@@ -2120,12 +2145,26 @@ function AnnotationPanel({
 }) {
   const cardRefs = useRef(new Map())
   const panelRef = useRef(null)
+  const panelHeaderRef = useRef(null)
   const panelDragRef = useRef(null)
   const panelBoundsReadyRef = useRef(false)
   const [panelPosition, setPanelPosition] = useState(loadPanelPosition)
   const [panelSize, setPanelSize] = useState(loadPanelSize)
   const [panelBounds, setPanelBounds] = useState({ x: 0, y: 0 })
   const [panelInset, setPanelInset] = useState(0)
+  const [revealFlash, setRevealFlash] = useState(null)
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const header = panelHeaderRef.current
+    if (panel === null || header === null) return undefined
+    const update = () => {
+      panel.style.setProperty('--dsh-texedit-panel-head-height', `${header.getBoundingClientRect().height}px`)
+    }
+    update()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    observer?.observe(header)
+    return () => observer?.disconnect()
+  }, [])
   const selectableAnnotations = annotations.filter(annotation =>
     annotation.status !== 'resolved' && !annotation.reviewId)
   const selectedAnnotations = selectableAnnotations.filter(annotation => !excludedAiIds.has(annotation.id))
@@ -2168,6 +2207,19 @@ function AnnotationPanel({
       if (input instanceof HTMLTextAreaElement) input.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
+  }, [revealTarget])
+  useEffect(() => {
+    if (revealTarget === null) return undefined
+    setRevealFlash(revealTarget.id)
+    const timer = window.setTimeout(() => {
+      setRevealFlash(current => current === revealTarget.id ? null : current)
+    }, 1000)
+    const clear = () => setRevealFlash(null)
+    document.addEventListener('pointerdown', clear, true)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('pointerdown', clear, true)
+    }
   }, [revealTarget])
   useLayoutEffect(() => {
     if (!overlay) return undefined
@@ -2291,7 +2343,7 @@ function AnnotationPanel({
       style={{ ...panelStyle, ...themeStyle(sourceTheme) }} data-source-theme={sourceThemeId}
       data-source-active={overlay && sourceActive ? 'true' : undefined}
       aria-label={t('annotations')}>
-      <div className="dsh-texedit-panel-sticky">
+      <div ref={panelHeaderRef} className="dsh-texedit-panel-sticky">
         <div className="dsh-texedit-panel-head" title={overlay ? t('panelDragHint') : undefined}
           onPointerDown={beginPanelDrag} onPointerMove={movePanelDrag}
           onPointerUp={endPanelDrag} onPointerCancel={endPanelDrag}>
@@ -2299,7 +2351,7 @@ function AnnotationPanel({
             <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn"
               disabled={selectedAnnotations.length === 0} title={fillTitle}
               aria-label={t('sendToAiAria')} onClick={onSendToAi}>{t('sendToAi')}</button>
-            <button type="button" className="dsh-texedit-btn dsh-texedit-ai-btn"
+            <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn"
               disabled={selectedAnnotations.length === 0 || !canSendToAiDirect}
               title={directSendTitle} aria-label={t('sendToAiDirectAria')}
               aria-keyshortcuts="Control+Shift+Enter"
@@ -2335,6 +2387,7 @@ function AnnotationPanel({
           </div>
         </div>
       </div>
+      <div className="dsh-texedit-panel-scroll">
       {storageFailed && <div className="dsh-texedit-warning" role="alert">{t('storageFailed')}</div>}
       {toast.length > 0 && <div className="dsh-texedit-toast" role="status">{toast}</div>}
       {visibleAnnotationEntries.length === 0 && (
@@ -2347,6 +2400,7 @@ function AnnotationPanel({
             else cardRefs.current.set(annotation.id, node)
           }}
           data-active={activeAnnotation === annotation.id ? 'true' : undefined}
+          data-reveal-flash={revealFlash === annotation.id ? 'true' : undefined}
           data-status={annotation.status ?? 'open'}
           data-kind={annotation.kind}
           aria-current={activeAnnotation === annotation.id ? 'true' : undefined}
@@ -2397,7 +2451,7 @@ function AnnotationPanel({
               </div>
             )}
             {!annotation.reviewId && (
-              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-danger"
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-delete-btn"
                 aria-label={t('deleteAnnotationNumbered', { number: index + 1 })} title={t('deleteAnnotation')}
                 onClick={() => onDelete(annotation.id)}>{t('delete')}</button>
             )}
@@ -2445,6 +2499,7 @@ function AnnotationPanel({
           )}
         </div>
       ))}
+      </div>
     </aside>
   )
 }
