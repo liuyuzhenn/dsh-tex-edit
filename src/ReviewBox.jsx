@@ -207,7 +207,7 @@ export function ReviewBox({ annotation, projectDir, t, onDecision, busy }) {
                 {saveError !== '' && <div className="dsh-texedit-review-note-line" role="alert">{saveError}</div>}
                 {editableFiles.map(file => (
                   <label className="dsh-texedit-review-edit-file" key={file.path}>
-                    <span className="dsh-texedit-review-edit-name" title={file.path}>{file.path}</span>
+                    <span className="dsh-texedit-review-edit-name" data-texedit-tip={file.path}>{file.path}</span>
                     <textarea className="dsh-texedit-review-edit-input" wrap="off" spellCheck={false}
                       aria-label={file.path} value={drafts[file.path] ?? file.after ?? ''}
                       onChange={event => setDrafts(previous => ({
@@ -236,7 +236,7 @@ export function ReviewBox({ annotation, projectDir, t, onDecision, busy }) {
                 {files.map(({ file, diff }) => (
                   <div className="dsh-texedit-review-file" key={file.path}>
                     <div className="dsh-texedit-diff-head">
-                      <span className="dsh-texedit-diff-fname" title={file.path}>{file.path}</span>
+                      <span className="dsh-texedit-diff-fname" data-texedit-tip={file.path}>{file.path}</span>
                       {file.before === null && <span className="dsh-texedit-diff-badge added">{t('reviewFileAdded')}</span>}
                       {file.after === null && <span className="dsh-texedit-diff-badge deleted">{t('reviewFileDeleted')}</span>}
                       <span className="dsh-texedit-diff-stat">

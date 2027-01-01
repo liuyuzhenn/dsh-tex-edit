@@ -3,6 +3,9 @@ import { bridgePost } from './texBridge.js'
 import { SOURCE_THEMES, SOURCE_THEME_KEY, SOURCE_THEME_EVENT, loadSourceTheme, themeById, themeStyle } from './sourceThemes.js'
 import { SOURCE_CJK_FONT_KEY, SOURCE_CJK_FONTS, SOURCE_LATIN_FONT_KEY, SOURCE_LATIN_FONTS, sourceFontById } from './sourceFonts.js'
 import { SourceCodeEditor } from './SourceEditor.jsx'
+import { SelectMenu } from './SelectMenu.jsx'
+import { useLiquidGlass } from './liquidGlass.js'
+import { buildSearchMatches, findSourceMatches } from './searchPreview.js'
 
 const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 const SOURCE_FONT_SIZE_KEY = 'dsh-tex-edit:source-font-size'
@@ -132,19 +135,30 @@ function remapRelativePath(relative, from, to, kind) {
   return value
 }
 
-function findSourceMatches(text, query, caseSensitive) {
-  if (query.length === 0) return []
+function highlightSearchSnippet(snippet, query, caseSensitive) {
+  if (!snippet || query.length === 0) return snippet
   const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   let pattern
-  try { pattern = new RegExp(escaped, caseSensitive ? 'g' : 'gi') } catch { return [] }
-  const matches = []
+  try { pattern = new RegExp(escaped, caseSensitive ? 'g' : 'gi') } catch { return snippet }
+  const parts = []
+  let last = 0
   let match
-  while ((match = pattern.exec(text)) !== null) {
-    matches.push({ from: match.index, to: match.index + match[0].length })
+  while ((match = pattern.exec(snippet)) !== null) {
+    if (match.index > last) parts.push(snippet.slice(last, match.index))
+    parts.push(
+      <mark key={`${match.index}:${parts.length}`} className="dsh-texedit-search-result-hit">
+        {match[0]}
+      </mark>,
+    )
+    last = match.index + match[0].length
     if (match[0].length === 0) pattern.lastIndex++
-    if (matches.length >= 5000) break
   }
-  return matches
+  if (last < snippet.length) parts.push(snippet.slice(last))
+  return parts
+}
+
+function SwitchState({ checked, t }) {
+  return <span className="dsh-texedit-switch-state" aria-hidden="true">{t(checked ? 'texSwitchOn' : 'texSwitchOff')}</span>
 }
 
 function CloseGlyph() {
@@ -168,7 +182,7 @@ function SourceTreeBranch({
         return (
           <React.Fragment key={directory.path}>
             <button type="button" className="dsh-texedit-filetree-row" data-folder="true"
-              aria-expanded={!closed} title={directory.path} style={{ paddingLeft: `${6 + depth * 12}px` }}
+              aria-expanded={!closed} data-texedit-tip={directory.path} style={{ paddingLeft: `${6 + depth * 12}px` }}
               onClick={() => onToggleDirectory(directory.path)}
               onContextMenu={event => onOpenContextMenu(event, {
                 kind: 'directory', path: directory.path, relative: directory.path, name: directory.name,
@@ -191,7 +205,7 @@ function SourceTreeBranch({
         return (
           <button type="button" key={file.path} className="dsh-texedit-filetree-row"
             data-active={active ? 'true' : undefined} data-open={opened ? 'true' : undefined}
-            title={openHint ? `${file.relative} — ${openHint}` : file.relative}
+            data-texedit-tip={openHint ? `${file.relative} — ${openHint}` : file.relative}
             style={{ paddingLeft: `${6 + depth * 12}px` }}
             onClick={event => onOpenFile(file, event)} onDoubleClick={() => onPinFile?.(file)}
             onContextMenu={event => onOpenContextMenu(event, { kind: 'file', file })}>
@@ -271,6 +285,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [sourceTheme, setSourceTheme] = useState(loadSourceTheme)
   const [sourceStyle, setSourceStyle] = useState(loadSourceStyle)
   const [wrapLines, setWrapLines] = useState(loadWrapLines)
+  const [glass, setGlass] = useLiquidGlass()
   const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont)
   const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont)
   const [vimEnabled, setVimEnabled] = useState(loadVimEnabled)
@@ -296,16 +311,24 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const [fileBusy, setFileBusy] = useState(false)
   const [fileDialog, setFileDialog] = useState(null)
   const [fileMenu, setFileMenu] = useState(null)
+  const [pendingTabClose, setPendingTabClose] = useState(null)
+  const [tabCloseBusy, setTabCloseBusy] = useState(false)
+  const [tabCloseError, setTabCloseError] = useState('')
+  const [, setDraftRevision] = useState(0)
   const [cursor, setCursor] = useState(initialView.cursor)
   const lineHeight = sourceLineHeight(fontSize)
   const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId)
   const cjkFont = sourceFontById(SOURCE_CJK_FONTS, cjkFontId)
   const docRef = useRef(doc)
   const activeRef = useRef(activeFile)
+  const draftsRef = useRef(new Map())
+  const openFilesRef = useRef(openFiles)
+  const tabCloseInFlightRef = useRef(false)
   const cmApiRef = useRef(null)
   const compileRef = useRef(null)
   const searchInputRef = useRef(null)
   const replaceInputRef = useRef(null)
+  const searchResultsRef = useRef(null)
   const tabRefs = useRef(new Map())
   const tabsRef = useRef(null)
   const treeClickTimerRef = useRef(null)
@@ -321,6 +344,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const restoringScrollRef = useRef(initialView.restore && initialView.scroll !== null)
   docRef.current = doc
   activeRef.current = activeFile
+  openFilesRef.current = openFiles
   conflictRef.current = fileConflict
   const sourceTree = useMemo(() => buildSourceTree(files, directories), [files, directories])
   const protectedFileKeys = useMemo(() => new Set(rootFile === undefined ? [] : [pathKey(rootFile.path)]), [rootFile?.path])
@@ -336,7 +360,16 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   const projectSearchMatches = useMemo(
     () => projectSearch.results.flatMap(entry => entry.matches.map(match => ({ ...match, file: entry.file }))),
     [projectSearch.results])
+  const fileSearchMatches = useMemo(() => {
+    if (searchScope !== 'file' || searchQuery.length === 0) return []
+    const relative = doc.relative || doc.path
+    return buildSearchMatches(doc.content, sourceSearchMatches).map(match => ({
+      ...match,
+      file: { path: doc.path, relative },
+    }))
+  }, [searchScope, searchQuery, sourceSearchMatches, doc.content, doc.path, doc.relative])
   const activeSearchMatches = searchScope === 'project' ? projectSearchMatches : sourceSearchMatches
+  const searchPreviewMatches = searchScope === 'project' ? projectSearchMatches : fileSearchMatches
   const openFileKeys = new Set(openFiles.map(file => pathKey(file.path)))
 
   const cacheEditorView = useCallback((path, patch) => {
@@ -353,13 +386,25 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     cacheEditorView(path, { scroll: { top: Math.max(0, top), left: Math.max(0, left) } })
   }, [cacheEditorView])
 
+  const removeDraft = useCallback((key) => {
+    if (draftsRef.current.delete(key)) setDraftRevision(value => value + 1)
+  }, [])
+
   const loadFile = useCallback(async (file, target, restore = null) => {
     const seq = ++loadSeq.current
+    const key = pathKey(file.path)
     setStatus({ kind: 'loading', text: t('texOpening', { file: file.relative }) })
     try {
-      const data = await bridgePost('/read', { path: file.path })
+      const draft = draftsRef.current.get(key)
+      let next
+      if (draft !== undefined) {
+        next = { path: file.path, relative: file.relative, content: draft.content, saved: draft.saved, mtimeMs: draft.mtimeMs }
+      } else {
+        const data = await bridgePost('/read', { path: file.path })
+        next = { path: file.path, relative: file.relative, content: data.content, saved: data.content, mtimeMs: data.mtimeMs }
+      }
       if (seq !== loadSeq.current) return false
-      const next = { path: file.path, relative: file.relative, content: data.content, saved: data.content, mtimeMs: data.mtimeMs }
+      if (draft !== undefined) removeDraft(key)
       docRef.current = next
       setDoc(next)
       setActiveFile(file)
@@ -400,11 +445,16 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       if (seq === loadSeq.current) setStatus({ kind: 'error', text: t('texLoadFailed', { message: String(error?.message ?? error) }) })
       return false
     }
-  }, [cacheEditorView, t])
+  }, [cacheEditorView, removeDraft, t])
 
   const saveCurrent = useCallback(async () => {
     const snapshot = docRef.current
-    if (snapshot.path === '' || snapshot.content === snapshot.saved) return true
+    if (snapshot.path === '') return true
+    const key = pathKey(snapshot.path)
+    if (snapshot.content === snapshot.saved) {
+      removeDraft(key)
+      return true
+    }
     if (conflictRef.current?.path === snapshot.path) {
       setStatus({ kind: 'error', text: t('texExternalConflict') })
       return false
@@ -413,9 +463,21 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       const data = await bridgePost('/save', {
         path: snapshot.path, content: snapshot.content, expectedContent: snapshot.saved,
       })
+      if (docRef.current.path === snapshot.path) {
+        docRef.current = { ...docRef.current, saved: snapshot.content, mtimeMs: data.mtimeMs }
+      }
       setDoc(current => current.path === snapshot.path
         ? { ...current, saved: snapshot.content, mtimeMs: data.mtimeMs }
         : current)
+      const staleDraft = draftsRef.current.get(key)
+      if (staleDraft !== undefined) {
+        if (staleDraft.content === snapshot.content) {
+          removeDraft(key)
+        } else {
+          draftsRef.current.set(key, { ...staleDraft, saved: snapshot.content, mtimeMs: data.mtimeMs })
+          setDraftRevision(value => value + 1)
+        }
+      }
       setStatus({ kind: 'ok', text: t('texSaved', { file: snapshot.relative }) })
       return true
     } catch (error) {
@@ -441,7 +503,32 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       setStatus({ kind: 'error', text: t('texSaveFailed', { message: String(error?.message ?? error) }) })
       return false
     }
-  }, [t, project.projectDir])
+  }, [project.projectDir, removeDraft, t])
+
+  const stashCurrentDraft = useCallback(() => {
+    const current = docRef.current
+    if (current.path === '') return
+    const key = pathKey(current.path)
+    if (current.content === current.saved) {
+      removeDraft(key)
+      return
+    }
+    draftsRef.current.set(key, {
+      path: current.path,
+      relative: current.relative,
+      content: current.content,
+      saved: current.saved,
+      mtimeMs: current.mtimeMs,
+    })
+    setDraftRevision(value => value + 1)
+    setOpenFiles(previous => {
+      const index = previous.findIndex(item => pathKey(item.path) === key)
+      if (index < 0 || previous[index].preview !== true) return previous
+      const next = previous.slice()
+      next[index] = { ...previous[index], preview: false }
+      return next
+    })
+  }, [removeDraft])
 
   useEffect(() => {
     const start = initialViewRef.current
@@ -466,16 +553,12 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
 
   useEffect(() => {
     if (!syncTarget || syncTarget.nonce === undefined) return
-    let cancelled = false
     const targetFile = files.find(file => pathKey(file.path) === pathKey(syncTarget.file))
       ?? files.find(file => pathKey(file.relative) === pathKey(syncTarget.file))
     if (targetFile === undefined) return
     void (async () => {
       if (pathKey(docRef.current.path) !== pathKey(targetFile.path)) {
-        if (docRef.current.content !== docRef.current.saved) {
-          const saved = await saveCurrent()
-          if (!saved || cancelled) return
-        }
+        stashCurrentDraft()
         await loadFile(targetFile, { line: syncTarget.line, column: syncTarget.column })
       } else {
         const column = Number.isInteger(syncTarget.column) && syncTarget.column > 0 ? syncTarget.column : 1
@@ -485,36 +568,92 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
         }))
       }
     })()
-    return () => { cancelled = true }
-  }, [syncTarget, files, loadFile, saveCurrent])
+  }, [syncTarget, files, loadFile, stashCurrentDraft])
 
   const switchFile = async (file) => {
     if (pathKey(file.path) === pathKey(docRef.current.path)) return true
-    if (docRef.current.content !== docRef.current.saved) {
-      const saved = await saveCurrent()
-      if (!saved) return false
-    }
+    stashCurrentDraft()
     return await loadFile(file, null)
   }
 
-  const closeSourceTab = async (file) => {
-    if (openFiles.length <= 1) return
+  const performCloseSourceTab = async (file) => {
+    const list = openFilesRef.current
+    if (list.length <= 1) return
     const key = pathKey(file.path)
-    const index = openFiles.findIndex(item => pathKey(item.path) === key)
+    const index = list.findIndex(item => pathKey(item.path) === key)
     if (index < 0) return
     const active = key === pathKey(docRef.current.path)
-    if (active && docRef.current.content !== docRef.current.saved) {
-      const saved = await saveCurrent()
-      if (!saved) return
-    }
-    let remaining = openFiles.filter(item => pathKey(item.path) !== key)
+    let remaining = list.filter(item => pathKey(item.path) !== key)
     if (remaining.length === 1 && remaining[0].preview === true) {
       remaining = [{ ...remaining[0], preview: false }]
     }
+    openFilesRef.current = remaining
     setOpenFiles(remaining)
+    removeDraft(key)
     if (!active) return
     const next = remaining[Math.min(index, remaining.length - 1)]
     if (next !== undefined) await loadFile(next, null)
+  }
+
+  const requestCloseSourceTab = async (file) => {
+    const list = openFilesRef.current
+    if (list.length <= 1) return
+    const key = pathKey(file.path)
+    const active = key === pathKey(docRef.current.path)
+    const dirty = active ? docRef.current.content !== docRef.current.saved : draftsRef.current.has(key)
+    if (!dirty) {
+      await performCloseSourceTab(file)
+      return
+    }
+    setTabCloseError('')
+    setTabCloseBusy(false)
+    setPendingTabClose({ path: file.path, relative: file.relative })
+  }
+
+  const cancelTabClose = () => {
+    if (tabCloseInFlightRef.current) return
+    setPendingTabClose(null)
+    setTabCloseError('')
+  }
+
+  const resolveTabClose = async (action) => {
+    const target = pendingTabClose
+    if (target === null || tabCloseInFlightRef.current) return
+    tabCloseInFlightRef.current = true
+    setTabCloseBusy(true)
+    setTabCloseError('')
+    try {
+      const key = pathKey(target.path)
+      const active = key === pathKey(docRef.current.path)
+      if (action === 'save') {
+        if (active) {
+          const saved = await saveCurrent()
+          if (!saved) {
+            throw new Error(conflictRef.current?.path === target.path
+              ? t('texExternalConflict') : t('texCloseUnsavedSaveFailed'))
+          }
+        } else {
+          const draft = draftsRef.current.get(key)
+          if (draft !== undefined) {
+            try {
+              await bridgePost('/save', { path: draft.path, content: draft.content, expectedContent: draft.saved })
+            } catch (error) {
+              throw new Error(error?.data?.conflict === true
+                ? t('texExternalConflict') : t('texCloseUnsavedSaveFailed'))
+            }
+            removeDraft(key)
+          }
+        }
+      }
+      removeDraft(key)
+      setPendingTabClose(null)
+      await performCloseSourceTab(target)
+    } catch (error) {
+      setTabCloseError(String(error?.message ?? error))
+    } finally {
+      tabCloseInFlightRef.current = false
+      setTabCloseBusy(false)
+    }
   }
 
   const pinPreviewTab = (file) => {
@@ -530,19 +669,24 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
 
   const previewSourceFile = async (file) => {
     const key = pathKey(file.path)
-    if (openFiles.some(item => pathKey(item.path) === key)) {
+    if (openFilesRef.current.some(item => pathKey(item.path) === key)) {
       await switchFile(file)
       return
     }
-    if (docRef.current.content !== docRef.current.saved) {
-      const saved = await saveCurrent()
-      if (!saved) return
-    }
+    stashCurrentDraft()
+    const current = docRef.current
+    const currentKey = pathKey(current.path)
+    const currentDirty = current.path !== '' && current.content !== current.saved
     setOpenFiles(previous => {
-      if (previous.some(item => pathKey(item.path) === key)) return previous
-      const previewIndex = previous.findIndex(item => item.preview === true)
-      if (previewIndex < 0) return [...previous, { ...file, preview: true }]
-      const next = previous.slice()
+      const pinned = previous.map(item => {
+        const itemKey = pathKey(item.path)
+        const dirty = itemKey === currentKey ? currentDirty : draftsRef.current.has(itemKey)
+        return dirty && item.preview === true ? { ...item, preview: false } : item
+      })
+      if (pinned.some(item => pathKey(item.path) === key)) return pinned
+      const previewIndex = pinned.findIndex(item => item.preview === true)
+      if (previewIndex < 0) return [...pinned, { ...file, preview: true }]
+      const next = pinned.slice()
       next[previewIndex] = { ...file, preview: true }
       return next
     })
@@ -579,13 +723,18 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     ? protectedFileKeys.has(pathKey(entry.file.path))
     : protectedDirectoryPaths.has(entry.relative)
 
-  const activeFileInsideEntry = (entry) => {
+  const unsavedFileInsideEntry = (entry) => {
     const current = docRef.current
-    if (current.path === '' || current.content === current.saved) return false
-    const relative = String(current.relative ?? '').replace(/\\/g, '/').toLowerCase()
     const target = String(entry.kind === 'file' ? entry.file.relative : entry.relative).replace(/\\/g, '/').toLowerCase()
-    if (entry.kind === 'file') return relative === target
-    return relative === target || relative.startsWith(`${target}/`)
+    const matches = (relative) => {
+      const value = String(relative ?? '').replace(/\\/g, '/').toLowerCase()
+      return entry.kind === 'file' ? value === target : value === target || value.startsWith(`${target}/`)
+    }
+    if (current.path !== '' && current.content !== current.saved && matches(current.relative)) return true
+    for (const draft of draftsRef.current.values()) {
+      if (matches(draft.relative)) return true
+    }
+    return false
   }
 
   const openNewFileDialog = (location = parentDirectoryOf(activeFile?.relative ?? '')) => {
@@ -670,10 +819,6 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       if (fileDialog.kind === 'new-file' || fileDialog.kind === 'new-folder') {
         const name = dialogName(fileDialog)
         const location = normalizeLocation(fileDialog.location)
-        if (fileDialog.kind === 'new-file' && docRef.current.content !== docRef.current.saved) {
-          const saved = await saveCurrent()
-          if (!saved) throw new Error(t('texFileUnsaved'))
-        }
         const result = await bridgePost('/file-create', {
           projectDir: project.projectDir,
           parent: location,
@@ -684,6 +829,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
         expandTreePath(result.entry.relative)
         clearDialog = true
         if (fileDialog.kind === 'new-file') {
+          stashCurrentDraft()
           const opened = await loadFile(result.entry, null)
           if (opened) setStatus({ kind: 'ok', text: t('texFileCreated', { file: result.entry.relative }) })
         } else {
@@ -692,7 +838,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       } else if (fileDialog.kind === 'rename') {
         const entry = fileDialog.entry
         if (entryProtected(entry)) throw new Error(t('texFileRootProtected'))
-        if (activeFileInsideEntry(entry)) throw new Error(t('texFileUnsaved'))
+        if (unsavedFileInsideEntry(entry)) throw new Error(t('texFileUnsaved'))
         const name = dialogName(fileDialog)
         const result = await bridgePost('/file-rename', {
           projectDir: project.projectDir,
@@ -748,7 +894,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       } else if (fileDialog.kind === 'delete') {
         const entry = fileDialog.entry
         if (entryProtected(entry)) throw new Error(t('texFileRootProtected'))
-        if (activeFileInsideEntry(entry)) throw new Error(t('texFileUnsaved'))
+        if (unsavedFileInsideEntry(entry)) throw new Error(t('texFileUnsaved'))
         const target = entry.kind === 'file' ? entry.file.relative : entry.relative
         const targetLower = target.replace(/\\/g, '/').toLowerCase()
         const within = file => {
@@ -849,6 +995,13 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     const opened = await switchFile(match.file)
     if (!opened) return
     setPendingSearchSelection({ path: match.file.path, from: match.from, to: match.to, nonce: Date.now() })
+  }
+
+  const selectFileSearchMatch = (index) => {
+    const match = sourceSearchMatches[index]
+    if (match === undefined) return
+    setSearchIndex(index)
+    cmApiRef.current?.selectRange(match.from, match.to)
   }
 
   const moveSearchSelection = async (delta) => {
@@ -1026,6 +1179,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
             const next = { ...latest, mtimeMs: disk.mtimeMs }
             docRef.current = next
             setDoc(next)
+            removeDraft(pathKey(latest.path))
           }
           return
         }
@@ -1042,6 +1196,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           const next = { ...after, content: disk.content, saved: disk.content, mtimeMs: disk.mtimeMs }
           docRef.current = next
           setDoc(next)
+          removeDraft(pathKey(after.path))
           conflictRef.current = null
           setFileConflict(null)
           setShowConflictDiff(false)
@@ -1079,6 +1234,12 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
   useEffect(() => {
     setSearchIndex(-1)
   }, [searchQuery, searchCaseSensitive, searchScope])
+
+  useEffect(() => {
+    if (leftTool !== 'search' || searchIndex < 0) return
+    const node = searchResultsRef.current?.querySelector('[data-active="true"]')
+    node?.scrollIntoView({ block: 'nearest' })
+  }, [leftTool, searchIndex, searchScope])
 
   useEffect(() => {
     const node = tabRefs.current.get(pathKey(activeFile?.path ?? ''))
@@ -1163,15 +1324,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           results.push({
             file,
             content,
-            matches: raw.map(match => {
-              const lineStart = content.lastIndexOf('\n', match.from - 1) + 1
-              const lineEnd = content.indexOf('\n', match.to)
-              return {
-                ...match,
-                line: content.slice(0, match.from).split('\n').length,
-                snippet: content.slice(lineStart, lineEnd < 0 ? content.length : lineEnd).trim().slice(0, 180),
-              }
-            }),
+            matches: buildSearchMatches(content, raw),
           })
         }
         if (!cancelled) setProjectSearch({ loading: false, error: '', results })
@@ -1251,19 +1404,21 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
     if (menu === null || menu === undefined || anchor === null || anchor === undefined) return undefined
     const place = () => {
       const rect = anchor.getBoundingClientRect()
-      const width = Math.min(260, Math.max(196, window.innerWidth - 16))
-      let left = rect.right - width
-      left = Math.max(8, Math.min(window.innerWidth - width - 8, left))
-      let top = rect.bottom + 6
-      let maxHeight = Math.min(320, window.innerHeight - top - 8)
-      if (maxHeight < 160) {
-        maxHeight = Math.min(320, Math.max(120, rect.top - 14))
-        top = Math.max(8, rect.top - maxHeight - 6)
-      }
+      const width = Math.max(196, Math.min(260, rect.width, window.innerWidth - 16))
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width))
+      const gap = 6
+      const belowSpace = window.innerHeight - rect.bottom - gap - 8
+      const aboveSpace = rect.top - gap - 8
+      const openBelow = belowSpace >= 160 || belowSpace >= aboveSpace
+      const available = openBelow ? belowSpace : aboveSpace
+      const maxHeight = Math.max(96, Math.min(320, available))
       menu.style.left = `${left}px`
-      menu.style.top = `${top}px`
       menu.style.width = `${width}px`
-      menu.style.maxHeight = `${Math.max(120, maxHeight)}px`
+      menu.style.maxHeight = `${maxHeight}px`
+      menu.style.top = '0px'
+      const height = menu.offsetHeight
+      const top = openBelow ? rect.bottom + gap : rect.top - height - gap
+      menu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, top))}px`
     }
     place()
     if (typeof menu.showPopover === 'function') {
@@ -1444,6 +1599,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       const next = { ...current, content: conflict.diskContent, saved: conflict.diskContent, mtimeMs: conflict.diskMtimeMs }
       docRef.current = next
       setDoc(next)
+      removeDraft(pathKey(current.path))
       conflictRef.current = null
       setFileConflict(null)
       setShowConflictDiff(false)
@@ -1473,6 +1629,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       const next = { ...current, saved: current.content, mtimeMs: data.mtimeMs }
       docRef.current = next
       setDoc(next)
+      removeDraft(pathKey(current.path))
       conflictRef.current = null
       setFileConflict(null)
       setShowConflictDiff(false)
@@ -1504,6 +1661,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
       const next = { ...current, content: restored.content, saved: restored.content, mtimeMs: restored.mtimeMs }
       docRef.current = next
       setDoc(next)
+      removeDraft(pathKey(current.path))
       conflictRef.current = null
       setFileConflict(null)
       setShowConflictDiff(false)
@@ -1584,7 +1742,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               <span className="dsh-texedit-settings-label">{t('texThemeLabel')}</span>
               <button type="button" ref={themeButtonRef} className="dsh-texedit-theme-picker"
                 aria-label={t('texThemeAria')} aria-haspopup="listbox" aria-expanded={themeMenuOpen}
-                title={t('texThemeHint')} onClick={() => setThemeMenuOpen(open => !open)}>
+                data-texedit-tip={t('texThemeHint')} onClick={() => setThemeMenuOpen(open => !open)}>
                 <span>{t(sourceTheme.labelKey)}</span>
                 <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -1595,13 +1753,13 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               <span className="dsh-texedit-settings-label">{t('texFontLabel')}</span>
               <div className="dsh-texedit-fontsize" role="group" aria-label={t('texFontGroup')}>
                 <button type="button" className="dsh-texedit-font-btn" aria-label={t('texFontDecrease')}
-                  title={t('texFontHint', { size: fontSize })} disabled={fontSize <= MIN_SOURCE_FONT_SIZE}
+                  data-texedit-tip={t('texFontHint', { size: fontSize })} disabled={fontSize <= MIN_SOURCE_FONT_SIZE}
                   onClick={() => changeFontSize(-1)}>A−</button>
-                <output className="dsh-texedit-fontsize-value" title={t('texFontHint', { size: fontSize })}>
+                <output className="dsh-texedit-fontsize-value" data-texedit-tip={t('texFontHint', { size: fontSize })}>
                   {t('texFontValue', { size: fontSize })}
                 </output>
                 <button type="button" className="dsh-texedit-font-btn" aria-label={t('texFontIncrease')}
-                  title={t('texFontHint', { size: fontSize })} disabled={fontSize >= MAX_SOURCE_FONT_SIZE}
+                  data-texedit-tip={t('texFontHint', { size: fontSize })} disabled={fontSize >= MAX_SOURCE_FONT_SIZE}
                   onClick={() => changeFontSize(1)}>A+</button>
               </div>
             </div>
@@ -1611,7 +1769,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               {t('texBuildStatus')}
             </div>
             <div className="dsh-texedit-settings-summary"
-              title={project.activeTex === null || project.activeTex === undefined
+              data-texedit-tip={project.activeTex === null || project.activeTex === undefined
                 ? undefined : `${project.activeTex.path} · ${project.compiler}.exe`}>
               {t('texBuildSummary', {
                 compiler: activeCompilerLabel,
@@ -1639,36 +1797,41 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               </div>
               <div className="dsh-texedit-settings-row">
                 <span className="dsh-texedit-settings-label">{t('texLatinFontLabel')}</span>
-                <select className="dsh-texedit-theme-select" aria-label={t('texLatinFontAria')}
-                  value={latinFontId} onChange={event => setLatinFontId(event.target.value)}>
-                  {SOURCE_LATIN_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
-                </select>
+                <SelectMenu ariaLabel={t('texLatinFontAria')} value={latinFontId}
+                  options={SOURCE_LATIN_FONTS.map(font => ({ value: font.id, label: font.label }))}
+                  onChange={setLatinFontId} />
               </div>
               <div className="dsh-texedit-settings-row">
                 <span className="dsh-texedit-settings-label">{t('texCjkFontLabel')}</span>
-                <select className="dsh-texedit-theme-select" aria-label={t('texCjkFontAria')}
-                  value={cjkFontId} onChange={event => setCjkFontId(event.target.value)}>
-                  {SOURCE_CJK_FONTS.map(font => <option key={font.id} value={font.id}>{font.label}</option>)}
-                </select>
+                <SelectMenu ariaLabel={t('texCjkFontAria')} value={cjkFontId}
+                  options={SOURCE_CJK_FONTS.map(font => ({ value: font.id, label: font.label }))}
+                  onChange={setCjkFontId} />
               </div>
               <div className="dsh-texedit-settings-row">
                 <span className="dsh-texedit-settings-label">{t('texStyleLabel')}</span>
-                <select className="dsh-texedit-theme-select" aria-label={t('texStyleAria')}
-                  title={t('texStyleHint')} value={sourceStyle}
-                  onChange={event => setSourceStyle(event.target.value)}>
-                  <option value="code">{t('texStyleCode')}</option>
-                  <option value="text">{t('texStyleText')}</option>
-                </select>
+                 <SelectMenu ariaLabel={t('texStyleAria')} hint={t('texStyleHint')} value={sourceStyle}
+                  options={[{ value: 'code', label: t('texStyleCode') }, { value: 'text', label: t('texStyleText') }]}
+                  onChange={setSourceStyle} />
               </div>
-              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texWrapHint')}>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" data-texedit-tip={t('texGlassHint')}>
+                <span className="dsh-texedit-settings-label">{t('texGlassLabel')}
+                  {glass && <small className="dsh-texedit-glass-note">{t('texGlassPaused')}</small>}
+                </span>
+                <SwitchState checked={glass} t={t} />
+                <input type="checkbox" role="switch" className="dsh-texedit-switch" checked={glass}
+                  onChange={event => setGlass(event.target.checked)} />
+              </label>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" data-texedit-tip={t('texWrapHint')}>
                 <span className="dsh-texedit-settings-label">{t('texWrapLabel')}</span>
+                <SwitchState checked={wrapLines} t={t} />
                 <input type="checkbox" role="switch" className="dsh-texedit-switch"
                   aria-label={t('texWrapAria')} checked={wrapLines}
                   onChange={event => setWrapLines(event.target.checked)} />
               </label>
               <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row"
-                title={vimEnabled ? t('texVimOnHint') : t('texVimOffHint')}>
+                data-texedit-tip={vimEnabled ? t('texVimOnHint') : t('texVimOffHint')}>
                 <span className="dsh-texedit-settings-label">{t('texVimLabel')}</span>
+                <SwitchState checked={vimEnabled} t={t} />
                 <input type="checkbox" role="switch" className="dsh-texedit-switch"
                   aria-label={t('texVimAria')} checked={vimEnabled}
                   onChange={event => setVimEnabled(event.target.checked)} />
@@ -1678,8 +1841,9 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               <div className="dsh-texedit-settings-section-title" id="dsh-texedit-settings-collab">
                 {t('texSettingsCollab')}
               </div>
-              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texReviewHint')}>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" data-texedit-tip={t('texReviewHint')}>
                 <span className="dsh-texedit-settings-label">{t('texReviewLabel')}</span>
+                <SwitchState checked={projectConfig.reviewChanges !== false} t={t} />
                 <input type="checkbox" role="switch" className="dsh-texedit-switch"
                   aria-label={t('texReviewAria')} checked={projectConfig.reviewChanges !== false} disabled={projectSaving}
                   onChange={event => { void applyProjectConfig({ reviewChanges: event.target.checked }) }} />
@@ -1690,41 +1854,38 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                 {t('texSettingsBuild')}
               </div>
               <div className="dsh-texedit-settings-row">
-                <span className="dsh-texedit-settings-label" title={t('texRootHint')}>{t('texRootLabel')}</span>
-                <select className="dsh-texedit-theme-select dsh-texedit-project-select" aria-label={t('texRootAria')}
-                  title={t('texRootHint')} value={projectConfig.rootTex} disabled={projectSaving}
-                  onChange={event => { void applyProjectConfig({ rootTex: event.target.value }) }}>
-                  {files.filter(file => file.ext === 'tex').map(file => (
-                    <option key={file.path} value={file.relative}>{file.relative}</option>
-                  ))}
-                </select>
+                <span className="dsh-texedit-settings-label" data-texedit-tip={t('texRootHint')}>{t('texRootLabel')}</span>
+                 <SelectMenu ariaLabel={t('texRootAria')} hint={t('texRootHint')}
+                  value={projectConfig.rootTex} disabled={projectSaving} className="dsh-texedit-project-select"
+                  options={files.filter(file => file.ext === 'tex').map(file => ({ value: file.relative, label: file.relative }))}
+                  onChange={value => { void applyProjectConfig({ rootTex: value }) }} />
               </div>
               <div className="dsh-texedit-settings-row">
                 <span className="dsh-texedit-settings-label">{t('texCompilerLabel')}</span>
-                <select className="dsh-texedit-theme-select" aria-label={t('texCompilerAria')}
-                  title={t('texCompilerHint')} value={projectConfig.compiler} disabled={projectSaving}
-                  onChange={event => { void applyProjectConfig({ compiler: event.target.value }) }}>
-                  <option value="auto">{t('texCompilerAuto')}</option>
-                  <option value="xelatex">XeLaTeX</option>
-                  <option value="lualatex">LuaLaTeX</option>
-                  <option value="pdflatex">pdfLaTeX</option>
-                </select>
+                 <SelectMenu ariaLabel={t('texCompilerAria')} hint={t('texCompilerHint')}
+                  value={projectConfig.compiler} disabled={projectSaving}
+                  options={[
+                    { value: 'auto', label: t('texCompilerAuto') },
+                    { value: 'xelatex', label: 'XeLaTeX' },
+                    { value: 'lualatex', label: 'LuaLaTeX' },
+                    { value: 'pdflatex', label: 'pdfLaTeX' },
+                  ]}
+                  onChange={value => { void applyProjectConfig({ compiler: value }) }} />
               </div>
               <div className="dsh-texedit-settings-row">
                 <span className="dsh-texedit-settings-label">{t('texVersionLabel')}</span>
-                <select className="dsh-texedit-theme-select" aria-label={t('texVersionAria')}
-                  title={t('texVersionHint')} value={projectConfig.texVersion} disabled={projectSaving}
-                  onChange={event => { void applyProjectConfig({ texVersion: event.target.value }) }}>
-                  <option value="auto">{t('texVersionAuto')}</option>
-                  {texInstallations.map(installation => (
-                    <option key={installation.id} value={installation.id}>{installation.label}</option>
-                  ))}
-                </select>
+                 <SelectMenu ariaLabel={t('texVersionAria')} hint={t('texVersionHint')}
+                  value={projectConfig.texVersion} disabled={projectSaving}
+                  options={[
+                    { value: 'auto', label: t('texVersionAuto') },
+                    ...texInstallations.map(installation => ({ value: installation.id, label: installation.label })),
+                  ]}
+                  onChange={value => { void applyProjectConfig({ texVersion: value }) }} />
               </div>
               <div className="dsh-texedit-settings-row">
-                <span className="dsh-texedit-settings-label" title={t('texOutputDirHint')}>{t('texOutputDirLabel')}</span>
+                <span className="dsh-texedit-settings-label" data-texedit-tip={t('texOutputDirHint')}>{t('texOutputDirLabel')}</span>
                 <input type="text" className="dsh-texedit-theme-select dsh-texedit-settings-input"
-                  aria-label={t('texOutputDirAria')} title={t('texOutputDirHint')}
+                  aria-label={t('texOutputDirAria')} data-texedit-tip={t('texOutputDirHint')}
                   spellCheck={false} autoCapitalize="off" autoCorrect="off"
                   value={outputDirDraft} disabled={projectSaving}
                   onChange={event => setOutputDirDraft(event.target.value)}
@@ -1739,8 +1900,9 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                     }
                   }} />
               </div>
-              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" title={t('texHaltHint')}>
+              <label className="dsh-texedit-settings-row dsh-texedit-settings-switch-row" data-texedit-tip={t('texHaltHint')}>
                 <span className="dsh-texedit-settings-label">{t('texHaltLabel')}</span>
+                <SwitchState checked={projectConfig.haltOnError !== false} t={t} />
                 <input type="checkbox" role="switch" className="dsh-texedit-switch"
                   aria-label={t('texHaltAria')} checked={projectConfig.haltOnError !== false} disabled={projectSaving}
                   onChange={event => { void applyProjectConfig({ haltOnError: event.target.checked }) }} />
@@ -1768,7 +1930,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
         <nav className="dsh-texedit-rail" aria-label={t('texRailLabel')}>
           <div className="dsh-texedit-rail-group">
             <button type="button" className="dsh-texedit-rail-btn" aria-pressed={leftTool === 'files'}
-              aria-label={t('texFileTree')} title={t('texFileTreeHint')}
+              aria-label={t('texFileTree')} data-texedit-tip={t('texFileTreeHint')}
               onClick={() => setLeftTool(tool => tool === 'files' ? null : 'files')}>
               <svg className="dsh-texedit-rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1777,7 +1939,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               </svg>
             </button>
             <button type="button" className="dsh-texedit-rail-btn" aria-pressed={leftTool === 'search'}
-              aria-label={t('texSearchTitle')} title={t('texSearchHint')}
+              aria-label={t('texSearchTitle')} data-texedit-tip={t('texSearchHint')}
               onClick={() => setLeftTool(tool => tool === 'search' ? null : 'search')}>
               <svg className="dsh-texedit-rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1788,7 +1950,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           </div>
           <div className="dsh-texedit-rail-group dsh-texedit-rail-bottom">
             <button type="button" className="dsh-texedit-rail-btn" aria-pressed={leftTool === 'help'}
-              aria-label={t('texHelpTitle')} title={t('texHelpTitle')}
+              aria-label={t('texHelpTitle')} data-texedit-tip={t('texHelpTitle')}
               onClick={() => setLeftTool(tool => tool === 'help' ? null : 'help')}>
               <svg className="dsh-texedit-rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1799,7 +1961,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
             </button>
             <button type="button" ref={settingsButtonRef} className="dsh-texedit-rail-btn"
               aria-expanded={settingsOpen} aria-controls="dsh-texedit-source-settings"
-              aria-label={t('texSettingsButton')} title={t('texSettingsHint')}
+              aria-label={t('texSettingsButton')} data-texedit-tip={t('texSettingsHint')}
               onClick={() => setLeftTool(tool => tool === 'settings' ? null : 'settings')}>
               <svg className="dsh-texedit-rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1816,7 +1978,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               <span className="dsh-texedit-side-title">{sidePanelTitle}</span>
               {leftTool !== 'files' && (
                 <button type="button" className="dsh-texedit-side-close"
-                  aria-label={t('texCloseSidebar')} title={t('texCloseSidebar')}
+                  aria-label={t('texCloseSidebar')} data-texedit-tip={t('texCloseSidebar')}
                   onClick={() => setLeftTool(null)}><CloseGlyph /></button>
               )}
             </div>
@@ -1839,62 +2001,97 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                     <button type="button" className="dsh-texedit-scope-btn" aria-pressed={searchScope === 'project'}
                       onClick={() => setSearchScope('project')}>{t('texSearchScopeProject')}</button>
                   </div>
-                  <div className="dsh-texedit-search-row">
-                    <input ref={searchInputRef} className="dsh-texedit-side-input"
-                      placeholder={searchScope === 'project' ? t('texSearchProjectPlaceholder') : t('texSearchPlaceholder')}
-                      aria-label={searchScope === 'project' ? t('texSearchProjectPlaceholder') : t('texSearchPlaceholder')}
-                      value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
+                  <div className="dsh-texedit-search-field">
+                    <span className="dsh-texedit-search-label">{t('texSearchFind')}</span>
+                    <div className="dsh-texedit-search-row">
+                      <input ref={searchInputRef} className="dsh-texedit-side-input"
+                        placeholder={searchScope === 'project' ? t('texSearchProjectPlaceholder') : t('texSearchPlaceholder')}
+                        aria-label={searchScope === 'project' ? t('texSearchProjectPlaceholder') : t('texSearchPlaceholder')}
+                        value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault()
+                            void moveSearchSelection(event.shiftKey ? -1 : 1)
+                          } else if (event.key === 'Escape') {
+                            setLeftTool(null)
+                          }
+                        }} />
+                      <button type="button" className="dsh-texedit-search-step" disabled={activeSearchMatches.length === 0 || searchBusy}
+                        aria-label={t('texSearchPrev')} data-texedit-tip={t('texSearchPrev')}
+                        onClick={() => { void moveSearchSelection(-1) }}>↑</button>
+                      <button type="button" className="dsh-texedit-search-step" disabled={activeSearchMatches.length === 0 || searchBusy}
+                        aria-label={t('texSearchNext')} data-texedit-tip={t('texSearchNext')}
+                        onClick={() => { void moveSearchSelection(1) }}>↓</button>
+                    </div>
+                    <div className="dsh-texedit-search-info">
+                      <label className="dsh-texedit-search-case">
+                        <input type="checkbox" checked={searchCaseSensitive}
+                          onChange={event => setSearchCaseSensitive(event.target.checked)} />
+                        <span>{t('texSearchCase')}</span>
+                      </label>
+                      <span className="dsh-texedit-search-count">{searchCount}</span>
+                    </div>
+                  </div>
+                  <div className="dsh-texedit-search-field dsh-texedit-search-replace-field">
+                    <span className="dsh-texedit-search-label">{t('texSearchReplaceWith')}</span>
+                    <input ref={replaceInputRef} className="dsh-texedit-side-input"
+                      placeholder={t('texReplacePlaceholder')} aria-label={t('texSearchReplaceWith')}
+                      value={replaceQuery} onChange={event => setReplaceQuery(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter') {
                           event.preventDefault()
-                          void moveSearchSelection(event.shiftKey ? -1 : 1)
-                        } else if (event.key === 'Escape') {
-                          setLeftTool(null)
+                          void replaceCurrentSearchMatch()
                         }
                       }} />
-                    <button type="button" className="dsh-texedit-search-step" disabled={activeSearchMatches.length === 0 || searchBusy}
-                      aria-label={t('texSearchPrev')} title={t('texSearchPrev')}
-                      onClick={() => { void moveSearchSelection(-1) }}>↑</button>
-                    <button type="button" className="dsh-texedit-search-step" disabled={activeSearchMatches.length === 0 || searchBusy}
-                      aria-label={t('texSearchNext')} title={t('texSearchNext')}
-                      onClick={() => { void moveSearchSelection(1) }}>↓</button>
+                    <div className="dsh-texedit-search-actions">
+                      <button type="button" className="dsh-texedit-side-action" disabled={activeSearchMatches.length === 0 || searchBusy}
+                        onClick={() => { void replaceCurrentSearchMatch() }}>{t('texReplace')}</button>
+                      <button type="button" className="dsh-texedit-side-action dsh-texedit-search-primary" disabled={activeSearchMatches.length === 0 || searchBusy}
+                        onClick={() => { void replaceAllSearchMatches() }}>{t('texReplaceAll')}</button>
+                    </div>
                   </div>
-                  <div className="dsh-texedit-search-info">
-                    <label className="dsh-texedit-search-case">
-                      <input type="checkbox" checked={searchCaseSensitive}
-                        onChange={event => setSearchCaseSensitive(event.target.checked)} />
-                      <span>{t('texSearchCase')}</span>
-                    </label>
-                    <span className="dsh-texedit-search-count">{searchCount}</span>
-                  </div>
-                  <input ref={replaceInputRef} className="dsh-texedit-side-input"
-                    placeholder={t('texReplacePlaceholder')} aria-label={t('texReplacePlaceholder')}
-                    value={replaceQuery} onChange={event => setReplaceQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault()
-                        void replaceCurrentSearchMatch()
-                      }
-                    }} />
-                  <div className="dsh-texedit-search-actions">
-                    <button type="button" className="dsh-texedit-side-action" disabled={activeSearchMatches.length === 0 || searchBusy}
-                      onClick={() => { void replaceCurrentSearchMatch() }}>{t('texReplace')}</button>
-                    <button type="button" className="dsh-texedit-side-action" disabled={activeSearchMatches.length === 0 || searchBusy}
-                      onClick={() => { void replaceAllSearchMatches() }}>{t('texReplaceAll')}</button>
-                  </div>
-                  {searchScope === 'project' && searchQuery.length > 0 && (
-                    <div className="dsh-texedit-search-results">
+                  {searchQuery.length > 0 && (
+                    <div ref={searchResultsRef} className="dsh-texedit-search-results" role="region" aria-label={t('texSearchResults')}>
+                      <div className="dsh-texedit-search-results-head">
+                        <span>{t('texSearchResults')}</span>
+                        {!searchBusy && activeSearchMatches.length > 0 && (
+                          <span className="dsh-texedit-search-results-total">
+                            {t('texSearchResultsCount', { count: activeSearchMatches.length })}
+                          </span>
+                        )}
+                      </div>
                       {projectSearch.error && <div className="dsh-texedit-search-error">{projectSearch.error}</div>}
+                      {searchBusy && <div className="dsh-texedit-search-empty">{t('texSearching')}</div>}
                       {!searchBusy && !projectSearch.error && activeSearchMatches.length === 0 && (
                         <div className="dsh-texedit-search-empty">{t('texSearchNoMatches')}</div>
                       )}
-                      {projectSearchMatches.map((match, index) => (
+                      {searchPreviewMatches.map((match, index) => (
                         <button type="button" key={`${match.file.path}:${match.from}`}
                           className="dsh-texedit-search-result" data-active={index === searchIndex ? 'true' : undefined}
-                          title={`${match.file.relative}:${match.line}`}
-                          onClick={() => { void selectProjectSearchMatch(index) }}>
-                          <span className="dsh-texedit-search-result-file">{match.file.relative}:{match.line}</span>
-                          <span className="dsh-texedit-search-result-line">{match.snippet}</span>
+                          data-texedit-tip={`${match.file.relative}:${match.line}`}
+                          onClick={() => {
+                            if (searchScope === 'project') void selectProjectSearchMatch(index)
+                            else selectFileSearchMatch(index)
+                          }}>
+                          <span className="dsh-texedit-search-result-file">
+                            {match.file.relative || match.file.path}
+                            <span className="dsh-texedit-search-result-line-no">:{match.line}</span>
+                          </span>
+                           <span className="dsh-texedit-search-result-line">
+                            {match.preview.prefix && (
+                               <span className="dsh-texedit-search-result-side">
+                                {highlightSearchSnippet(match.preview.prefix, searchQuery, searchCaseSensitive)}
+                              </span>
+                            )}
+                             <mark className="dsh-texedit-search-result-hit">
+                              {match.preview.hit}
+                            </mark>
+                            {match.preview.suffix && (
+                               <span className="dsh-texedit-search-result-side">
+                                {highlightSearchSnippet(match.preview.suffix, searchQuery, searchCaseSensitive)}
+                              </span>
+                            )}
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -1930,10 +2127,11 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
         <div className="dsh-texedit-code-work">
           <div className="dsh-texedit-code-tabbar">
             <div ref={tabsRef} className="dsh-texedit-code-tabs" role="tablist"
-              aria-label={t('texSourceFiles')} title={t('texTabsScrollHint')}>
+              aria-label={t('texSourceFiles')} data-texedit-tip={t('texTabsScrollHint')}>
               {openFiles.map(file => {
                 const selected = pathKey(file.path) === pathKey(activeFile?.path)
-                const tabDirty = pathKey(file.path) === pathKey(doc.path) && dirty
+                const tabDirty = (pathKey(file.path) === pathKey(doc.path) && dirty)
+                  || draftsRef.current.has(pathKey(file.path))
                 const preview = file.preview === true
                 return (
                   <div key={file.path} ref={node => {
@@ -1944,19 +2142,19 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                     data-preview={preview ? 'true' : undefined} role="presentation">
                     <button type="button" role="tab" className="dsh-texedit-code-tab"
                       aria-selected={selected}
-                      title={preview ? `${file.relative} · ${t('texPreviewTabHint')}` : file.relative}
+                      data-texedit-tip={preview ? `${file.relative} · ${t('texPreviewTabHint')}` : file.relative}
                       onClick={(event) => { if (event.detail <= 1) void switchFile(file) }}
                       onDoubleClick={preview ? () => pinPreviewTab(file) : undefined}>
                       <span className="dsh-texedit-code-tab-name">{file.relative}</span>
                       {tabDirty && (
                         <span className="dsh-texedit-code-tab-dirty" role="img"
-                          aria-label={t('texUnsaved')} title={t('texDirtyHint')} />
+                          aria-label={t('texUnsaved')} data-texedit-tip={t('texDirtyHint')} />
                       )}
                     </button>
                     {openFiles.length > 1 && (
                       <button type="button" className="dsh-texedit-code-tab-close"
-                        aria-label={t('texCloseTab', { file: file.relative })} title={t('texCloseTabHint')}
-                        onClick={() => void closeSourceTab(file)}><CloseGlyph /></button>
+                        aria-label={t('texCloseTab', { file: file.relative })} data-texedit-tip={t('texCloseTabHint')}
+                        onClick={() => void requestCloseSourceTab(file)}><CloseGlyph /></button>
                     )}
                   </div>
                 )
@@ -1965,7 +2163,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
             <div className="dsh-texedit-code-tab-actions">
               <button type="button"
                 className="dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary dsh-texedit-compile-btn"
-                disabled={compiling || projectSaving} title={t('texCompileHint')}
+                disabled={compiling || projectSaving} data-texedit-tip={t('texCompileHint')}
                 onClick={() => void compile()}>
                 {compiling ? t('texCompilingShort') : t('texCompile')}
               </button>
@@ -1978,7 +2176,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
               {t('texConflictBanner', { file: fileConflict.relative })}
             </span>
             <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small" disabled={fileBusy}
-              title={t('texConflictDiffHint')} onClick={() => setShowConflictDiff(open => !open)}>
+              data-texedit-tip={t('texConflictDiffHint')} onClick={() => setShowConflictDiff(open => !open)}>
               {showConflictDiff ? t('texHideDiff') : t('texShowDiff')}
             </button>
             <button type="button" className="dsh-texedit-btn dsh-texedit-btn-small" disabled={fileBusy}
@@ -2005,7 +2203,12 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
           vimEnabled={vimEnabled} wrapLines={wrapLines} sourceStyle={sourceStyle}
           ariaLabel={t('texEditorLabel', { file: doc.relative })}
           onView={api => { cmApiRef.current = api }}
-          onChange={value => setDoc(current => current.content === value ? current : { ...current, content: value })}
+          onChange={value => setDoc(current => {
+            if (current.content === value) return current
+            const next = { ...current, content: value }
+            docRef.current = next
+            return next
+          })}
           onCursor={(line, column) => setCursor(previous => previous.line === line && previous.column === column ? previous : { line, column })}
           onScroll={captureEditorScroll}
           onSave={() => { void saveCurrent() }}
@@ -2051,14 +2254,14 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
             <>
               <div className="dsh-texedit-file-context-separator" role="separator" />
               <button type="button" role="menuitem" disabled={fileActionsDisabled || fileMenuProtected}
-                title={fileMenuProtected ? t('texFileRootProtected') : undefined}
+                data-texedit-tip={fileMenuProtected ? t('texFileRootProtected') : undefined}
                 onClick={() => {
                   const entry = fileMenuEntry
                   setFileMenu(null)
                   openRenameDialog(entry)
                 }}>{t('texRenameEntry')}</button>
               <button type="button" role="menuitem" disabled={fileActionsDisabled || fileMenuProtected}
-                title={fileMenuProtected ? t('texFileRootProtected') : undefined}
+                data-texedit-tip={fileMenuProtected ? t('texFileRootProtected') : undefined}
                 onClick={() => {
                   const entry = fileMenuEntry
                   setFileMenu(null)
@@ -2085,7 +2288,7 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                 <label className="dsh-texedit-file-dialog-field">
                   <span>{t('texFileLocation')}</span>
                   <input className="dsh-texedit-side-input" value={fileDialog.location}
-                    title={t('texFileLocationHint')} spellCheck={false}
+                    data-texedit-tip={t('texFileLocationHint')} spellCheck={false}
                     onChange={event => setFileDialog(current => current === null
                       ? current : { ...current, location: event.target.value, error: '' })} />
                 </label>
@@ -2126,6 +2329,30 @@ export function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSav
                 disabled={fileBusy}>{fileDialogTitle}</button>
             </div>
           </form>
+        </div>
+      )}
+      {pendingTabClose !== null && (
+        <div className="dsh-texedit-file-dialog-backdrop dsh-texedit-tab-close-backdrop" role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !tabCloseBusy) cancelTabClose()
+          }}>
+          <div className="dsh-texedit-file-dialog dsh-texedit-tab-close-dialog" role="dialog" aria-modal="true"
+            aria-label={t('texCloseUnsavedTitle')}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !tabCloseBusy) cancelTabClose()
+            }}>
+            <h2 className="dsh-texedit-file-dialog-title">{t('texCloseUnsavedTitle')}</h2>
+            <p>{t('texCloseUnsavedMessage', { file: pendingTabClose.relative })}</p>
+            {tabCloseError && <p className="dsh-texedit-file-dialog-error" role="alert">{tabCloseError}</p>}
+            <div className="dsh-texedit-file-dialog-actions">
+              <button type="button" className="dsh-texedit-btn" disabled={tabCloseBusy}
+                onClick={cancelTabClose}>{t('cancel')}</button>
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-danger" disabled={tabCloseBusy}
+                onClick={() => void resolveTabClose('discard')}>{t('texCloseUnsavedDiscard')}</button>
+              <button type="button" className="dsh-texedit-btn dsh-texedit-btn-primary" disabled={tabCloseBusy}
+                autoFocus onClick={() => void resolveTabClose('save')}>{t('texCloseUnsavedSave')}</button>
+            </div>
+          </div>
         </div>
       )}
     </section>

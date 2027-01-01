@@ -1,6 +1,6 @@
 {
   "name": "dsh-tex-edit",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Latex: a TeX-aware PDF review workbench for DSH. Edit LaTeX source beside the PDF, jump both ways with SyncTeX, and turn source-located annotations into compact AI instructions.",
   "keywords": [
     "dsh-plugin",

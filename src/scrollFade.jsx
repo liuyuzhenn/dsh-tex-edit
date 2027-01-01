@@ -6,7 +6,7 @@ const { useEffect, useLayoutEffect, useRef } = React
  * A bounded content block with a fixed header and a scrolling body. The edge
  * fades sit over the body only, so the header stays readable in place.
  */
-export function ScrollFade({ className, header, children, ...props }) {
+export function ScrollFade({ className, header, overlay, children, ...props }) {
   const wrapperRef = useRef(null)
   const scrollRef = useRef(null)
   const scheduleRef = useRef(null)
@@ -75,6 +75,7 @@ export function ScrollFade({ className, header, children, ...props }) {
           <div ref={scrollRef} className="dsh-texedit-scroll-body">
             {children}
           </div>
+          {overlay}
           <span className="dsh-texedit-scroll-shade top" aria-hidden="true" />
           <span className="dsh-texedit-scroll-shade bottom" aria-hidden="true" />
         </div>

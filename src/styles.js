@@ -5,6 +5,10 @@
  */
 export const CSS_TEXT = `
 .dsh-texview-root {
+  --dsh-texedit-toolbar-height: 38px;
+  --dsh-texedit-toolbar-control-height: 26px;
+  --dsh-texedit-toolbar-icon-size: 15px;
+  --dsh-texedit-toolbar-gap: 6px;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -14,6 +18,7 @@ export const CSS_TEXT = `
   box-sizing: border-box;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
   font-family: var(--dsh-font, sans-serif);
   font-size: 13px;
 }
@@ -23,9 +28,9 @@ export const CSS_TEXT = `
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--dsh-texedit-toolbar-gap);
   box-sizing: border-box;
-  min-height: 38px;
+  min-height: var(--dsh-texedit-toolbar-height);
   padding: 3px 24px 3px 8px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
@@ -38,7 +43,7 @@ export const CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 26px;
+  min-height: var(--dsh-texedit-toolbar-control-height);
   padding: 0 11px;
   border: 1px solid transparent;
   border-radius: var(--dsh-texedit-pill-radius, 999px);
@@ -48,7 +53,7 @@ export const CSS_TEXT = `
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.4;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
@@ -90,7 +95,7 @@ export const CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 26px;
+  min-height: var(--dsh-texedit-toolbar-control-height);
   padding: 0 11px;
   border: 1px solid transparent;
   border-radius: var(--dsh-texedit-pill-radius, 999px);
@@ -135,13 +140,13 @@ export const CSS_TEXT = `
   box-sizing: border-box;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
@@ -348,10 +353,10 @@ export const CSS_TEXT = `
   border-left: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
   /* The document rail stays prominent; the long outline gets a quieter one. */
-  --dsh-scrollbar-width: 8px;
-  --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
-  --dsh-scrollbar-thumb-border: 2px;
+  --dsh-scrollbar-width: 7px;
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  --dsh-scrollbar-thumb-hover: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  --dsh-scrollbar-thumb-border: 0px;
   --dsh-scrollbar-track-margin: 4px;
 }
 

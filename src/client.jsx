@@ -5,6 +5,7 @@ import { FastPdfBody } from './FastPdf.jsx'
 import { RENDERER_ID } from './engine.js'
 import { zh, en } from './locales.js'
 import { MAX_PDF_BYTES, readSessionFileBytes, sessionFileOf } from './previewFile.js'
+import { installTooltips, TOOLTIP_CSS } from './tooltip.js'
 
 const LOCALE_NAMESPACE = 'texEditReview'
 
@@ -26,10 +27,11 @@ export default {
     ctx.effect(() => {
       const style = document.createElement('style')
       style.setAttribute('data-dsh-tex-edit', '')
-      style.textContent = `${SCROLLBAR_CSS}\n${CSS_TEXT}\n${ANNOTATION_CSS}`
+      style.textContent = `${SCROLLBAR_CSS}\n${CSS_TEXT}\n${ANNOTATION_CSS}\n${TOOLTIP_CSS}`
       document.head.append(style)
       return () => style.remove()
     }, 'dsh-tex-edit: styles')
+    ctx.effect(installTooltips, 'dsh-tex-edit: tooltips')
 
     ctx.effect(() => ctx.documentPreviews.register({
       id: RENDERER_ID,

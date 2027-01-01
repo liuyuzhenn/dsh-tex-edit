@@ -14,9 +14,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -43,6 +43,10 @@ var define_PDFJS_ASSETS_B64_default = { cMapUrl: { "78-EUC-H.bcmap": "AuBSQ29weX
 // src/styles.js
 var CSS_TEXT = `
 .dsh-texview-root {
+  --dsh-texedit-toolbar-height: 38px;
+  --dsh-texedit-toolbar-control-height: 26px;
+  --dsh-texedit-toolbar-icon-size: 15px;
+  --dsh-texedit-toolbar-gap: 6px;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -52,6 +56,7 @@ var CSS_TEXT = `
   box-sizing: border-box;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
   font-family: var(--dsh-font, sans-serif);
   font-size: 13px;
 }
@@ -61,9 +66,9 @@ var CSS_TEXT = `
   display: flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--dsh-texedit-toolbar-gap);
   box-sizing: border-box;
-  min-height: 38px;
+  min-height: var(--dsh-texedit-toolbar-height);
   padding: 3px 24px 3px 8px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
@@ -76,7 +81,7 @@ var CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 26px;
+  min-height: var(--dsh-texedit-toolbar-control-height);
   padding: 0 11px;
   border: 1px solid transparent;
   border-radius: var(--dsh-texedit-pill-radius, 999px);
@@ -86,7 +91,7 @@ var CSS_TEXT = `
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.4;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
@@ -128,7 +133,7 @@ var CSS_TEXT = `
   justify-content: center;
   box-sizing: border-box;
   min-width: 30px;
-  height: 26px;
+  min-height: var(--dsh-texedit-toolbar-control-height);
   padding: 0 11px;
   border: 1px solid transparent;
   border-radius: var(--dsh-texedit-pill-radius, 999px);
@@ -173,13 +178,13 @@ var CSS_TEXT = `
   box-sizing: border-box;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
@@ -386,10 +391,10 @@ var CSS_TEXT = `
   border-left: 0.5px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
   /* The document rail stays prominent; the long outline gets a quieter one. */
-  --dsh-scrollbar-width: 8px;
-  --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
-  --dsh-scrollbar-thumb-border: 2px;
+  --dsh-scrollbar-width: 7px;
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  --dsh-scrollbar-thumb-hover: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  --dsh-scrollbar-thumb-border: 0px;
   --dsh-scrollbar-track-margin: 4px;
 }
 
@@ -634,14 +639,10 @@ var CSS_TEXT = `
 
 // src/scrollbarStyles.js
 var SCROLLBAR_CSS = `
-/* Keep the PDF reader scrollbar visible and easy to grab. */
 [data-tex-preview] [data-document-zoom-scrollport],
 [data-textpreview-body]:has([data-tex-preview]) {
   --dsh-scrollbar-width: 12px;
-  --dsh-scrollbar-thumb: #9aa1a8;
-  --dsh-scrollbar-thumb-hover: #7f8790;
-  --dsh-scrollbar-thumb-border: 2px;
-  --dsh-scrollbar-track-margin: 6px;
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
 }
 
 [data-tex-preview] [data-document-zoom-scrollport]::-webkit-scrollbar,
@@ -650,32 +651,11 @@ var SCROLLBAR_CSS = `
   height: 12px;
 }
 
-[data-tex-preview] [data-document-zoom-scrollport]::-webkit-scrollbar-track,
-[data-textpreview-body]:has([data-tex-preview])::-webkit-scrollbar-track {
-  margin-block: 6px;
-  background-color: var(--dsw-alias-border-l1);
-  border-radius: 999px;
-}
-
-[data-tex-preview] [data-document-zoom-scrollport]::-webkit-scrollbar-thumb,
-[data-textpreview-body]:has([data-tex-preview])::-webkit-scrollbar-thumb {
-  min-height: 44px;
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background-color: var(--dsh-scrollbar-thumb);
-  background-clip: content-box;
-}
-
-[data-tex-preview] [data-document-zoom-scrollport]::-webkit-scrollbar-thumb:hover,
-[data-textpreview-body]:has([data-tex-preview])::-webkit-scrollbar-thumb:hover {
-  background-color: var(--dsh-scrollbar-thumb-hover);
-}
-
 @supports not selector(::-webkit-scrollbar) {
   [data-tex-preview] [data-document-zoom-scrollport],
   [data-textpreview-body]:has([data-tex-preview]) {
     scrollbar-width: thin;
-    scrollbar-color: var(--dsh-scrollbar-thumb) var(--dsw-alias-border-l1);
+    scrollbar-color: var(--dsh-scrollbar-thumb) transparent;
   }
 }
 `;
@@ -695,6 +675,7 @@ var ANNOTATION_CSS = `
   --dsh-texedit-text-annotation-solid: color-mix(in srgb, var(--dsh-texedit-text-annotation-accent) 22%, #ffffff);
   --dsh-texedit-text-annotation-ink: color-mix(in srgb, var(--dsh-texedit-text-annotation-accent) 72%, #0f172a);
   --dsh-texedit-highlight-ink: color-mix(in srgb, var(--dsh-texedit-highlight-accent) 80%, #0f172a);
+  --dsh-texedit-active-blue: color-mix(in srgb, #2563eb 55%, transparent);
   /* The annotation panel follows the selected theme accent (including the
      neutral DSH light/dark accents); only marks drawn on white PDF paper use
      the chromatic fallback above. */
@@ -769,13 +750,13 @@ var ANNOTATION_CSS = `
   padding: 12px;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   font-size: 13px;
@@ -785,6 +766,8 @@ var ANNOTATION_CSS = `
 .dsh-texedit-inline-composer[data-source-theme]:not([data-source-theme="default"]):not([data-source-theme="light"]):not([data-source-theme="dark"]) {
   --dsw-alias-bg-base: var(--dsh-src-chrome-bg, var(--dsh-src-bg));
   --dsw-alias-bg-document-preview: var(--dsh-src-bg);
+  --dsw-alias-bg-layer-1: var(--dsh-src-gutter-bg);
+  --dsw-alias-bg-layer-2: var(--dsh-src-gutter-bg);
   --dsw-alias-label-primary: var(--dsh-src-fg);
   --dsw-alias-label-secondary: var(--dsh-src-muted);
   --dsw-alias-label-tertiary: var(--dsh-src-muted);
@@ -849,33 +832,52 @@ var ANNOTATION_CSS = `
   outline-offset: 1px;
 }
 
+.dsh-texedit-inline-field { position: relative; }
+
 .dsh-texedit-inline-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 76px;
+  /* Reserve two lines so replacing the wrapped hint with text never shrinks the editor. */
+  min-height: calc(2lh + 26px);
   max-height: min(180px, 35vh);
   resize: vertical;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid var(--dsh-texedit-field-border);
+  border-radius: 10px;
   outline: none;
-  background: color-mix(in srgb, var(--dsw-alias-bg-base) 45%, transparent);
-  color: var(--dsw-alias-label-primary);
+  background-color: var(--dsh-texedit-field-bg);
+  color: var(--dsh-texedit-field-ink);
   font: inherit;
-  font-size: 13px;
-  line-height: 1.55;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  font-size: 14px;
+  line-height: 1.5;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.dsh-texedit-inline-input::placeholder {
-  color: var(--dsw-alias-label-secondary);
-  opacity: 0.72;
+.dsh-texedit-inline-placeholder {
+  position: absolute;
+  inset: 13px 13px auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  color: var(--dsh-texedit-field-placeholder);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .dsh-texedit-inline-input:focus {
-  border-color: transparent;
-  box-shadow: var(--dsh-texedit-input-focus-glow);
+  border-color: color-mix(in srgb, #2563eb 58%, var(--dsh-texedit-field-border));
+  background-color: var(--dsh-texedit-field-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2563eb 10%, transparent);
+}
+
+@supports (field-sizing: content) {
+  .dsh-texedit-inline-input {
+    field-sizing: content;
+  }
 }
 
 .dsh-texedit-inline-actions {
@@ -987,8 +989,8 @@ var ANNOTATION_CSS = `
 .dsh-texedit-tool-icon {
   display: block;
   flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
+  width: var(--dsh-texedit-toolbar-icon-size, 15px);
+  height: var(--dsh-texedit-toolbar-icon-size, 15px);
   pointer-events: none;
 }
 
@@ -1047,17 +1049,27 @@ var ANNOTATION_CSS = `
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 40%, transparent);
   background-image: var(--dsh-texedit-panel-shade);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
-  --dsh-scrollbar-width: 8px;
-  --dsh-scrollbar-thumb: var(--dsw-alias-border-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-label-secondary);
-  --dsh-scrollbar-thumb-border: 2px;
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
+  --dsh-scrollbar-width: 7px;
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  --dsh-scrollbar-thumb-hover: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+  --dsh-scrollbar-thumb-border: 0px;
   --dsh-scrollbar-track-margin: 4px;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.dsh-texedit-panel-clip {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .dsh-texedit-panel-sticky {
@@ -1069,26 +1081,33 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   margin: 0;
   padding: 10px var(--dsh-texedit-panel-inset) 0;
-  background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 50%, transparent);
+  background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 40%, transparent);
   background-image: var(--dsh-texedit-panel-shade);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
-  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
+  box-shadow: 0 6px 14px color-mix(in srgb, #000 6%, transparent);
 }
 
 .dsh-texedit-panel-scroll {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  /* Start the scroll viewport below the sticky header so its scrollbar never
+     runs through the title bar. Cards continue to start with the same gap. */
+  margin-top: var(--dsh-texedit-panel-head-height, 0px);
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--dsh-texedit-panel-head-height, 0px) var(--dsh-texedit-panel-inset) 20px;
-  scroll-padding-top: calc(var(--dsh-texedit-panel-head-height, 0px) + 8px);
+  padding: 12px var(--dsh-texedit-panel-inset) 20px;
+  /* Subtract measured scrollbar width and right frame, not an assumed constant:
+     overlay scrollbars occupy zero and the host's native rail may be themed. */
+  padding-right: max(0px, calc(var(--dsh-texedit-panel-inset) - var(--dsh-texedit-panel-scrollbar-actual, var(--dsh-scrollbar-width))));
+  scroll-padding-top: 12px;
 }
 
 .dsh-texedit-panel-scroll::-webkit-scrollbar-track {
-  margin-top: calc(var(--dsh-scrollbar-track-margin) + var(--dsh-texedit-panel-head-height, 0px));
+  margin-top: var(--dsh-scrollbar-track-margin);
   margin-bottom: var(--dsh-scrollbar-track-margin);
 }
 
@@ -1174,7 +1193,7 @@ var ANNOTATION_CSS = `
   flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--dsh-texedit-panel-gap);
+  gap: var(--dsh-texedit-toolbar-gap, 6px);
   min-width: 0;
   margin: 0;
 }
@@ -1209,10 +1228,15 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-ai-btn {
   min-width: 60px;
-  min-height: 26px;
-  padding: 0 16px;
+  min-height: var(--dsh-texedit-toolbar-control-height, 26px);
+  padding: 0 12px;
   border-radius: var(--dsh-texedit-pill-radius, 999px);
   corner-shape: round;
+}
+
+.dsh-texedit-ai-btn-secondary,
+.dsh-texedit-ai-btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent);
 }
 
 .dsh-texedit-btn:hover:not(:disabled) {
@@ -1289,28 +1313,6 @@ var ANNOTATION_CSS = `
   font-size: 12px;
 }
 
-.dsh-texedit-btn-small.dsh-texedit-delete-btn {
-  min-width: 60px;
-  min-height: 26px;
-  padding: 0 16px;
-  border-color: transparent;
-  border-radius: var(--dsh-texedit-pill-radius, 999px);
-  corner-shape: round;
-  background: var(--dsh-texedit-pill-bg);
-  color: var(--dsw-alias-state-error-primary);
-}
-
-.dsh-texedit-btn-small.dsh-texedit-delete-btn:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--dsh-texedit-pill-bg-hover);
-  color: var(--dsw-alias-state-error-primary);
-}
-
-.dsh-texedit-btn-small.dsh-texedit-delete-btn:active:not(:disabled) {
-  background: var(--dsh-texedit-pill-bg-active);
-  color: var(--dsw-alias-state-error-primary);
-}
-
 .dsh-texedit-btn-small.dsh-texedit-compile-btn {
   min-width: 60px;
   min-height: 26px;
@@ -1320,143 +1322,139 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-empty {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
   margin: 0;
-  padding: 14px 2px;
-  color: var(--dsw-alias-label-secondary);
+  padding: 8px 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-primary);
   line-height: 1.65;
 }
 
+/* Shared by the panel comment field, the PDF inline annotation composer and
+   the search fields: a white elevated surface, tinted at rest, with a blue
+   focus ring. */
+.dsh-texedit-card,
+.dsh-texedit-inline-composer,
+.dsh-texedit-search-panel {
+  --dsh-texedit-field-surface: var(--dsw-alias-bg-layer-1, var(--dsh-texedit-panel-bg, var(--dsw-alias-bg-document-preview, #ffffff)));
+  --dsh-texedit-field-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 3.5%, var(--dsh-texedit-field-surface));
+  --dsh-texedit-field-border: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  --dsh-texedit-field-ink: color-mix(in srgb, var(--dsw-alias-label-primary) 92%, var(--dsh-texedit-field-surface));
+  --dsh-texedit-field-placeholder: color-mix(in srgb, var(--dsw-alias-label-primary) 43%, var(--dsh-texedit-field-surface));
+}
+
 .dsh-texedit-card {
-  --dsh-texedit-card-bg-image:
-    linear-gradient(
-      color-mix(in srgb, #fff 4%, transparent),
-      color-mix(in srgb, #fff 4%, transparent)
-    ),
-    var(--dsh-texedit-panel-bg-image);
+  --dsh-texedit-card-surface: var(--dsh-texedit-field-surface);
+  --dsh-texedit-card-ink: var(--dsh-texedit-field-ink);
+  --dsh-texedit-card-heading: color-mix(in srgb, var(--dsw-alias-label-primary) 67%, var(--dsh-texedit-card-surface));
+  --dsh-texedit-card-muted: color-mix(in srgb, var(--dsw-alias-label-primary) 50%, var(--dsh-texedit-card-surface));
+  --dsh-texedit-card-faint: var(--dsh-texedit-field-placeholder);
+  --dsh-texedit-card-border: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  --dsh-texedit-card-divider: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  --dsh-texedit-card-field-bg: var(--dsh-texedit-field-bg);
+  --dsh-texedit-card-field-border: var(--dsh-texedit-field-border);
+  --dsh-texedit-card-open-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  --dsh-texedit-card-open-ink: color-mix(in srgb, var(--dsw-alias-label-primary) 82%, var(--dsh-texedit-card-surface));
+  --dsh-texedit-card-resolved-bg: color-mix(in srgb, #438251 10%, var(--dsh-texedit-card-surface));
+  --dsh-texedit-card-resolved-ink: color-mix(in srgb, #438251 88%, var(--dsw-alias-label-primary));
+  --dsh-texedit-card-danger: color-mix(in srgb, #d94b4b 88%, var(--dsw-alias-label-primary));
   --dsh-texedit-card-section-gap: 12px;
-  --dsh-texedit-card-rule-inset: 4px;
-  margin: 0 0 var(--dsh-texedit-panel-gap, 12px);
-  padding: 14px 14px 16px;
+  --dsh-texedit-card-rule-inset: 0px;
+  margin: 0 0 10px;
+  padding: 16px;
   position: relative;
-  border: 1px solid transparent;
-  border-radius: 18px;
-  background-color: var(--dsh-texedit-panel-bg);
-  background-image: var(--dsh-texedit-card-bg-image);
+  border: 1px solid var(--dsh-texedit-card-border);
+  border-radius: 12px;
+  background-color: var(--dsh-texedit-card-surface);
+  background-image: none;
   box-shadow:
-    0 1px 2px color-mix(in srgb, #000 8%, transparent),
-    0 4px 12px color-mix(in srgb, #000 6%, transparent);
+    0 1px 2px color-mix(in srgb, #000 4%, transparent),
+    0 2px 8px color-mix(in srgb, #000 2.5%, transparent);
   cursor: pointer;
   outline: 3px solid transparent;
   outline-offset: 1px;
-  transform-origin: center;
-  transition: opacity 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.2, 0.7, 0.3, 1), outline-color 300ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease, outline-color 300ms ease;
 }
 
 .dsh-texedit-card:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
   box-shadow:
-    0 2px 4px color-mix(in srgb, #000 9%, transparent),
-    0 8px 22px color-mix(in srgb, #000 9%, transparent);
-  z-index: 1;
-  transform: scale(1.004);
+    0 1px 3px color-mix(in srgb, #000 5%, transparent),
+    0 3px 10px color-mix(in srgb, #000 3.5%, transparent);
 }
 
-/* Brief locator frame after jumping from a PDF pin to its annotation card. */
-.dsh-texedit-card[data-reveal-flash="true"] {
-  outline-color: color-mix(in srgb, #2563eb 55%, transparent);
+/* The locator flash and the persistent active selection share one blue frame.
+   Active cards keep it after the reveal flash clears. */
+.dsh-texedit-card[data-reveal-flash="true"],
+.dsh-texedit-card[data-active="true"] {
+  outline-color: var(--dsh-texedit-active-blue);
 }
 
-.dsh-texedit-card[data-status="resolved"] {
-  opacity: 0.7;
-}
-
-.dsh-texedit-status-switch {
+.dsh-texedit-card-status {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  min-width: 0;
   box-sizing: border-box;
-  height: 28px;
-  padding: 2px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
-}
-
-.dsh-texedit-status-choice {
-  height: 22px;
-  padding: 0 10px;
+  height: 26px;
+  padding: 0 11px;
   border: 0;
   border-radius: 999px;
   corner-shape: round;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsh-texedit-card-open-bg);
+  color: var(--dsh-texedit-card-open-ink);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  line-height: 22px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.dsh-texedit-card-status {
+  appearance: none;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
-.dsh-texedit-status-choice:hover:not([aria-pressed="true"]) {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
-  color: var(--dsw-alias-label-primary);
+button.dsh-texedit-card-status:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent);
+  color: var(--dsh-texedit-card-ink);
 }
 
-.dsh-texedit-status-choice[aria-pressed="true"] {
-  background: var(--dsh-texedit-pill-bg-active);
-  color: var(--dsw-alias-label-primary);
-  font-weight: 600;
-  cursor: default;
-  box-shadow: none;
+button.dsh-texedit-card-status:active {
+  transform: scale(0.98);
 }
 
-.dsh-texedit-status-choice:active:not(:disabled):not([aria-pressed="true"]) {
-  transform: scale(0.97);
-}
-
-.dsh-texedit-status-choice:focus-visible {
+button.dsh-texedit-card-status:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 1px;
 }
 
-.dsh-texedit-ai-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  box-sizing: border-box;
-  height: 26px;
-  padding: 0 8px;
-  border: 0.5px solid transparent;
-  border-radius: 999px;
-  corner-shape: round;
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: default;
+.dsh-texedit-card-status[data-status="resolved"] {
+  background: var(--dsh-texedit-card-resolved-bg);
+  color: var(--dsh-texedit-card-resolved-ink);
 }
 
-.dsh-texedit-ai-status::before {
-  content: '';
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: currentColor;
+button.dsh-texedit-card-status[data-status="resolved"]:hover {
+  background: color-mix(in srgb, #438251 16%, var(--dsh-texedit-card-surface));
+  color: var(--dsh-texedit-card-resolved-ink);
 }
 
-.dsh-texedit-ai-status[data-status="working"] {
-  border-color: color-mix(in srgb, #3b82f6 30%, transparent);
-  background: color-mix(in srgb, #3b82f6 9%, transparent);
-  color: color-mix(in srgb, #2563eb 80%, var(--dsw-alias-label-primary));
+.dsh-texedit-card-status[data-status="working"] {
+  background: color-mix(in srgb, #3b82f6 10%, var(--dsh-texedit-card-surface));
+  color: color-mix(in srgb, #2563eb 82%, var(--dsw-alias-label-primary));
 }
 
-.dsh-texedit-ai-status[data-status="review"] {
-  border-color: color-mix(in srgb, #16a34a 30%, transparent);
-  background: color-mix(in srgb, #16a34a 9%, transparent);
-  color: color-mix(in srgb, #15803d 82%, var(--dsw-alias-label-primary));
+.dsh-texedit-card-status[data-status="review"] {
+  background: color-mix(in srgb, #16a34a 10%, var(--dsh-texedit-card-surface));
+  color: color-mix(in srgb, #15803d 84%, var(--dsw-alias-label-primary));
 }
 
 .dsh-texedit-source-content,
@@ -1474,9 +1472,9 @@ var ANNOTATION_CSS = `
   background: transparent;
   max-height: 200px;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  font-size: 12.5px;
-  line-height: 1.55;
+  color: var(--dsh-texedit-card-ink);
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -1500,16 +1498,16 @@ var ANNOTATION_CSS = `
   left: var(--dsh-texedit-card-rule-inset);
   right: var(--dsh-texedit-card-rule-inset);
   height: 1px;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  background: var(--dsh-texedit-card-divider);
   pointer-events: none;
 }
 
 .dsh-texedit-card .dsh-texedit-scroll-header {
-  padding: 0 4px 4px;
+  padding: 0;
 }
 
 .dsh-texedit-card .dsh-texedit-scroll-body {
-  padding: 0 4px 2px;
+  padding: 8px 0 0;
 }
 
 .dsh-texedit-scroll-fade .dsh-texedit-scroll-content {
@@ -1580,8 +1578,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
 }
 
 .dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-button {
@@ -1597,15 +1595,15 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-thumb {
   min-height: 32px;
-  border: 2px solid transparent;
+  border: 0;
   border-radius: 999px;
   corner-shape: round;
-  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+  background-color: var(--dsh-texedit-scroll-thumb-color, transparent);
   background-clip: padding-box;
 }
 
 .dsh-texedit-scroll-fade .dsh-texedit-scroll-body::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 46%, transparent);
+  background-color: var(--dsh-texedit-scroll-thumb-color, transparent);
   background-clip: padding-box;
 }
 
@@ -1616,7 +1614,7 @@ var ANNOTATION_CSS = `
 @supports not selector(::-webkit-scrollbar) {
   .dsh-texedit-scroll-fade .dsh-texedit-scroll-body {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent) transparent;
   }
 }
 
@@ -1634,13 +1632,12 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-card .dsh-texedit-agent-label,
 .dsh-texedit-card .dsh-texedit-review-title {
-  color: var(--dsw-alias-label-secondary);
-}
-
-.dsh-texedit-card .dsh-texedit-agent-label {
-  margin-bottom: 4px;
+  margin: 0;
+  color: var(--dsh-texedit-card-heading);
   font-size: 13px;
-  letter-spacing: 0.01em;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 
 .dsh-texedit-agent-changes code {
@@ -1666,13 +1663,13 @@ var ANNOTATION_CSS = `
   padding: 0;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   overflow: hidden;
@@ -1789,7 +1786,7 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-card .dsh-texedit-review-head,
 .dsh-texedit-card .dsh-texedit-review-actions {
-  padding-inline: 4px;
+  padding-inline: 0;
 }
 
 .dsh-texedit-review-title {
@@ -1948,13 +1945,11 @@ var ANNOTATION_CSS = `
   font-size: 13px;
   line-height: 1.55;
   tab-size: 2;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, transparent) transparent;
 }
 
 .dsh-texedit-diff::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 .dsh-texedit-diff::-webkit-scrollbar-button {
@@ -1964,10 +1959,10 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-diff::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: 0;
   border-radius: 999px;
   corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
   background-clip: padding-box;
 }
 
@@ -2116,16 +2111,17 @@ var ANNOTATION_CSS = `
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  min-height: 32px;
   margin-bottom: 0;
 }
 
 .dsh-texedit-ai-select {
   flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 0 1px 0 2px;
-  accent-color: var(--dsw-alias-brand-primary);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--dsh-texedit-card-ink);
   cursor: pointer;
 }
 
@@ -2138,14 +2134,15 @@ var ANNOTATION_CSS = `
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
   min-width: 0;
-  padding: 2px 3px;
+  overflow: hidden;
+  padding: 2px 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   appearance: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsh-texedit-card-ink);
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -2155,33 +2152,125 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-card-title:hover {
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsh-texedit-card-ink);
 }
 
-.dsh-texedit-badge {
+.dsh-texedit-card-number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsh-texedit-card-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dsh-texedit-card-head-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.dsh-texedit-card-menu-trigger {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  box-sizing: border-box;
+  border: 0;
   border-radius: 50%;
   corner-shape: round;
   appearance: none;
-  background: color-mix(in srgb, var(--dsh-texedit-theme-annotation-accent) 26%, var(--dsw-alias-bg-base));
-  color: color-mix(in srgb, var(--dsh-texedit-theme-annotation-accent) 72%, var(--dsw-alias-label-primary));
-  font-size: 11px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+  background: transparent;
+  color: var(--dsh-texedit-card-heading);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
 }
 
-.dsh-texedit-where {
-  flex: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.dsh-texedit-card-menu-trigger:hover,
+.dsh-texedit-card-menu-trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
+  color: var(--dsh-texedit-card-ink);
+}
+
+.dsh-texedit-card-menu-trigger:active {
+  transform: scale(0.96);
+}
+
+.dsh-texedit-card-menu-trigger:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.dsh-texedit-card-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 1400;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(72px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 4px;
+  border: 0.5px solid transparent;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--dsh-texedit-card-surface) 40%, transparent);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 4%, transparent),
+    color-mix(in srgb, #000 4%, transparent)
+  );
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
+  box-shadow:
+    0 8px 24px color-mix(in srgb, #000 15%, transparent),
+    0 2px 6px color-mix(in srgb, #000 8%, transparent);
+  color: var(--dsh-texedit-card-ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.dsh-texedit-card-menu-danger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  appearance: none;
+  background: transparent;
+  color: var(--dsh-texedit-card-danger);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.dsh-texedit-card-menu-danger:hover,
+.dsh-texedit-card-menu-danger:focus-visible {
+  background: color-mix(in srgb, #d94b4b 10%, transparent);
+}
+
+.dsh-texedit-card-menu-danger:focus-visible {
+  outline: 2px solid color-mix(in srgb, #d94b4b 60%, transparent);
+  outline-offset: -2px;
 }
 
 .dsh-texedit-quote {
@@ -2198,32 +2287,32 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-source-content .dsh-texedit-quote {
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .dsh-texedit-comment {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 64px;
+  min-height: 48px;
   max-height: 260px;
   resize: none;
-  padding: 10px 11px;
+  padding: 12px;
   border: 0;
   border-radius: 0;
   outline: none;
   background: transparent;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsh-texedit-card-ink);
   font: inherit;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.5;
   box-shadow: none;
 }
 
@@ -2236,8 +2325,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-comment::placeholder {
-  color: var(--dsw-alias-label-secondary);
-  opacity: 0.72;
+  color: var(--dsh-texedit-card-faint);
+  opacity: 1;
 }
 
 .dsh-texedit-comment:focus-visible {
@@ -2246,13 +2335,15 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-annotation-comment-input {
-  --dsh-texedit-comment-bg: color-mix(in srgb, #808080 4%, var(--dsw-alias-bg-base));
+  --dsh-texedit-comment-bg: var(--dsh-texedit-card-field-bg);
   overflow: visible;
 }
 
 .dsh-texedit-annotation-comment-input .dsh-texedit-scroll-body-wrap {
-  border: 1px solid transparent;
-  border-radius: 14px;
+  container-type: inline-size;
+  margin-top: 8px;
+  border: 1px solid var(--dsh-texedit-card-field-border);
+  border-radius: 10px;
   background: var(--dsh-texedit-comment-bg);
   box-shadow: none;
   overflow: hidden;
@@ -2264,12 +2355,9 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-annotation-comment-input:focus-within .dsh-texedit-scroll-body-wrap {
-  border-color: transparent;
-  box-shadow: var(--dsh-texedit-input-focus-glow);
-}
-
-.dsh-texedit-annotation-comment-input:focus-within {
-  --dsh-texedit-comment-bg: var(--dsw-alias-bg-base);
+  --dsh-texedit-comment-bg: var(--dsh-texedit-card-surface);
+  border-color: color-mix(in srgb, #2563eb 58%, var(--dsh-texedit-card-field-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2563eb 10%, transparent);
 }
 
 .dsh-texedit-annotation-comment-input .dsh-texedit-scroll-shade.top {
@@ -2288,6 +2376,29 @@ var ANNOTATION_CSS = `
     var(--dsh-texedit-comment-bg) 18%,
     transparent 100%
   );
+}
+
+.dsh-texedit-comment-hint {
+  display: none;
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  z-index: 2;
+  color: var(--dsh-texedit-card-faint);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@container (min-width: 600px) {
+  .dsh-texedit-comment-hint {
+    display: block;
+  }
+
+  .dsh-texedit-annotation-comment-input[data-empty="true"] .dsh-texedit-comment {
+    padding-right: 112px;
+  }
 }
 
 .dsh-texedit-card-actions {
@@ -2338,12 +2449,16 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-mark-text {
   background: var(--dsh-texedit-text-annotation-bg);
-  box-shadow: inset 0 -1px 0 var(--dsh-texedit-highlight-ink);
 }
 
 .dsh-texedit-mark-text[data-draft="true"] {
   background: var(--dsh-texedit-text-annotation-bg);
   outline: 1px dashed var(--dsh-texedit-highlight-ink);
+  outline-offset: 1px;
+}
+
+.dsh-texedit-mark-text[data-active="true"] {
+  outline: 1px dashed color-mix(in srgb, var(--dsh-texedit-highlight-accent) 72%, transparent);
   outline-offset: 1px;
 }
 
@@ -2382,7 +2497,7 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-pin:hover,
 .dsh-texedit-pin[data-active="true"] {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsh-texedit-text-annotation-ink) 22%, transparent);
+  box-shadow: 0 0 0 3px var(--dsh-texedit-active-blue);
 }
 
 .dsh-texedit-pin:focus-visible {
@@ -2409,7 +2524,7 @@ var ANNOTATION_CSS = `
   transform: translate(-45%, -55%) scale(1.2);
   box-shadow:
     0 0 0 1.5px var(--dsw-alias-bg-base),
-    0 0 0 4px color-mix(in srgb, var(--dsh-texedit-text-annotation-ink) 52%, transparent);
+    0 0 0 4px var(--dsh-texedit-active-blue);
 }
 
 .dsh-texedit-panel-overlay {
@@ -2422,12 +2537,110 @@ var ANNOTATION_CSS = `
   min-width: 240px;
   min-height: 180px;
   height: auto;
-  resize: both;
+  resize: none;
+  overflow: visible;
   border: 0.5px solid transparent;
   border-radius: 18px;
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   max-width: calc(100% - 16px);
   transition: opacity 140ms ease;
+}
+
+/* The floating panel is resized from any edge or corner. Corner grips have an
+   8px reach on both sides of the corner. The right/bottom edge strips stay
+   outside where they would cover the rail; the SE corner's inner grip sits
+   immediately left of the rail so the scrollbar stays draggable. */
+.dsh-texedit-panel-resize {
+  position: absolute;
+  z-index: 9;
+  background: transparent;
+  touch-action: none;
+}
+
+.dsh-texedit-panel-resize[data-dir="n"] {
+  top: -8px;
+  left: 8px;
+  right: 8px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.dsh-texedit-panel-resize[data-dir="s"] {
+  bottom: -8px;
+  left: 8px;
+  right: 8px;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.dsh-texedit-panel-resize[data-dir="w"] {
+  top: 8px;
+  bottom: 8px;
+  left: -8px;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.dsh-texedit-panel-resize[data-dir="e"] {
+  top: 8px;
+  bottom: 8px;
+  right: -8px;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.dsh-texedit-panel-resize[data-dir="nw"] {
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  z-index: 11;
+  cursor: nwse-resize;
+}
+
+.dsh-texedit-panel-resize[data-dir="ne"] {
+  top: -8px;
+  right: -8px;
+  width: 16px;
+  height: 16px;
+  z-index: 11;
+  cursor: nesw-resize;
+}
+
+.dsh-texedit-panel-resize[data-dir="sw"] {
+  bottom: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  z-index: 11;
+  cursor: nesw-resize;
+}
+
+.dsh-texedit-panel-resize.dsh-texedit-panel-resize-se-bottom {
+  bottom: -8px;
+  right: -8px;
+  width: 16px;
+  height: 8px;
+  z-index: 11;
+  cursor: nwse-resize;
+}
+
+.dsh-texedit-panel-resize.dsh-texedit-panel-resize-se-right {
+  bottom: 0;
+  right: -8px;
+  width: 8px;
+  height: 8px;
+  z-index: 11;
+  cursor: nwse-resize;
+}
+
+.dsh-texedit-panel-resize.dsh-texedit-panel-resize-se-inner {
+  bottom: 0;
+  right: var(--dsh-scrollbar-width, 7px);
+  width: 8px;
+  height: 8px;
+  z-index: 11;
+  cursor: nwse-resize;
 }
 
 .dsh-texedit-panel-overlay[data-source-active="true"] {
@@ -2442,31 +2655,6 @@ var ANNOTATION_CSS = `
 
 .dsh-texedit-panel-overlay .dsh-texedit-panel-head:active {
   cursor: grabbing;
-}
-
-.dsh-texedit-source-ref {
-  display: block;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: color-mix(in srgb, var(--dsw-alias-label-secondary) 88%, transparent);
-  font: 12px/1.5 Consolas, 'SFMono-Regular', monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dsh-texedit-source-ref[data-state="locating"] {
-  opacity: 0.72;
-}
-
-.dsh-texedit-source-ref[data-state="unmapped"] {
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
-  color: var(--dsw-alias-label-secondary);
 }
 
 .dsh-texedit-source-pulse {
@@ -2494,8 +2682,8 @@ var ANNOTATION_CSS = `
   width: 7px;
   min-width: 7px;
   box-sizing: border-box;
-  border-left: 0.5px solid var(--dsw-alias-border-l1);
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
+  border-left: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
   background: var(--dsw-alias-bg-layer-1);
   cursor: col-resize;
   touch-action: none;
@@ -2524,6 +2712,11 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code {
+  --dsh-scrollbar-width: 12px;
+  /* One crisp, subtle separator for the whole source pane. Avoid mixing
+     0.5px borders and different theme border tokens: rounding makes them
+     visibly different in weight and contrast. */
+  --dsh-texedit-divider: color-mix(in srgb, var(--dsw-alias-label-primary) 20%, transparent);
   --dsh-src-bg: var(--dsw-alias-bg-layer-1);
   --dsh-src-gutter-bg: var(--dsw-alias-bg-layer-2);
   --dsh-src-fg: var(--dsw-alias-label-primary);
@@ -2598,11 +2791,11 @@ var ANNOTATION_CSS = `
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: var(--dsh-texedit-toolbar-gap, 6px);
   box-sizing: border-box;
-  min-height: 38px;
+  min-height: var(--dsh-texedit-toolbar-height, 38px);
   padding: 4px 6px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+  border-bottom: 1px solid var(--dsh-texedit-divider);
   background: var(--dsw-alias-bg-base);
 }
 
@@ -2631,7 +2824,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-tab-actions .dsh-texedit-btn {
-  min-height: 26px;
+  min-height: var(--dsh-texedit-toolbar-control-height, 26px);
   padding: 0 12px;
   border-radius: var(--dsh-texedit-pill-radius, 999px);
   corner-shape: round;
@@ -2728,13 +2921,13 @@ var ANNOTATION_CSS = `
   overscroll-behavior: contain;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
@@ -2742,7 +2935,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-theme-menu::-webkit-scrollbar {
-  width: 10px;
+  width: 7px;
 }
 
 .dsh-texedit-theme-menu::-webkit-scrollbar-track {
@@ -2751,15 +2944,15 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-theme-menu::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
+  border: 0;
   border-radius: 999px;
   corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
   background-clip: padding-box;
 }
 
 .dsh-texedit-theme-menu::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
   background-clip: padding-box;
 }
 
@@ -2829,18 +3022,18 @@ var ANNOTATION_CSS = `
   max-height: calc(100% - 18px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  --dsh-scrollbar-width: 7px;
   padding: 6px 12px 8px;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  /* Share the annotation panel's frosted surface. */
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  /* Match the annotation panel's sticky header: 24% tint and blur only. */
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
   font-size: var(--dsh-texedit-control-font-size);
@@ -2966,7 +3159,8 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-settings-panel select:disabled,
-.dsh-texedit-settings-input:disabled {
+.dsh-texedit-settings-input:disabled,
+.dsh-texedit-settings-panel .dsh-texedit-theme-picker:disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -2996,46 +3190,78 @@ var ANNOTATION_CSS = `
 .dsh-texedit-switch {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 20px;
+  width: 44px;
+  height: 26px;
   margin: 0;
   border: 0;
   border-radius: 999px;
   corner-shape: round;
   appearance: none;
   outline: none;
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 38%,
-    var(--dsh-texedit-control-bg, #ffffff));
+  --dsh-texedit-switch-surface: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 14%, var(--dsh-texedit-switch-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 26%, transparent);
   cursor: pointer;
-  transition: background 120ms ease;
+  transition: background-color .26s ease, transform .12s ease;
 }
 
 .dsh-texedit-switch::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   corner-shape: round;
-  background: #ffffff;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 70%, var(--dsh-texedit-switch-surface));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transition: transform 120ms ease;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1), background-color .26s ease;
 }
 
 .dsh-texedit-switch:checked {
-  background: var(--dsw-alias-brand-primary);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #000000 12%, transparent);
+  background: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-switch:checked::after {
-  transform: translateX(16px);
+  transform: translateX(18px);
+  background: var(--dsh-texedit-switch-surface);
+}
+
+.dsh-texedit-switch:active:not(:disabled) { transform: scale(.96); }
+.dsh-texedit-switch:disabled { opacity: .55; cursor: default; }
+
+.dsh-texedit-switch-state {
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-alias-label-secondary);
+  transition: color .24s ease;
+}
+
+.dsh-texedit-settings-switch-row:has(.dsh-texedit-switch:checked) .dsh-texedit-switch-state {
+  color: var(--dsw-alias-label-primary);
 }
 
 .dsh-texedit-switch:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
-  outline-offset: 2px;
+  outline-offset: 3px;
+}
+
+@media (max-height: 420px) {
+  .dsh-texedit-switch { width: 40px; height: 24px; }
+  .dsh-texedit-switch::after { width: 18px; height: 18px; }
+  .dsh-texedit-switch:checked::after { transform: translateX(16px); }
+  .dsh-texedit-switch-state { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-texedit-switch, .dsh-texedit-switch::after, .dsh-texedit-switch-state { transition: none; }
+}
+@media (forced-colors: active) {
+  .dsh-texedit-switch { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px ButtonText; }
+  .dsh-texedit-switch::after { background: ButtonText; }
+  .dsh-texedit-switch:checked { background: Highlight; }
+  .dsh-texedit-switch:checked::after { background: HighlightText; }
+  .dsh-texedit-switch:focus-visible { outline-color: Highlight; }
 }
 
 .dsh-texedit-fontsize {
@@ -3118,7 +3344,7 @@ var ANNOTATION_CSS = `
   gap: 6px;
   box-sizing: border-box;
   padding: 6px 0;
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
+  border-right: 1px solid var(--dsh-texedit-divider);
   background: var(--dsw-alias-bg-base);
 }
 
@@ -3144,14 +3370,14 @@ var ANNOTATION_CSS = `
   border-radius: 50%;
   corner-shape: round;
   appearance: none;
-  background: var(--dsh-texedit-pill-bg);
+  background: transparent;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-rail-btn:hover {
-  background: var(--dsh-texedit-pill-bg-hover);
+  background: transparent;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -3185,7 +3411,7 @@ var ANNOTATION_CSS = `
   max-width: 48%;
   min-height: 0;
   box-sizing: border-box;
-  border-right: 0.5px solid var(--dsw-alias-border-l1);
+  border-right: 1px solid var(--dsh-texedit-divider);
   background: var(--dsw-alias-bg-base);
 }
 
@@ -3204,13 +3430,13 @@ var ANNOTATION_CSS = `
   border-radius: var(--dsh-texedit-popup-radius, 14px);
   /* Match the annotation panel, settings popover, and composer glass so the
      floating help sheet blurs its backdrop instead of only turning see-through. */
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
 
@@ -3290,30 +3516,49 @@ var ANNOTATION_CSS = `
   min-height: 0;
   overflow: auto;
   padding: 4px 6px 10px;
-  scrollbar-width: thin;
 }
 
 .dsh-texedit-search-panel {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 10px;
   padding: 2px;
+}
+
+.dsh-texedit-search-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dsh-texedit-search-replace-field {
+  padding-top: 10px;
+  border-top: 1px solid var(--dsh-texedit-divider);
+}
+
+.dsh-texedit-search-label {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
 }
 
 .dsh-texedit-search-scope {
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
   border-radius: 999px;
   corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, var(--dsw-alias-bg-base));
 }
 
 .dsh-texedit-scope-btn {
   flex: 1 1 0;
-  height: 24px;
-  padding: 0 7px;
+  height: 26px;
+  padding: 0 8px;
   border: 0;
   border-radius: 999px;
   corner-shape: round;
@@ -3323,7 +3568,7 @@ var ANNOTATION_CSS = `
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  line-height: 24px;
+  line-height: 26px;
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
@@ -3334,11 +3579,13 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-scope-btn[aria-pressed="true"] {
-  background: var(--dsh-texedit-pill-bg-active);
+  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base));
   color: var(--dsw-alias-label-primary);
   font-weight: 600;
   cursor: default;
-  box-shadow: none;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #000 12%, transparent),
+    0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
 }
 
 .dsh-texedit-scope-btn:active:not(:disabled):not([aria-pressed="true"]) {
@@ -3360,25 +3607,28 @@ var ANNOTATION_CSS = `
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 27px;
-  padding: 3px 7px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--dsh-texedit-field-border);
   border-radius: 8px;
   outline: none;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+  background-color: var(--dsh-texedit-field-bg);
+  color: var(--dsh-texedit-field-ink);
   font-family: inherit;
   font-size: 12px;
+  line-height: normal;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .dsh-texedit-side-input:focus {
-  border-color: var(--dsw-alias-brand-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+  border-color: color-mix(in srgb, #2563eb 58%, var(--dsh-texedit-field-border));
+  background-color: var(--dsh-texedit-field-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2563eb 10%, transparent);
 }
 
 .dsh-texedit-side-input::placeholder {
-  color: var(--dsw-alias-label-secondary);
-  opacity: 0.7;
+  color: var(--dsh-texedit-field-placeholder);
+  opacity: 1;
 }
 
 .dsh-texedit-search-step {
@@ -3470,37 +3720,65 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-search-count {
-  color: var(--dsw-alias-label-secondary);
+  padding: 1px 8px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);
   font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
 .dsh-texedit-search-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 6px;
+  margin-top: 1px;
 }
 
 .dsh-texedit-search-results {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-top: 2px;
-  padding-top: 6px;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  gap: 5px;
+  margin-top: 1px;
+  padding-top: 9px;
+  border-top: 1px solid var(--dsh-texedit-divider);
+}
+
+.dsh-texedit-search-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px 1px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dsh-texedit-search-results-total {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .dsh-texedit-search-result {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
   box-sizing: border-box;
-  padding: 5px 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  padding: 7px 8px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
+  border-radius: 9px;
   appearance: none;
-  background: transparent;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3.5%, var(--dsw-alias-bg-base));
   color: var(--dsw-alias-label-secondary);
   font-family: inherit;
   text-align: left;
@@ -3509,13 +3787,13 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-search-result:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, var(--dsw-alias-bg-base));
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
 }
 
 .dsh-texedit-search-result[data-active="true"] {
-  background: var(--dsh-texedit-pill-bg-active);
-  border-color: transparent;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-base));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 36%, transparent);
 }
 
 .dsh-texedit-search-result:focus-visible {
@@ -3524,25 +3802,61 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-search-result-file {
+  display: block;
   overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-primary);
+  font: 600 11px/1.45 Consolas, 'SFMono-Regular', monospace;
+}
+
+.dsh-texedit-search-result-line-no {
+  margin-left: 2px;
   color: var(--dsw-alias-label-secondary);
-  font: 10px/1.4 Consolas, 'SFMono-Regular', monospace;
+  font-weight: 500;
 }
 
 .dsh-texedit-search-result-line {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
   overflow: hidden;
-  color: var(--dsw-alias-label-primary);
-  font-size: 11px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 86%, var(--dsw-alias-bg-base));
+  font-size: 11.5px;
+  line-height: 1.5;
   white-space: nowrap;
+}
+
+/* Shrink the context first so the selected match survives a narrow sidebar. */
+.dsh-texedit-search-result-side {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.dsh-texedit-search-result-line > .dsh-texedit-search-result-hit {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.dsh-texedit-search-result-hit {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent);
+  color: inherit;
+  font-weight: 600;
 }
 
 .dsh-texedit-search-empty,
 .dsh-texedit-search-error {
-  padding: 3px 2px;
+  padding: 4px 2px;
   color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.5;
 }
 
@@ -3551,24 +3865,24 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-side-action {
-  height: 26px;
-  padding: 0 12px;
-  border: 1px solid transparent;
+  height: 28px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
   border-radius: var(--dsh-texedit-pill-radius, 999px);
   corner-shape: round;
   appearance: none;
-  background: var(--dsh-texedit-pill-bg);
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 92%, var(--dsw-alias-label-primary));
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
 .dsh-texedit-side-action:hover:not(:disabled) {
-  background: var(--dsh-texedit-pill-bg-hover);
-  border-color: transparent;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, var(--dsw-alias-bg-base));
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 24%, transparent);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -3576,33 +3890,33 @@ var ANNOTATION_CSS = `
   transform: scale(0.97);
 }
 
-.dsh-texedit-side-action:last-child {
+.dsh-texedit-side-action.dsh-texedit-search-primary {
   border-color: transparent;
-  background: var(--dsh-texedit-pill-bg);
-  color: var(--dsw-alias-label-primary);
-  font-weight: 500;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 86%, var(--dsw-alias-bg-base));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, #000 16%, transparent);
 }
 
-.dsh-texedit-side-action:last-child:hover:not(:disabled) {
+.dsh-texedit-side-action.dsh-texedit-search-primary:hover:not(:disabled) {
   border-color: transparent;
-  background: var(--dsh-texedit-pill-bg-hover);
-  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 92%, var(--dsw-alias-bg-base));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
 }
 
-.dsh-texedit-side-action:last-child:active:not(:disabled) {
-  background: var(--dsh-texedit-pill-bg-active);
-  color: var(--dsw-alias-label-primary);
+.dsh-texedit-side-action.dsh-texedit-search-primary:active:not(:disabled) {
+  background: var(--dsh-texedit-accent, var(--dsw-alias-brand-primary));
+  color: var(--dsh-texedit-on-accent, var(--dsw-alias-label-primary-inverted));
 }
 
 .dsh-texedit-side-action:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
 .dsh-texedit-side-action:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .dsh-texedit-help {
@@ -3646,7 +3960,7 @@ var ANNOTATION_CSS = `
 .dsh-texedit-help-note {
   margin-bottom: 0 !important;
   padding-top: 8px;
-  border-top: 0.5px dashed var(--dsw-alias-border-l1);
+  border-top: 1px solid var(--dsh-texedit-divider);
 }
 
 .dsh-texedit-filetree-row {
@@ -3660,7 +3974,7 @@ var ANNOTATION_CSS = `
   border-radius: 8px;
   appearance: none;
   background: transparent;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
   font-family: inherit;
   font-size: 11px;
   line-height: 1.4;
@@ -3731,13 +4045,13 @@ var ANNOTATION_CSS = `
   padding: 4px;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
 }
@@ -3786,12 +4100,17 @@ var ANNOTATION_CSS = `
 .dsh-texedit-file-dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  /* Above CodeMirror's panels (z-index 300) and every plugin popover. */
+  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
   background: color-mix(in srgb, #000000 30%, transparent);
+}
+
+.dsh-texedit-tab-close-backdrop {
+  background: color-mix(in srgb, #000000 36%, transparent);
 }
 
 .dsh-texedit-file-dialog {
@@ -3800,15 +4119,23 @@ var ANNOTATION_CSS = `
   padding: 14px;
   border: 0.5px solid transparent;
   border-radius: var(--dsh-texedit-popup-radius, 14px);
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 60%, transparent);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 40%, transparent);
   background-image: linear-gradient(
     color-mix(in srgb, #000 4%, transparent),
     color-mix(in srgb, #000 4%, transparent)
   );
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(5px) saturate(1.25);
+  backdrop-filter: blur(5px) saturate(1.25);
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsh-texedit-popup-shadow, 0 10px 34px color-mix(in srgb, #000 22%, transparent), 0 2px 8px color-mix(in srgb, #000 10%, transparent));
+}
+
+.dsh-texedit-file-dialog.dsh-texedit-tab-close-dialog {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 90%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 55%, transparent);
+  box-shadow:
+    0 18px 48px color-mix(in srgb, #000 28%, transparent),
+    0 3px 10px color-mix(in srgb, #000 14%, transparent);
 }
 
 .dsh-texedit-file-dialog-title {
@@ -3888,11 +4215,12 @@ var ANNOTATION_CSS = `
   position: relative;
   display: inline-flex;
   flex: none;
-  max-width: 220px;
+  min-width: 0;
+  max-width: min(176px, 100%);
 }
 
 .dsh-texedit-code-tab-wrap .dsh-texedit-code-tab {
-  max-width: 220px;
+  max-width: 100%;
   padding-right: 24px;
 }
 
@@ -3942,7 +4270,7 @@ var ANNOTATION_CSS = `
   align-items: center;
   gap: 5px;
   max-width: 190px;
-  min-height: 26px;
+  min-height: var(--dsh-texedit-toolbar-control-height, 26px);
   overflow: hidden;
   box-sizing: border-box;
   padding: 0 12px;
@@ -3954,7 +4282,7 @@ var ANNOTATION_CSS = `
   color: var(--dsw-alias-label-primary);
   font-family: Consolas, 'SFMono-Regular', monospace;
   font-size: var(--dsh-texedit-control-font-size);
-  line-height: 1.45;
+  line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 160ms ease, color 160ms ease;
@@ -4098,7 +4426,7 @@ var ANNOTATION_CSS = `
   width: 46px;
   overflow: hidden;
   box-sizing: border-box;
-  border-right: 0.5px solid var(--dsh-src-border);
+  border-right: 1px solid var(--dsh-texedit-divider);
   background: var(--dsh-src-gutter-bg);
   color: var(--dsh-src-muted);
   font: 11px/20px Consolas, 'SFMono-Regular', monospace;
@@ -4166,8 +4494,6 @@ var ANNOTATION_CSS = `
   white-space: pre;
   tab-size: 2;
   overflow-wrap: normal;
-  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsh-src-fg) 24%, transparent);
-  --dsh-scrollbar-thumb-hover: var(--dsh-src-fg);
 }
 
 .dsh-texedit-code-input::selection {
@@ -4276,7 +4602,7 @@ var ANNOTATION_CSS = `
 }
 
 .dsh-texedit-code-cm .cm-gutters {
-  border-right: 1px solid var(--dsh-src-border);
+  border-right: 1px solid var(--dsh-texedit-divider);
   background: var(--dsh-src-gutter-bg);
   color: var(--dsh-src-muted);
   font-family: var(--dsh-src-font-latin), var(--dsh-src-font-cjk), monospace;
@@ -4337,9 +4663,17 @@ var ANNOTATION_CSS = `
   border-left-color: var(--dsh-src-cursor);
 }
 
+.dsh-texedit-code-cm .cm-editor .cm-panels-bottom {
+  border-top: 1px solid var(--dsh-texedit-divider);
+  background-color: var(--dsh-src-gutter-bg) !important;
+}
+
+/* The bottom panel wrapper already supplies the one shared separator border.
+   Do not add another border on the vim panel itself (CodeMirror's default
+   bottom-panel border would otherwise stack and look twice as dark). */
 .dsh-texedit-code-cm .cm-editor .cm-vim-panel {
-  border-top: 1px solid var(--dsh-src-border);
-  background: var(--dsh-src-gutter-bg) !important;
+  border-top: 0;
+  background: transparent !important;
   color: var(--dsh-src-fg) !important;
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 11px;
@@ -4355,7 +4689,7 @@ var ANNOTATION_CSS = `
   flex: none;
   max-height: 156px;
   overflow: auto;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  border-top: 1px solid var(--dsh-texedit-divider);
   background: var(--dsw-alias-bg-base);
   font-size: 11px;
   line-height: 1.45;
@@ -4400,16 +4734,418 @@ var ANNOTATION_CSS = `
   margin: 0;
   padding: 6px 8px 8px;
   overflow: auto;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  border-top: 1px solid var(--dsh-texedit-divider);
   color: var(--dsw-alias-label-secondary);
   font: 10px/1.45 Consolas, 'SFMono-Regular', monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Only the live backdrop is refracted, never the controls or text. */
+@supports (backdrop-filter: blur(1px)) {
+  @media not all and (prefers-reduced-transparency: reduce) {
+    :root[data-dsh-texedit-glass] .dsh-texview-root {
+      --dsh-texedit-glass-opacity: .48;
+      --dsh-texedit-glass-tint: oklch(from var(--dsh-src-bg,
+        var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base))) l 0 0);
+      /* Diffuse the scene before refracting it, not the polished reflection. */
+      --dsh-texedit-glass-backdrop: blur(11px) saturate(1.28);
+    }
+    :root[data-dsh-texedit-glass] :is(
+      .dsh-texedit-panel-overlay, .dsh-texedit-inline-composer,
+      .dsh-texedit-settings-panel, .dsh-texedit-theme-menu,
+      .dsh-texedit-card-menu, .dsh-texedit-file-context-menu,
+      .dsh-texedit-file-dialog, .dsh-texedit-diff-dialog,
+      .dsh-texedit-side-panel[data-tool="help"], .dsh-texview-more-menu
+    ) {
+      background: color-mix(in srgb, var(--dsh-texedit-glass-tint) calc(100% * var(--dsh-texedit-glass-opacity)), transparent);
+      -webkit-backdrop-filter: var(--dsh-texedit-glass-backdrop) var(--dsh-texedit-rim, brightness(1));
+      backdrop-filter: var(--dsh-texedit-glass-backdrop) var(--dsh-texedit-rim, brightness(1));
+      /* Let the rim texture set the direction of the light. An independent,
+         four-color stroke can form seams where adjacent borders meet. */
+      border-color: rgb(128 128 128 / 12%);
+      box-shadow:
+        0 1px 4px rgb(28 28 28 / 4%),
+        0 4px 13px -2px rgb(28 28 28 / 5%),
+        0 10px 28px -5px rgb(28 28 28 / 6%),
+        0 18px 48px -10px rgb(28 28 28 / 8%);
+    }
+    /* After mount, the rim supplies the only visible stroke. Keep the CSS
+       border width for layout, but do not draw a second arc on top of it. */
+    :root[data-dsh-texedit-glass] .dsh-texview-root [data-texedit-rim-ready] {
+      background-color: transparent;
+      border-color: transparent;
+    }
+    /* Liquid glass reuses the frosted surfaces' radii and geometry, so
+       switching the material never changes the shape or size of a panel. */
+    :root[data-dsh-texedit-glass] .dsh-texedit-panel-overlay .dsh-texedit-panel-sticky {
+      /* Keep the toolbar clear between controls, but stop underlying PDF
+         glyphs showing through the icons and disabled action labels. */
+      --dsh-texedit-pill-bg: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, var(--dsw-alias-bg-layer-1));
+      --dsh-texedit-pill-bg-hover: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, var(--dsw-alias-bg-layer-1));
+      --dsh-texedit-pill-bg-active: color-mix(in srgb, var(--dsw-alias-label-primary) 15%, var(--dsw-alias-bg-layer-1));
+      background: transparent;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    :root[data-dsh-texedit-glass] .dsh-texedit-panel-overlay .dsh-texedit-panel-sticky .dsh-texedit-btn-primary:disabled {
+      opacity: 1;
+      background: color-mix(in srgb, var(--dsh-texedit-accent, var(--dsw-alias-brand-primary)) 35%, var(--dsw-alias-bg-layer-1));
+    }
+  }
+}
+
+.dsh-texedit-glass-note { display: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .dsh-texedit-glass-note { display: block; color: var(--dsw-alias-label-secondary); }
+  .dsh-texedit-panel,
+  .dsh-texedit-panel-sticky,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-card-menu,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-side-panel[data-tool="help"],
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texview-more-menu {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .dsh-texedit-panel,
+  .dsh-texedit-panel-sticky {
+    background-color: var(--dsh-texedit-panel-bg) !important;
+  }
+
+  .dsh-texedit-card {
+    background-color: var(--dsh-texedit-card-surface, var(--dsh-texedit-panel-bg)) !important;
+  }
+
+  .dsh-texedit-card-menu {
+    background-color: color-mix(in srgb, var(--dsh-texedit-card-surface) 92%, transparent) !important;
+  }
+
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-side-panel[data-tool="help"],
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texview-more-menu {
+    background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 92%, transparent) !important;
+  }
+}
+
+/* Increased Contrast raises the tint opacity so labels keep their contrast
+   against busy backgrounds while the edge refraction stays intact. */
+@media (prefers-contrast: more) {
+  .dsh-texedit-panel {
+    background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 46%, transparent) !important;
+  }
+
+  .dsh-texedit-panel-sticky {
+    background-color: color-mix(in srgb, var(--dsh-texedit-panel-bg) 40%, transparent) !important;
+  }
+
+  .dsh-texedit-card {
+    background-color: var(--dsh-texedit-card-surface, var(--dsh-texedit-panel-bg)) !important;
+  }
+
+  .dsh-texedit-card-menu {
+    background-color: color-mix(in srgb, var(--dsh-texedit-card-surface) 94%, transparent) !important;
+  }
+
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-side-panel[data-tool="help"],
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texview-more-menu {
+    background-color: color-mix(in srgb, var(--dsw-alias-bg-document-preview, var(--dsw-static-neutral-bluish-950)) 46%, transparent) !important;
+  }
+}
+
+@property --dsh-texedit-scroll-thumb-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0, 0, 0, 0);
+}
+
+/* Plugin scrollbars stay out of the way while reading. scrollVisibility.js
+   updates this custom thumb colour every frame; do NOT set the standard
+   scrollbar-color here, because doing so makes Chromium ignore the custom
+   ::-webkit-scrollbar width and fall back to the ~15px system rail. */
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texview-more-menu
+)::-webkit-scrollbar-thumb,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texview-more-menu
+) *::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texview-more-menu
+)::-webkit-scrollbar-track,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texview-more-menu
+) *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Every plugin scrollbar (except the PDF rail, which pins its own 12px) is a
+   uniform 7px. The explicit widths above are redundant but kept for clarity. */
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+),
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+) * {
+  --dsh-scrollbar-width: 7px;
+}
+
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+)::-webkit-scrollbar,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+) *::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+/* The source and PDF rails are 12px. Apart from their width they use the same
+   auto-hide treatment as the annotation panel: transparent track, the same
+   theme thumb colour, and the shared hover/scroll reveal rules. */
+:is(
+  .dsh-texedit-code-input,
+  .dsh-texedit-code-cm .cm-scroller,
+  .dsh-texedit-code-status
+) {
+  --dsh-scrollbar-width: 12px;
+  --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent);
+}
+
+:is(
+  .dsh-texedit-code-input,
+  .dsh-texedit-code-cm .cm-scroller,
+  .dsh-texedit-code-status
+)::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+:is(
+  .dsh-texedit-code-input,
+  .dsh-texedit-code-cm .cm-scroller,
+  .dsh-texedit-code-status,
+  [data-tex-preview] [data-document-zoom-scrollport],
+  [data-textpreview-body]:has([data-tex-preview])
+)::-webkit-scrollbar-track {
+  margin-block: 4px;
+  background: transparent;
+}
+
+:is(
+  .dsh-texedit-code-input,
+  .dsh-texedit-code-cm .cm-scroller,
+  .dsh-texedit-code-status,
+  [data-tex-preview] [data-document-zoom-scrollport],
+  [data-textpreview-body]:has([data-tex-preview])
+)::-webkit-scrollbar-thumb {
+  background-color: var(--dsh-texedit-scroll-thumb-color, transparent);
+}
+
+/* The fade colour belongs to one scroll container. Nested rails (for example
+   the annotation cards inside the panel) reset it locally so an outer rail's
+   reveal never lights them up at the same time. The active element's inline
+   colour still wins over this reset. */
+:is(
+  .dsh-texedit-scroll-fade .dsh-texedit-scroll-body,
+  .dsh-texedit-code-input,
+  .dsh-texedit-code-cm .cm-scroller,
+  .dsh-texedit-code-status,
+  [data-tex-preview] [data-document-zoom-scrollport],
+  [data-textpreview-body]:has([data-tex-preview])
+) {
+  --dsh-texedit-scroll-thumb-color: transparent;
+}
+
+[data-dsh-scroll-managed] {
+  --dsh-texedit-scroll-thumb-color: rgba(0, 0, 0, 0);
+}
+
+[data-dsh-scroll-managed]::-webkit-scrollbar-thumb {
+  background-color: var(--dsh-texedit-scroll-thumb-color);
+}
+
+[data-dsh-scroll-active="true"] {
+  --dsh-texedit-scroll-thumb-color: var(--dsh-scrollbar-thumb, color-mix(in srgb, var(--dsw-alias-label-primary) 40%, transparent));
+}
+
+/* Scrollbar interaction stays visually neutral: moving or dragging the thumb
+   must not light it up or swap its colour. */
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-panel-overlay,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+)::-webkit-scrollbar-thumb:hover,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-panel-overlay,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+)::-webkit-scrollbar-thumb:active,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-panel-overlay,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+) *::-webkit-scrollbar-thumb:hover,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-panel-overlay,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+) *::-webkit-scrollbar-thumb:active {
+  background-color: var(--dsh-texedit-scroll-thumb-color, transparent) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+}
+
+/* Keep native resizing functional but hide Chromium's diagonal resize grip
+   ornaments on every panel and text area inside the plugin. */
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-panel-overlay,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+)::-webkit-resizer,
+:is(
+  .dsh-texview-root,
+  .dsh-texedit-code,
+  .dsh-texedit-panel-overlay,
+  .dsh-texedit-settings-panel,
+  .dsh-texedit-theme-menu,
+  .dsh-texedit-file-context-menu,
+  .dsh-texedit-file-dialog,
+  .dsh-texedit-diff-dialog,
+  .dsh-texedit-inline-composer,
+  .dsh-texedit-side-panel,
+  .dsh-texview-more-menu
+) *::-webkit-resizer {
+  display: none;
+  background: transparent;
+}
+
 `;
 
 // src/FastPdf.jsx
-var React5 = __toESM(require("react"), 1);
+var React8 = __toESM(require("react"), 1);
 
 // node_modules/pdfjs-dist/build/pdf.mjs
 var import_meta = {};
@@ -5101,7 +5837,7 @@ var PageViewport = class _PageViewport {
   constructor({
     viewBox,
     userUnit,
-    scale,
+    scale: scale2,
     rotation,
     offsetX = 0,
     offsetY = 0,
@@ -5109,11 +5845,11 @@ var PageViewport = class _PageViewport {
   }) {
     this.viewBox = viewBox;
     this.userUnit = userUnit;
-    this.scale = scale;
+    this.scale = scale2;
     this.rotation = rotation;
     this.offsetX = offsetX;
     this.offsetY = offsetY;
-    scale *= userUnit;
+    scale2 *= userUnit;
     const centerX = (viewBox[2] + viewBox[0]) / 2;
     const centerY = (viewBox[3] + viewBox[1]) / 2;
     let rotateA, rotateB, rotateC, rotateD;
@@ -5156,17 +5892,17 @@ var PageViewport = class _PageViewport {
     let offsetCanvasX, offsetCanvasY;
     let width, height;
     if (rotateA === 0) {
-      offsetCanvasX = Math.abs(centerY - viewBox[1]) * scale + offsetX;
-      offsetCanvasY = Math.abs(centerX - viewBox[0]) * scale + offsetY;
-      width = (viewBox[3] - viewBox[1]) * scale;
-      height = (viewBox[2] - viewBox[0]) * scale;
+      offsetCanvasX = Math.abs(centerY - viewBox[1]) * scale2 + offsetX;
+      offsetCanvasY = Math.abs(centerX - viewBox[0]) * scale2 + offsetY;
+      width = (viewBox[3] - viewBox[1]) * scale2;
+      height = (viewBox[2] - viewBox[0]) * scale2;
     } else {
-      offsetCanvasX = Math.abs(centerX - viewBox[0]) * scale + offsetX;
-      offsetCanvasY = Math.abs(centerY - viewBox[1]) * scale + offsetY;
-      width = (viewBox[2] - viewBox[0]) * scale;
-      height = (viewBox[3] - viewBox[1]) * scale;
+      offsetCanvasX = Math.abs(centerX - viewBox[0]) * scale2 + offsetX;
+      offsetCanvasY = Math.abs(centerY - viewBox[1]) * scale2 + offsetY;
+      width = (viewBox[2] - viewBox[0]) * scale2;
+      height = (viewBox[3] - viewBox[1]) * scale2;
     }
-    this.transform = [rotateA * scale, rotateB * scale, rotateC * scale, rotateD * scale, offsetCanvasX - rotateA * scale * centerX - rotateC * scale * centerY, offsetCanvasY - rotateB * scale * centerX - rotateD * scale * centerY];
+    this.transform = [rotateA * scale2, rotateB * scale2, rotateC * scale2, rotateD * scale2, offsetCanvasX - rotateA * scale2 * centerX - rotateC * scale2 * centerY, offsetCanvasY - rotateB * scale2 * centerX - rotateD * scale2 * centerY];
     this.width = width;
     this.height = height;
   }
@@ -5180,7 +5916,7 @@ var PageViewport = class _PageViewport {
     });
   }
   clone({
-    scale = this.scale,
+    scale: scale2 = this.scale,
     rotation = this.rotation,
     offsetX = this.offsetX,
     offsetY = this.offsetY,
@@ -5189,7 +5925,7 @@ var PageViewport = class _PageViewport {
     return new _PageViewport({
       viewBox: this.viewBox.slice(),
       userUnit: this.userUnit,
-      scale,
+      scale: scale2,
       rotation,
       offsetX,
       offsetY,
@@ -5348,20 +6084,20 @@ var XfaLayer = class {
     if (attributes.type === "radio") {
       attributes.name = `${attributes.name}-${intent}`;
     }
-    for (const [key, value] of Object.entries(attributes)) {
+    for (const [key2, value] of Object.entries(attributes)) {
       if (value === null || value === void 0) {
         continue;
       }
-      if (disallowedEventHandlerAttrRegExp.test(key)) {
+      if (disallowedEventHandlerAttrRegExp.test(key2)) {
         continue;
       }
-      if (intent === "richText" && !this._allowedRichTextAttributes.has(key)) {
+      if (intent === "richText" && !this._allowedRichTextAttributes.has(key2)) {
         continue;
       }
-      switch (key) {
+      switch (key2) {
         case "class":
           if (value.length) {
-            html.setAttribute(key, value.join(" "));
+            html.setAttribute(key2, value.join(" "));
           }
           break;
         case "dataId":
@@ -5385,8 +6121,8 @@ var XfaLayer = class {
           html.textContent = value;
           break;
         default:
-          if (!isHTMLAnchorElement || key !== "href" && key !== "newWindow") {
-            html.setAttribute(key, value);
+          if (!isHTMLAnchorElement || key2 !== "href" && key2 !== "newWindow") {
+            html.setAttribute(key2, value);
           }
       }
     }
@@ -5500,7 +6236,7 @@ var XfaLayer = class {
     parameters.div.hidden = false;
   }
   static getPageViewport(xfaPage, {
-    scale = 1,
+    scale: scale2 = 1,
     rotation = 0
   }) {
     const {
@@ -5510,7 +6246,7 @@ var XfaLayer = class {
     return new PageViewport({
       viewBox: [0, 0, parseInt(width, 10), parseInt(height, 10)],
       userUnit: 1,
-      scale,
+      scale: scale2,
       rotation
     });
   }
@@ -5975,8 +6711,8 @@ function contrastRatio(hsl1, hsl2, output) {
 }
 var contrastCache = /* @__PURE__ */ new Map();
 function findContrastColor(baseColor, fixedColor) {
-  const key = baseColor[0] + baseColor[1] * 256 + baseColor[2] * 65536 + fixedColor[0] * 16777216 + fixedColor[1] * 4294967296 + fixedColor[2] * 1099511627776;
-  let cachedValue = contrastCache.get(key);
+  const key2 = baseColor[0] + baseColor[1] * 256 + baseColor[2] * 65536 + fixedColor[0] * 16777216 + fixedColor[1] * 4294967296 + fixedColor[2] * 1099511627776;
+  let cachedValue = contrastCache.get(key2);
   if (cachedValue) {
     return cachedValue;
   }
@@ -6011,7 +6747,7 @@ function findContrastColor(baseColor, fixedColor) {
   }
   HSLToRGB(baseHSL, output);
   cachedValue = Util.makeHexColor(Math.round(output[0] * 255), Math.round(output[1] * 255), Math.round(output[2] * 255));
-  contrastCache.set(key, cachedValue);
+  contrastCache.set(key2, cachedValue);
   return cachedValue;
 }
 function renderRichText({
@@ -6437,22 +7173,22 @@ var ImageManager = class _ImageManager {
   #id = 0;
   #cache = null;
   static get _isSVGFittingCanvas() {
-    const svg = `data:image/svg+xml;charset=UTF-8,<svg viewBox="0 0 1 1" width="1" height="1" xmlns="${SVG_NS}"><rect width="1" height="1" style="fill:red;"/></svg>`;
+    const svg2 = `data:image/svg+xml;charset=UTF-8,<svg viewBox="0 0 1 1" width="1" height="1" xmlns="${SVG_NS}"><rect width="1" height="1" style="fill:red;"/></svg>`;
     const canvas = new OffscreenCanvas(1, 3);
     const ctx = canvas.getContext("2d", {
       willReadFrequently: true
     });
     const image = new Image();
-    image.src = svg;
+    image.src = svg2;
     const promise = image.decode().then(() => {
       ctx.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 3);
       return new Uint32Array(ctx.getImageData(0, 0, 1, 1).data.buffer)[0] === 0;
     });
     return shadow(this, "_isSVGFittingCanvas", promise);
   }
-  async #get(key, rawData) {
+  async #get(key2, rawData) {
     this.#cache ||= /* @__PURE__ */ new Map();
-    let data = this.#cache.get(key);
+    let data = this.#cache.get(key2);
     if (data === null) {
       return null;
     }
@@ -6502,7 +7238,7 @@ var ImageManager = class _ImageManager {
       warn(e);
       data = null;
     }
-    this.#cache.set(key, data);
+    this.#cache.set(key2, data);
     if (data) {
       this.#cache.set(data.id, data);
     }
@@ -6717,15 +7453,15 @@ var KeyboardManager = class _KeyboardManager {
     } = FeatureTest.platform;
     for (const [keys2, callback, options = {}] of callbacks) {
       const hasMacOverride = keys2.some((k) => k.startsWith("mac+"));
-      for (const key of keys2) {
-        let shortcut = key;
+      for (const key2 of keys2) {
+        let shortcut = key2;
         if (hasMacOverride) {
-          const isMacKey = key.startsWith("mac+");
+          const isMacKey = key2.startsWith("mac+");
           if (isMac !== isMacKey) {
             continue;
           }
           if (isMacKey) {
-            shortcut = key.slice(4);
+            shortcut = key2.slice(4);
           }
         }
         const [keyName2, modifiers2] = _KeyboardManager.#parseShortcut(shortcut);
@@ -7260,10 +7996,10 @@ var AnnotationEditorUIManager = class _AnnotationEditorUIManager {
     this.#editorsToRescale.delete(editor);
   }
   onScaleChanging({
-    scale
+    scale: scale2
   }) {
     this.commitOrRemove();
-    this.viewParameters.realScale = scale * PixelsPerInch.PDF_TO_CSS_UNITS;
+    this.viewParameters.realScale = scale2 * PixelsPerInch.PDF_TO_CSS_UNITS;
     for (const editor of this.#editorsToRescale) {
       editor.onScaleChanging();
     }
@@ -7366,10 +8102,10 @@ var AnnotationEditorUIManager = class _AnnotationEditorUIManager {
     if (!this.#annotationStorage) {
       return null;
     }
-    const key = `${AnnotationEditorPrefix}${annotationId}`;
-    const storedValue = this.#annotationStorage.getRawValue(key);
+    const key2 = `${AnnotationEditorPrefix}${annotationId}`;
+    const storedValue = this.#annotationStorage.getRawValue(key2);
     if (storedValue) {
-      this.#annotationStorage.remove(key);
+      this.#annotationStorage.remove(key2);
     }
     return storedValue;
   }
@@ -7782,7 +8518,7 @@ var AnnotationEditorUIManager = class _AnnotationEditorUIManager {
     return Promise.all(promises);
   }
   #dispatchUpdateStates(details) {
-    const hasChanged = Object.entries(details).some(([key, value]) => this.#previousStates[key] !== value);
+    const hasChanged = Object.entries(details).some(([key2, value]) => this.#previousStates[key2] !== value);
     if (hasChanged) {
       this._eventBus.dispatch("editingstateschanged", {
         source: this,
@@ -8710,15 +9446,15 @@ var AltText = class _AltText {
     }
     this.#setState();
   }
-  toggle(enabled = false) {
+  toggle(enabled2 = false) {
     if (!this.#altTextButton) {
       return;
     }
-    if (!enabled && this.#altTextTooltipTimeout) {
+    if (!enabled2 && this.#altTextTooltipTimeout) {
       clearTimeout(this.#altTextTooltipTimeout);
       this.#altTextTooltipTimeout = null;
     }
-    this.#altTextButton.disabled = !enabled;
+    this.#altTextButton.disabled = !enabled2;
   }
   shown() {
     this.#editor._reportTelemetry({
@@ -10464,11 +11200,11 @@ var AnnotationEditor = class _AnnotationEditor {
     this._onTranslated();
   }
   getRect(tx, ty, rotation = this.rotation) {
-    const scale = this.parentScale;
+    const scale2 = this.parentScale;
     const [pageWidth, pageHeight] = this.pageDimensions;
     const [pageX, pageY] = this.pageTranslation;
-    const shiftX = tx / scale;
-    const shiftY = ty / scale;
+    const shiftX = tx / scale2;
+    const shiftY = ty / scale2;
     const x = this.x * pageWidth;
     const y = this.y * pageHeight;
     const width = this.width * pageWidth;
@@ -10580,10 +11316,10 @@ var AnnotationEditor = class _AnnotationEditor {
       right
     } = this.getClientDimensions();
     const {
-      innerHeight,
-      innerWidth
+      innerHeight: innerHeight2,
+      innerWidth: innerWidth2
     } = window;
-    return left < innerWidth && right > 0 && top2 < innerHeight && bottom > 0;
+    return left < innerWidth2 && right > 0 && top2 < innerHeight2 && bottom > 0;
   }
   #addFocusListeners() {
     if (this.#focusAC || !this.div) {
@@ -11143,25 +11879,25 @@ var AnnotationStorage = class {
   onSetModified = null;
   onResetModified = null;
   onAnnotationEditor = null;
-  getValue(key, defaultValue) {
-    const value = this.#storage.get(key);
+  getValue(key2, defaultValue) {
+    const value = this.#storage.get(key2);
     if (value === void 0) {
       return defaultValue;
     }
     return Object.assign(defaultValue, value);
   }
-  getRawValue(key) {
-    return this.#storage.get(key);
+  getRawValue(key2) {
+    return this.#storage.get(key2);
   }
-  remove(key) {
-    const storedValue = this.#storage.get(key);
+  remove(key2) {
+    const storedValue = this.#storage.get(key2);
     if (storedValue === void 0) {
       return;
     }
     if (storedValue instanceof AnnotationEditor) {
       this.#editorsMap.delete(storedValue.annotationElementId);
     }
-    this.#storage.delete(key);
+    this.#storage.delete(key2);
     if (this.#storage.size === 0) {
       this.resetModified();
     }
@@ -11170,8 +11906,8 @@ var AnnotationStorage = class {
     }
     this.onAnnotationEditor?.(null);
   }
-  setValue(key, value) {
-    const obj = this.#storage.get(key);
+  setValue(key2, value) {
+    const obj = this.#storage.get(key2);
     let modified = false;
     if (obj !== void 0) {
       for (const [entry, val] of Object.entries(value)) {
@@ -11182,7 +11918,7 @@ var AnnotationStorage = class {
       }
     } else {
       modified = true;
-      this.#storage.set(key, value);
+      this.#storage.set(key2, value);
     }
     if (modified) {
       this.#setModified();
@@ -11192,8 +11928,8 @@ var AnnotationStorage = class {
       this.onAnnotationEditor?.(value.constructor._type);
     }
   }
-  has(key) {
-    return this.#storage.has(key);
+  has(key2) {
+    return this.#storage.has(key2);
   }
   get size() {
     return this.#storage.size;
@@ -11220,15 +11956,15 @@ var AnnotationStorage = class {
     const map = /* @__PURE__ */ new Map(), hash = new MurmurHash3_64(), transfer = [];
     const context = /* @__PURE__ */ Object.create(null);
     let hasBitmap = false;
-    for (const [key, val] of this.#storage) {
+    for (const [key2, val] of this.#storage) {
       const serialized = val instanceof AnnotationEditor ? val.serialize(false, context) : val;
       if (val.page) {
         val.pageIndex = val.page._pageIndex;
         delete val.page;
       }
       if (serialized) {
-        map.set(key, serialized);
-        hash.update(`${key}:${JSON.stringify(serialized)}`);
+        map.set(key2, serialized);
+        hash.update(`${key2}:${JSON.stringify(serialized)}`);
         hasBitmap ||= !!serialized.bitmap;
       }
     }
@@ -11276,11 +12012,11 @@ var AnnotationStorage = class {
       typeToEditor.getOrInsertComputed(type, () => Object.getPrototypeOf(value).constructor);
       stats ||= /* @__PURE__ */ Object.create(null);
       const map = stats[type] ||= /* @__PURE__ */ new Map();
-      for (const [key, val] of Object.entries(editorStats)) {
-        if (key === "type") {
+      for (const [key2, val] of Object.entries(editorStats)) {
+        if (key2 === "type") {
           continue;
         }
-        const counters = map.getOrInsertComputed(key, makeMap);
+        const counters = map.getOrInsertComputed(key2, makeMap);
         counters.set(val, (counters.get(val) ?? 0) + 1);
       }
     }
@@ -11441,7 +12177,7 @@ var BBoxReader = class {
     return (this.#coords[i2 * 4 + 3] + 1) / 256;
   }
 };
-var ensureDebugMetadata = (map, key) => map?.getOrInsertComputed(key, () => ({
+var ensureDebugMetadata = (map, key2) => map?.getOrInsertComputed(key2, () => ({
   dependencies: /* @__PURE__ */ new Set(),
   isRenderingOperation: false
 }));
@@ -11648,7 +12384,7 @@ var CanvasBBoxTracker = class {
   inheritPendingDependenciesAsFutureForcedDependencies() {
     return this;
   }
-  recordCharacterBBox(idx, ctx, font, scale = 1, x = 0, y = 0, getMeasure) {
+  recordCharacterBBox(idx, ctx, font, scale2 = 1, x = 0, y = 0, getMeasure) {
     return this;
   }
   getSimpleIndex(dependencyName) {
@@ -11804,7 +12540,7 @@ var CanvasDependencyTracker = class {
     this.#bboxTracker.recordBBox(idx, ctx, minX, maxX, minY, maxY);
     return this;
   }
-  recordCharacterBBox(idx, ctx, font, scale = 1, x = 0, y = 0, getMeasure) {
+  recordCharacterBBox(idx, ctx, font, scale2 = 1, x = 0, y = 0, getMeasure) {
     const fontBBox = font.bbox;
     let isBBoxTrustworthy;
     let computedBBox;
@@ -11813,8 +12549,8 @@ var CanvasDependencyTracker = class {
       if (isBBoxTrustworthy !== false) {
         computedBBox = [0, 0, 0, 0];
         Util.axialAlignedBoundingBox(fontBBox, font.fontMatrix, computedBBox);
-        if (scale !== 1 || x !== 0 || y !== 0) {
-          scaleCharBBox(scale, -scale, x, y, computedBBox);
+        if (scale2 !== 1 || x !== 0 || y !== 0) {
+          scaleCharBBox(scale2, -scale2, x, y, computedBBox);
         }
         if (isBBoxTrustworthy) {
           return this.recordBBox(idx, ctx, computedBBox[0], computedBBox[2], computedBBox[1], computedBBox[3]);
@@ -12011,9 +12747,9 @@ var CanvasNestedDependencyTracker = class _CanvasNestedDependencyTracker {
     }
     return this;
   }
-  recordCharacterBBox(idx, ctx, font, scale, x, y, getMeasure) {
+  recordCharacterBBox(idx, ctx, font, scale2, x, y, getMeasure) {
     if (!this.#ignoreBBoxes) {
-      this.#dependencyTracker.recordCharacterBBox(this.#opIdx, ctx, font, scale, x, y, getMeasure);
+      this.#dependencyTracker.recordCharacterBBox(this.#opIdx, ctx, font, scale2, x, y, getMeasure);
     }
     return this;
   }
@@ -13539,12 +14275,12 @@ var DOMFilterFactory = class extends BaseFilterFactory {
       style.position = "absolute";
       style.top = style.left = 0;
       style.zIndex = -1;
-      const svg = this.#document.createElementNS(SVG_NS, "svg");
-      svg.setAttribute("width", 0);
-      svg.setAttribute("height", 0);
+      const svg2 = this.#document.createElementNS(SVG_NS, "svg");
+      svg2.setAttribute("width", 0);
+      svg2.setAttribute("height", 0);
       this.#_defs = this.#document.createElementNS(SVG_NS, "defs");
-      div.append(svg);
-      svg.append(this.#_defs);
+      div.append(svg2);
+      svg2.append(this.#_defs);
       this.#document.body.append(div);
     }
     return this.#_defs;
@@ -13593,8 +14329,8 @@ var DOMFilterFactory = class extends BaseFilterFactory {
       return value;
     }
     const [tableR, tableG, tableB] = this.#createTables(maps);
-    const key = maps.length === 1 ? tableR : `${tableR}${tableG}${tableB}`;
-    value = this.#cache.get(key);
+    const key2 = maps.length === 1 ? tableR : `${tableR}${tableG}${tableB}`;
+    value = this.#cache.get(key2);
     if (value) {
       this.#cache.set(maps, value);
       return value;
@@ -13602,26 +14338,26 @@ var DOMFilterFactory = class extends BaseFilterFactory {
     const id = `g_${this.#docId}_transfer_map_${this.#id++}`;
     const url = this.#createUrl(id);
     this.#cache.set(maps, url);
-    this.#cache.set(key, url);
+    this.#cache.set(key2, url);
     const filter = this.#createFilter(id);
     this.#addTransferMapConversion(tableR, tableG, tableB, filter);
     return url;
   }
   addHCMFilter(fgColor, bgColor) {
-    const key = `${fgColor}-${bgColor}`;
+    const key2 = `${fgColor}-${bgColor}`;
     const filterName = "base";
     let info2 = this.#hcmCache.get(filterName);
-    if (info2?.key === key) {
+    if (info2?.key === key2) {
       return info2.url;
     }
     if (info2) {
       info2.filter?.remove();
-      info2.key = key;
+      info2.key = key2;
       info2.url = "none";
       info2.filter = null;
     } else {
       info2 = {
-        key,
+        key: key2,
         url: "none",
         filter: null
       };
@@ -13681,8 +14417,8 @@ var DOMFilterFactory = class extends BaseFilterFactory {
       return value;
     }
     const [tableA] = this.#createTables([map]);
-    const key = `alpha_${tableA}`;
-    value = this.#cache.get(key);
+    const key2 = `alpha_${tableA}`;
+    value = this.#cache.get(key2);
     if (value) {
       this.#cache.set(map, value);
       return value;
@@ -13690,7 +14426,7 @@ var DOMFilterFactory = class extends BaseFilterFactory {
     const id = `g_${this.#docId}_alpha_map_${this.#id++}`;
     const url = this.#createUrl(id);
     this.#cache.set(map, url);
-    this.#cache.set(key, url);
+    this.#cache.set(key2, url);
     const filter = this.#createFilter(id);
     this.#addTransferMapAlphaConversion(tableA, filter);
     return url;
@@ -13700,14 +14436,14 @@ var DOMFilterFactory = class extends BaseFilterFactory {
     if (value) {
       return value;
     }
-    let tableA, key;
+    let tableA, key2;
     if (map) {
       [tableA] = this.#createTables([map]);
-      key = `luminosity_${tableA}`;
+      key2 = `luminosity_${tableA}`;
     } else {
-      key = "luminosity";
+      key2 = "luminosity";
     }
-    value = this.#cache.get(key);
+    value = this.#cache.get(key2);
     if (value) {
       this.#cache.set(map, value);
       return value;
@@ -13715,7 +14451,7 @@ var DOMFilterFactory = class extends BaseFilterFactory {
     const id = `g_${this.#docId}_luminosity_map_${this.#id++}`;
     const url = this.#createUrl(id);
     this.#cache.set(map, url);
-    this.#cache.set(key, url);
+    this.#cache.set(key2, url);
     const filter = this.#createFilter(id);
     this.#addLuminosityConversion(filter);
     if (map) {
@@ -13725,14 +14461,14 @@ var DOMFilterFactory = class extends BaseFilterFactory {
   }
   addKnockoutFilter(alpha = 0) {
     const slope = alpha > 0 ? Math.min(1 / alpha, 1e6) : 1e6;
-    const key = `knockout_${slope}`;
-    const value = this.#cache.get(key);
+    const key2 = `knockout_${slope}`;
+    const value = this.#cache.get(key2);
     if (value) {
       return value;
     }
     const id = `g_${this.#docId}_knockout_filter_${this.#id++}`;
     const url = this.#createUrl(id);
-    this.#cache.set(key, url);
+    this.#cache.set(key2, url);
     const filter = this.#createFilter(id);
     const feComponentTransfer = this.#document.createElementNS(SVG_NS, "feComponentTransfer");
     filter.append(feComponentTransfer);
@@ -13744,19 +14480,19 @@ var DOMFilterFactory = class extends BaseFilterFactory {
     return url;
   }
   addHighlightHCMFilter(filterName, fgColor, bgColor, newFgColor, newBgColor) {
-    const key = `${fgColor}-${bgColor}-${newFgColor}-${newBgColor}`;
+    const key2 = `${fgColor}-${bgColor}-${newFgColor}-${newBgColor}`;
     let info2 = this.#hcmCache.get(filterName);
-    if (info2?.key === key) {
+    if (info2?.key === key2) {
       return info2.url;
     }
     if (info2) {
       info2.filter?.remove();
-      info2.key = key;
+      info2.key = key2;
       info2.url = "none";
       info2.filter = null;
     } else {
       info2 = {
-        key,
+        key: key2,
         url: "none",
         filter: null
       };
@@ -14246,10 +14982,10 @@ var RadialAxialShadingPattern = class extends BaseShadingPattern {
       let r0 = this._r0;
       let r1 = this._r1;
       if (transform) {
-        const scale = new Float32Array(2);
-        Util.singularValueDecompose2dScale(transform, scale);
-        r0 *= scale[0];
-        r1 *= scale[0];
+        const scale2 = new Float32Array(2);
+        Util.singularValueDecompose2dScale(transform, scale2);
+        r0 *= scale2[0];
+        r1 *= scale2[0];
       }
       grad = ctx.createRadialGradient(firstPoint[0], firstPoint[1], r0, secondPoint[0], secondPoint[1], r1);
     }
@@ -14270,10 +15006,10 @@ var RadialAxialShadingPattern = class extends BaseShadingPattern {
     let r0 = this._r1;
     let r1 = this._r0;
     if (transform) {
-      const scale = new Float32Array(2);
-      Util.singularValueDecompose2dScale(transform, scale);
-      r0 *= scale[0];
-      r1 *= scale[0];
+      const scale2 = new Float32Array(2);
+      Util.singularValueDecompose2dScale(transform, scale2);
+      r0 *= scale2[0];
+      r1 *= scale2[0];
     }
     const grad = ctx.createRadialGradient(firstPoint[0], firstPoint[1], r0, secondPoint[0], secondPoint[1], r1);
     const reversedStops = this._colorStops.map(([t2, c]) => [1 - t2, c]).reverse();
@@ -14501,19 +15237,19 @@ var MeshShadingPattern = class extends BaseShadingPattern {
   }
   getPattern(ctx, owner, inverse, pathType) {
     applyBoundingBox(ctx, this._bbox);
-    const scale = new Float32Array(2);
+    const scale2 = new Float32Array(2);
     if (pathType === PathType.SHADING) {
-      Util.singularValueDecompose2dScale(getCurrentTransform(ctx), scale);
+      Util.singularValueDecompose2dScale(getCurrentTransform(ctx), scale2);
     } else if (this.matrix) {
-      Util.singularValueDecompose2dScale(this.matrix, scale);
-      const [matrixScaleX, matrixScaleY] = scale;
-      Util.singularValueDecompose2dScale(owner.baseTransform, scale);
-      scale[0] *= matrixScaleX;
-      scale[1] *= matrixScaleY;
+      Util.singularValueDecompose2dScale(this.matrix, scale2);
+      const [matrixScaleX, matrixScaleY] = scale2;
+      Util.singularValueDecompose2dScale(owner.baseTransform, scale2);
+      scale2[0] *= matrixScaleX;
+      scale2[1] *= matrixScaleY;
     } else {
-      Util.singularValueDecompose2dScale(owner.baseTransform, scale);
+      Util.singularValueDecompose2dScale(owner.baseTransform, scale2);
     }
-    const temporaryPatternCanvas = this._createMeshCanvas(scale, pathType === PathType.SHADING ? null : this._background, owner.canvasFactory);
+    const temporaryPatternCanvas = this._createMeshCanvas(scale2, pathType === PathType.SHADING ? null : this._background, owner.canvasFactory);
     if (pathType !== PathType.SHADING) {
       ctx.setTransform(...owner.baseTransform);
       if (this.matrix) {
@@ -14608,11 +15344,11 @@ var TilingPattern = class _TilingPattern {
     return tmpCanvas;
   }
   _getCombinedScales() {
-    const scale = new Float32Array(2);
-    Util.singularValueDecompose2dScale(this.matrix, scale);
-    const [matrixScaleX, matrixScaleY] = scale;
-    Util.singularValueDecompose2dScale(this.baseTransform, scale);
-    return [matrixScaleX * scale[0], matrixScaleY * scale[1]];
+    const scale2 = new Float32Array(2);
+    Util.singularValueDecompose2dScale(this.matrix, scale2);
+    const [matrixScaleX, matrixScaleY] = scale2;
+    Util.singularValueDecompose2dScale(this.baseTransform, scale2);
+    return [matrixScaleX * scale2[0], matrixScaleY * scale2[1]];
   }
   drawPattern(owner, path, useEOFill = false, [n, m], opIdx) {
     const [x0, y0, x1, y1] = this.bbox;
@@ -14716,16 +15452,16 @@ var TilingPattern = class _TilingPattern {
       offsetY: y0
     };
   }
-  getSizeAndScale(step, realOutputSize, scale) {
+  getSizeAndScale(step, realOutputSize, scale2) {
     const maxSize = Math.max(_TilingPattern.MAX_PATTERN_SIZE, realOutputSize);
-    let size = Math.ceil(step * scale);
+    let size = Math.ceil(step * scale2);
     if (size >= maxSize) {
       size = maxSize;
     } else {
-      scale = size / step;
+      scale2 = size / step;
     }
     return {
-      scale,
+      scale: scale2,
       size
     };
   }
@@ -15437,8 +16173,8 @@ var CanvasGraphics = class _CanvasGraphics {
   setFlatness(opIdx, flatness) {
   }
   setGState(opIdx, states) {
-    for (const [key, value] of states) {
-      switch (key) {
+    for (const [key2, value] of states) {
+      switch (key2) {
         case "LW":
           this.setLineWidth(opIdx, value);
           break;
@@ -15687,8 +16423,8 @@ var CanvasGraphics = class _CanvasGraphics {
     maskCtx.putImageData(maskData, 0, 0);
     return maskEntry;
   }
-  #getOrCreatePooledEntry(meta2, key, width, height) {
-    let entry = meta2?.[key] ?? null;
+  #getOrCreatePooledEntry(meta2, key2, width, height) {
+    let entry = meta2?.[key2] ?? null;
     if (entry && (entry.canvas.width !== width || entry.canvas.height !== height)) {
       this.canvasFactory.destroy(entry);
       entry = null;
@@ -15696,7 +16432,7 @@ var CanvasGraphics = class _CanvasGraphics {
     if (!entry) {
       entry = this.canvasFactory.create(width, height);
       if (meta2) {
-        meta2[key] = entry;
+        meta2[key2] = entry;
       }
       return entry;
     }
@@ -16165,9 +16901,9 @@ var CanvasGraphics = class _CanvasGraphics {
     this.dependencyTracker?.recordSimpleData("wordSpacing", opIdx);
     this.current.wordSpacing = spacing;
   }
-  setHScale(opIdx, scale) {
+  setHScale(opIdx, scale2) {
     this.dependencyTracker?.recordSimpleData("hScale", opIdx);
-    this.current.textHScale = scale / 100;
+    this.current.textHScale = scale2 / 100;
   }
   setLeading(opIdx, leading) {
     this.dependencyTracker?.recordSimpleData("leading", opIdx);
@@ -16326,14 +17062,14 @@ var CanvasGraphics = class _CanvasGraphics {
     ctx.fillText("I", 0, 10);
     const data = ctx.getImageData(0, 0, 10, 10).data;
     this.canvasFactory.destroy(tmpCanvas);
-    let enabled = false;
+    let enabled2 = false;
     for (let i2 = 3; i2 < data.length; i2 += 4) {
       if (data[i2] > 0 && data[i2] < 255) {
-        enabled = true;
+        enabled2 = true;
         break;
       }
     }
-    return shadow(this, "isFontSubpixelAAEnabled", enabled);
+    return shadow(this, "isFontSubpixelAAEnabled", enabled2);
   }
   showText(opIdx, glyphs) {
     if (this.dependencyTracker) {
@@ -16384,13 +17120,13 @@ var CanvasGraphics = class _CanvasGraphics {
     const needsFill = fillStrokeMode === TextRenderingMode.FILL || fillStrokeMode === TextRenderingMode.FILL_STROKE;
     const needsStroke = fillStrokeMode === TextRenderingMode.STROKE || fillStrokeMode === TextRenderingMode.FILL_STROKE;
     let lineWidth = current.lineWidth;
-    const scale = current.textMatrixScale;
-    if (scale === 0 || lineWidth === 0) {
+    const scale2 = current.textMatrixScale;
+    if (scale2 === 0 || lineWidth === 0) {
       if (needsStroke) {
         lineWidth = this.getSinglePixelWidth();
       }
     } else {
-      lineWidth /= scale;
+      lineWidth /= scale2;
     }
     if (fontSizeScale !== 1) {
       ctx.scale(fontSizeScale, fontSizeScale);
@@ -17400,9 +18136,9 @@ var CanvasGraphics = class _CanvasGraphics {
     const newPath = new Path2D();
     newPath.addPath(path, SCALE_MATRIX);
     if (dashes.length > 0) {
-      const scale = Math.max(scaleX, scaleY);
-      ctx.setLineDash(dashes.map((x) => x / scale));
-      ctx.lineDashOffset /= scale;
+      const scale2 = Math.max(scaleX, scaleY);
+      ctx.setLineDash(dashes.map((x) => x / scale2));
+      ctx.lineDashOffset /= scale2;
     }
     ctx.lineWidth = lineWidth || 1;
     ctx.stroke(newPath);
@@ -17644,10 +18380,10 @@ function createHeaders(isHttp, httpHeaders) {
   if (!isHttp || !httpHeaders || typeof httpHeaders !== "object") {
     return headers;
   }
-  for (const key in httpHeaders) {
-    const val = httpHeaders[key];
+  for (const key2 in httpHeaders) {
+    const val = httpHeaders[key2];
     if (val !== void 0) {
-      headers.append(key, val);
+      headers.append(key2, val);
     }
   }
   return headers;
@@ -18093,8 +18829,8 @@ var PDFNetworkStream = class extends BasePDFStream {
     this.#pendingRequests.set(xhr, pendingRequest);
     xhr.open("GET", this.url);
     xhr.withCredentials = this._source.withCredentials;
-    for (const [key, val] of this.headers) {
-      xhr.setRequestHeader(key, val);
+    for (const [key2, val] of this.headers) {
+      xhr.setRequestHeader(key2, val);
     }
     if (this.isHttp && "begin" in args && "end" in args) {
       xhr.setRequestHeader("Range", `bytes=${args.begin}-${args.end - 1}`);
@@ -18193,8 +18929,8 @@ var PDFNetworkStreamReader = class extends BasePDFStreamReader {
     stream._responseOrigin = getResponseOrigin(fullRequestXhr.responseURL);
     const rawResponseHeaders = fullRequestXhr.getAllResponseHeaders();
     const responseHeaders = new Headers(rawResponseHeaders ? trimHeadersEnd(rawResponseHeaders.trimStart()).split(/[\r\n]+/).map((x) => {
-      const [key, ...val] = x.split(": ");
-      return [key, val.join(": ")];
+      const [key2, ...val] = x.split(": ");
+      return [key2, val.join(": ")];
     }) : []);
     const {
       contentLength,
@@ -19221,7 +19957,7 @@ var TextLayer = class _TextLayer {
     viewport,
     onBefore = null
   }) {
-    const scale = viewport.scale * OutputScale.pixelRatio;
+    const scale2 = viewport.scale * OutputScale.pixelRatio;
     const rotation = viewport.rotation;
     if (rotation !== this.#rotation) {
       onBefore?.();
@@ -19230,9 +19966,9 @@ var TextLayer = class _TextLayer {
         rotation
       });
     }
-    if (scale !== this.#scale) {
+    if (scale2 !== this.#scale) {
       onBefore?.();
-      this.#scale = scale;
+      this.#scale = scale2;
       const params = {
         div: null,
         properties: null,
@@ -19868,7 +20604,7 @@ var PDFPageProxy = class _PDFPageProxy {
     return this._pageInfo.view;
   }
   getViewport({
-    scale,
+    scale: scale2,
     rotation = this.rotate,
     offsetX = 0,
     offsetY = 0,
@@ -19877,7 +20613,7 @@ var PDFPageProxy = class _PDFPageProxy {
     return new PageViewport({
       viewBox: this.view,
       userUnit: this.userUnit,
-      scale,
+      scale: scale2,
       rotation,
       offsetX,
       offsetY,
@@ -21652,15 +22388,15 @@ var BaseSVGFactory = class {
     if (width <= 0 || height <= 0) {
       throw new Error("Invalid SVG dimensions");
     }
-    const svg = this._createSVG("svg:svg");
-    svg.setAttribute("version", "1.1");
+    const svg2 = this._createSVG("svg:svg");
+    svg2.setAttribute("version", "1.1");
     if (!skipDimensions) {
-      svg.setAttribute("width", `${width}px`);
-      svg.setAttribute("height", `${height}px`);
+      svg2.setAttribute("width", `${width}px`);
+      svg2.setAttribute("height", `${height}px`);
     }
-    svg.setAttribute("preserveAspectRatio", "none");
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    return svg;
+    svg2.setAttribute("preserveAspectRatio", "none");
+    svg2.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    return svg2;
   }
   createElement(type) {
     if (typeof type !== "string") {
@@ -22220,13 +22956,13 @@ var AnnotationElement = class _AnnotationElement {
     const {
       svgFactory
     } = this;
-    const svg = svgFactory.createElement("svg");
-    svg.classList.add("quadrilateralsContainer");
-    svg.setAttribute("width", 0);
-    svg.setAttribute("height", 0);
-    svg.role = "none";
+    const svg2 = svgFactory.createElement("svg");
+    svg2.classList.add("quadrilateralsContainer");
+    svg2.setAttribute("width", 0);
+    svg2.setAttribute("height", 0);
+    svg2.role = "none";
     const defs = svgFactory.createElement("defs");
-    svg.append(defs);
+    svg2.append(defs);
     const clipPath = svgFactory.createElement("clipPath");
     const id = `clippath_${this.data.id}`;
     clipPath.setAttribute("id", id);
@@ -22253,7 +22989,7 @@ var AnnotationElement = class _AnnotationElement {
       svgBuffer.push(`</g></svg>')`);
       style.backgroundImage = svgBuffer.join("");
     }
-    this.container.append(svg);
+    this.container.append(svg2);
     this.container.style.clipPath = `url(#${id})`;
   }
   _createPopup(popupData = null) {
@@ -22831,11 +23567,11 @@ var TextWidgetAnnotationElement = class extends WidgetAnnotationElement {
       isRenderable
     });
   }
-  setPropertyOnSiblings(base2, key, value, keyInStorage) {
+  setPropertyOnSiblings(base2, key2, value, keyInStorage) {
     const storage = this.annotationStorage;
     for (const element of this._getElementsByName(base2.name, base2.id)) {
       if (element.domElement) {
-        element.domElement[key] = value;
+        element.domElement[key2] = value;
       }
       storage.setValue(element.id, {
         [keyInStorage]: value
@@ -24277,7 +25013,7 @@ var LineAnnotationElement = class extends AnnotationElement {
       width,
       height
     } = this;
-    const svg = this.svgFactory.create(width, height, true);
+    const svg2 = this.svgFactory.create(width, height, true);
     const line = this.#line = this.svgFactory.createElement("svg:line");
     line.setAttribute("x1", data.rect[2] - data.lineCoordinates[0]);
     line.setAttribute("y1", data.rect[3] - data.lineCoordinates[1]);
@@ -24286,8 +25022,8 @@ var LineAnnotationElement = class extends AnnotationElement {
     line.setAttribute("stroke-width", data.borderStyle.width || 1);
     line.setAttribute("stroke", "transparent");
     line.setAttribute("fill", "transparent");
-    svg.append(line);
-    this.container.append(svg);
+    svg2.append(line);
+    this.container.append(svg2);
     if (!data.popupRef && this.hasPopupData) {
       this.hasOwnCommentButton = true;
       this._createPopup();
@@ -24316,7 +25052,7 @@ var SquareAnnotationElement = class extends AnnotationElement {
       width,
       height
     } = this;
-    const svg = this.svgFactory.create(width, height, true);
+    const svg2 = this.svgFactory.create(width, height, true);
     const borderWidth = data.borderStyle.width;
     const square = this.#square = this.svgFactory.createElement("svg:rect");
     square.setAttribute("x", borderWidth / 2);
@@ -24326,8 +25062,8 @@ var SquareAnnotationElement = class extends AnnotationElement {
     square.setAttribute("stroke-width", borderWidth || 1);
     square.setAttribute("stroke", "transparent");
     square.setAttribute("fill", "transparent");
-    svg.append(square);
-    this.container.append(svg);
+    svg2.append(square);
+    this.container.append(svg2);
     if (!data.popupRef && this.hasPopupData) {
       this.hasOwnCommentButton = true;
       this._createPopup();
@@ -24356,7 +25092,7 @@ var CircleAnnotationElement = class extends AnnotationElement {
       width,
       height
     } = this;
-    const svg = this.svgFactory.create(width, height, true);
+    const svg2 = this.svgFactory.create(width, height, true);
     const borderWidth = data.borderStyle.width;
     const circle = this.#circle = this.svgFactory.createElement("svg:ellipse");
     circle.setAttribute("cx", width / 2);
@@ -24366,8 +25102,8 @@ var CircleAnnotationElement = class extends AnnotationElement {
     circle.setAttribute("stroke-width", borderWidth || 1);
     circle.setAttribute("stroke", "transparent");
     circle.setAttribute("fill", "transparent");
-    svg.append(circle);
-    this.container.append(svg);
+    svg2.append(circle);
+    this.container.append(svg2);
     if (!data.popupRef && this.hasPopupData) {
       this.hasOwnCommentButton = true;
       this._createPopup();
@@ -24406,7 +25142,7 @@ var PolylineAnnotationElement = class extends AnnotationElement {
     if (!vertices) {
       return this.container;
     }
-    const svg = this.svgFactory.create(width, height, true);
+    const svg2 = this.svgFactory.create(width, height, true);
     let points = [];
     for (let i2 = 0, ii = vertices.length; i2 < ii; i2 += 2) {
       const x = vertices[i2] - rect[0];
@@ -24419,8 +25155,8 @@ var PolylineAnnotationElement = class extends AnnotationElement {
     polyline.setAttribute("stroke-width", borderStyle.width || 1);
     polyline.setAttribute("stroke", "transparent");
     polyline.setAttribute("fill", "transparent");
-    svg.append(polyline);
-    this.container.append(svg);
+    svg2.append(polyline);
+    this.container.append(svg2);
     if (!popupRef && this.hasPopupData) {
       this.hasOwnCommentButton = true;
       this._createPopup();
@@ -24513,9 +25249,9 @@ var InkAnnotationElement = class extends AnnotationElement {
       width,
       height
     } = this.#getTransform(rotation, rect);
-    const svg = this.svgFactory.create(width, height, true);
+    const svg2 = this.svgFactory.create(width, height, true);
     const g = this.#polylinesGroupElement = this.svgFactory.createElement("svg:g");
-    svg.append(g);
+    svg2.append(g);
     g.setAttribute("stroke-width", borderStyle.width || 1);
     g.setAttribute("stroke-linecap", "round");
     g.setAttribute("stroke-linejoin", "round");
@@ -24533,7 +25269,7 @@ var InkAnnotationElement = class extends AnnotationElement {
       this.hasOwnCommentButton = true;
       this._createPopup();
     }
-    this.container.append(svg);
+    this.container.append(svg2);
     this._editOnDoubleClick();
     return this.container;
   }
@@ -24733,18 +25469,18 @@ var FileAttachmentAnnotationElement = class extends AnnotationElement {
       container,
       data
     } = this;
-    let trigger;
+    let trigger2;
     if (data.hasAppearance || data.fillAlpha === 0) {
-      trigger = document.createElement("div");
+      trigger2 = document.createElement("div");
     } else {
-      trigger = document.createElement("img");
-      trigger.src = `${this.imageResourcesPath}annotation-${/paperclip/i.test(data.name) ? "paperclip" : "pushpin"}.svg`;
+      trigger2 = document.createElement("img");
+      trigger2.src = `${this.imageResourcesPath}annotation-${/paperclip/i.test(data.name) ? "paperclip" : "pushpin"}.svg`;
       if (data.fillAlpha && data.fillAlpha < 1) {
-        trigger.style = `filter: opacity(${Math.round(data.fillAlpha * 100)}%);`;
+        trigger2.style = `filter: opacity(${Math.round(data.fillAlpha * 100)}%);`;
       }
     }
-    trigger.addEventListener("dblclick", this.#download.bind(this));
-    this.#trigger = trigger;
+    trigger2.addEventListener("dblclick", this.#download.bind(this));
+    this.#trigger = trigger2;
     const {
       isMac
     } = FeatureTest.platform;
@@ -24757,9 +25493,9 @@ var FileAttachmentAnnotationElement = class extends AnnotationElement {
       this.hasOwnCommentButton = true;
       this._createPopup();
     } else {
-      trigger.classList.add("popupTriggerArea");
+      trigger2.classList.add("popupTriggerArea");
     }
-    container.append(trigger);
+    container.append(trigger2);
     return container;
   }
   getElementsToTriggerPopup() {
@@ -25036,8 +25772,8 @@ var AnnotationLayer = class _AnnotationLayer {
           enableLinkOwnership
         }).then((ariaAttributes) => {
           if (ariaAttributes) {
-            for (const [key, value] of ariaAttributes) {
-              contentElement.setAttribute(key, value);
+            for (const [key2, value] of ariaAttributes) {
+              contentElement.setAttribute(key2, value);
             }
           }
         }));
@@ -25254,8 +25990,8 @@ var AnnotationLayer = class _AnnotationLayer {
     }
     this.#addElementsToDOM();
   }
-  togglePointerEvents(enabled = false) {
-    this.div.classList.toggle("disabled", !enabled);
+  togglePointerEvents(enabled2 = false) {
+    this.div.classList.toggle("disabled", !enabled2);
   }
   static get _defaultBorderStyle() {
     return shadow(this, "_defaultBorderStyle", Object.freeze({
@@ -25407,8 +26143,8 @@ var FreeTextEditor = class _FreeTextEditor extends AnnotationEditor {
     this._uiManager.translateSelectedEditors(x, y, true);
   }
   getInitialTranslation() {
-    const scale = this.parentScale;
-    return [-_FreeTextEditor._internalPadding * scale, -(_FreeTextEditor._internalPadding + this.#fontSize) * scale];
+    const scale2 = this.parentScale;
+    return [-_FreeTextEditor._internalPadding * scale2, -(_FreeTextEditor._internalPadding + this.#fontSize) * scale2];
   }
   rebuild() {
     if (!this.parent) {
@@ -26047,11 +26783,11 @@ var DrawingEditor = class _DrawingEditor extends AnnotationEditor {
   }
   static _mergeSVGProperties(p1, p2) {
     const p1Keys = new Set(Object.keys(p1));
-    for (const [key, value] of Object.entries(p2)) {
-      if (p1Keys.has(key)) {
-        Object.assign(p1[key], value);
+    for (const [key2, value] of Object.entries(p2)) {
+      if (p1Keys.has(key2)) {
+        Object.assign(p1[key2], value);
       } else {
-        p1[key] = value;
+        p1[key2] = value;
       }
     }
     return p1;
@@ -26689,7 +27425,7 @@ var DrawingEditor = class _DrawingEditor extends AnnotationEditor {
     if (!_DrawingEditor.#currentDraw.isEmpty()) {
       const {
         pageDimensions: [pageWidth, pageHeight],
-        scale
+        scale: scale2
       } = parent;
       const editor = parent.createAndAddNewEditor({
         offsetX: 0,
@@ -26697,7 +27433,7 @@ var DrawingEditor = class _DrawingEditor extends AnnotationEditor {
       }, false, {
         drawId: this._currentDrawId,
         clipPathId: _DrawingEditor.#currentClipPathId,
-        drawOutlines: _DrawingEditor.#currentDraw.getOutlines(pageWidth * scale, pageHeight * scale, scale, this._INNER_MARGIN),
+        drawOutlines: _DrawingEditor.#currentDraw.getOutlines(pageWidth * scale2, pageHeight * scale2, scale2, this._INNER_MARGIN),
         drawingOptions: _DrawingEditor.#currentDrawingOptions,
         mustBeCommitted: !isAborted
       });
@@ -28329,11 +29065,11 @@ var InkDrawOutliner = class {
     this.#lastIndex = this.#line.length;
     return this.#lastSVGPath;
   }
-  getOutlines(parentWidth, parentHeight, scale, innerMargin) {
+  getOutlines(parentWidth, parentHeight, scale2, innerMargin) {
     const last2 = this.#lines.at(-1);
     last2.line = new Float32Array(last2.line);
     last2.points = new Float32Array(last2.points);
-    this.#outlines.build(this.#lines, parentWidth, parentHeight, scale, this.#rotation, this.#thickness, innerMargin);
+    this.#outlines.build(this.#lines, parentWidth, parentHeight, scale2, this.#rotation, this.#thickness, innerMargin);
     this.#last = null;
     this.#line = null;
     this.#lines = null;
@@ -28604,11 +29340,11 @@ var InkDrawOutline = class extends Outline {
     bbox[3] += 2 * diffMarginY;
     return bbox;
   }
-  updateParentDimensions([width, height], scale) {
+  updateParentDimensions([width, height], scale2) {
     const [oldMarginX, oldMarginY] = this.#getMarginComponents();
     this.#parentWidth = width;
     this.#parentHeight = height;
-    this.#parentScale = scale;
+    this.#parentScale = scale2;
     const [newMarginX, newMarginY] = this.#getMarginComponents();
     const diffMarginX = newMarginX - oldMarginX;
     const diffMarginY = newMarginY - oldMarginY;
@@ -30825,14 +31561,14 @@ var AnnotationEditorLayer = class _AnnotationEditorLayer {
   cleanUndoStack(type) {
     this.#uiManager.cleanUndoStack(type);
   }
-  toggleDrawing(enabled = false) {
-    this.div.classList.toggle("drawing", !enabled);
+  toggleDrawing(enabled2 = false) {
+    this.div.classList.toggle("drawing", !enabled2);
   }
-  togglePointerEvents(enabled = false) {
-    this.div.classList.toggle("disabled", !enabled);
+  togglePointerEvents(enabled2 = false) {
+    this.div.classList.toggle("disabled", !enabled2);
   }
-  toggleAnnotationLayerPointerEvents(enabled = false) {
-    this.#annotationLayer?.togglePointerEvents(enabled);
+  toggleAnnotationLayerPointerEvents(enabled2 = false) {
+    this.#annotationLayer?.togglePointerEvents(enabled2);
   }
   get #allEditorsIterator() {
     return this.#editors.size !== 0 ? this.#editors.values() : this.#uiManager.getEditors(this.pageIndex);
@@ -31810,17 +32546,17 @@ var DrawLayer = class _DrawLayer {
             div.style.setProperty(name2, value);
           }
         }
-        const svg = _DrawLayer._svgFactory.create(1, 1, true);
-        svg.setAttribute("aria-hidden", "true");
-        svg.setAttribute("width", "100%");
-        svg.setAttribute("height", "100%");
+        const svg2 = _DrawLayer._svgFactory.create(1, 1, true);
+        svg2.setAttribute("aria-hidden", "true");
+        svg2.setAttribute("width", "100%");
+        svg2.setAttribute("height", "100%");
         const clipPath = _DrawLayer._svgFactory.createElement("clipPath");
         clipPath.setAttribute("id", clipPathId);
         clipPath.setAttribute("clipPathUnits", "objectBoundingBox");
         path = _DrawLayer._svgFactory.createElement("path");
         clipPath.append(path);
-        svg.append(clipPath);
-        div.append(svg);
+        svg2.append(clipPath);
+        div.append(svg2);
         textLayerData.path = path;
         textLayerData.selectionDiv = div;
       }
@@ -31844,10 +32580,10 @@ var DrawLayer = class _DrawLayer {
     style.height = `${100 * height}%`;
   }
   #createSVG() {
-    const svg = _DrawLayer._svgFactory.create(1, 1, true);
-    this.#parent.append(svg);
-    svg.setAttribute("aria-hidden", "true");
-    return svg;
+    const svg2 = _DrawLayer._svgFactory.create(1, 1, true);
+    this.#parent.append(svg2);
+    svg2.setAttribute("aria-hidden", "true");
+    return svg2;
   }
   #createClipPath(defs, pathId) {
     const clipPath = _DrawLayer._svgFactory.createElement("clipPath");
@@ -31862,11 +32598,11 @@ var DrawLayer = class _DrawLayer {
     return clipPathId;
   }
   #updateProperties(element, properties) {
-    for (const [key, value] of Object.entries(properties)) {
+    for (const [key2, value] of Object.entries(properties)) {
       if (value === null) {
-        element.removeAttribute(key);
+        element.removeAttribute(key2);
       } else {
-        element.setAttribute(key, value);
+        element.setAttribute(key2, value);
       }
     }
   }
@@ -32406,8 +33142,8 @@ function watchScroll(viewAreaElement, callback, abortSignal = void 0) {
 }
 function parseQueryString(query) {
   const params = /* @__PURE__ */ new Map();
-  for (const [key, value] of new URLSearchParams(query)) {
-    params.set(key.toLowerCase(), value);
+  for (const [key2, value] of new URLSearchParams(query)) {
+    params.set(key2.toLowerCase(), value);
   }
   return params;
 }
@@ -34318,16 +35054,16 @@ var FluentDateTime = class _FluentDateTime extends FluentType {
 var MAX_PLACEABLES = 100;
 var FSI = "\u2068";
 var PDI = "\u2069";
-function match(scope, selector, key) {
-  if (key === selector) {
+function match(scope, selector, key2) {
+  if (key2 === selector) {
     return true;
   }
-  if (key instanceof FluentNumber && selector instanceof FluentNumber && key.value === selector.value) {
+  if (key2 instanceof FluentNumber && selector instanceof FluentNumber && key2.value === selector.value) {
     return true;
   }
-  if (selector instanceof FluentNumber && typeof key === "string") {
+  if (selector instanceof FluentNumber && typeof key2 === "string") {
     let category = scope.memoizeIntlObject(Intl.PluralRules, selector.opts).select(selector.value);
-    if (key === category) {
+    if (key2 === category) {
       return true;
     }
   }
@@ -34491,8 +35227,8 @@ function resolveSelectExpression(scope, {
     return getDefault(scope, variants, star);
   }
   for (const variant of variants) {
-    const key = resolveExpression(scope, variant.key);
-    if (match(scope, sel, key)) {
+    const key2 = resolveExpression(scope, variant.key);
+    if (match(scope, sel, key2)) {
       return resolvePattern(scope, variant.value);
     }
   }
@@ -34935,13 +35671,13 @@ var FluentResource = class {
         if (consumeChar("*")) {
           star = count;
         }
-        let key = parseVariantKey();
+        let key2 = parseVariantKey();
         let value = parsePattern();
         if (value === null) {
           throw new SyntaxError("Expected variant value");
         }
         variants[count++] = {
-          key,
+          key: key2,
           value
         };
       }
@@ -34958,17 +35694,17 @@ var FluentResource = class {
     }
     function parseVariantKey() {
       consumeToken(TOKEN_BRACKET_OPEN, SyntaxError);
-      let key;
+      let key2;
       if (test(RE_NUMBER_LITERAL)) {
-        key = parseNumberLiteral();
+        key2 = parseNumberLiteral();
       } else {
-        key = {
+        key2 = {
           type: "str",
           value: match1(RE_IDENTIFIER)
         };
       }
       consumeToken(TOKEN_BRACKET_CLOSE, SyntaxError);
-      return key;
+      return key2;
     }
     function parseLiteral() {
       if (test(RE_NUMBER_LITERAL)) {
@@ -36153,8 +36889,8 @@ function isDestArraysEqual(firstDest, secondDest) {
       if (Object.keys(first).length !== Object.keys(second).length) {
         return false;
       }
-      for (const key in first) {
-        if (!isEntryEqual(first[key], second[key])) {
+      for (const key2 in first) {
+        if (!isEntryEqual(first[key2], second[key2])) {
           return false;
         }
       }
@@ -37093,9 +37829,9 @@ var PDFPageDetailView = class extends BasePDFPageView {
     const {
       width: maxWidth,
       height: maxHeight,
-      scale
+      scale: scale2
     } = this.pageView.viewport;
-    if (this.#detailArea.scale !== scale) {
+    if (this.#detailArea.scale !== scale2) {
       return true;
     }
     const paddingLeftSize = visibleArea.minX - minDetailX;
@@ -38786,12 +39522,12 @@ var PDFPageView = class _PDFPageView extends BasePDFPageView {
     }
   }
   update({
-    scale = 0,
+    scale: scale2 = 0,
     rotation = null,
     optionalContentConfigPromise = null,
     drawingDelay = -1
   }) {
-    this.scale = scale || this.scale;
+    this.scale = scale2 || this.scale;
     if (typeof rotation === "number") {
       this.rotation = rotation;
     }
@@ -40336,9 +41072,9 @@ var PDFViewer = class {
         }
       }
       const viewerElement = this._scrollMode === ScrollMode.PAGE ? null : viewer;
-      const scale = this.currentScale;
+      const scale2 = this.currentScale;
       const viewport = firstPdfPage.getViewport({
-        scale: scale * PixelsPerInch2.PDF_TO_CSS_UNITS
+        scale: scale2 * PixelsPerInch2.PDF_TO_CSS_UNITS
       });
       viewer.style.setProperty("--scale-factor", viewport.scale);
       if (pageColors?.background) {
@@ -40353,7 +41089,7 @@ var PDFViewer = class {
           container: viewerElement,
           eventBus,
           id: pageNum,
-          scale,
+          scale: scale2,
           defaultViewport: viewport.clone(),
           optionalContentConfigPromise,
           renderingQueue: this.renderingQueue,
@@ -40788,10 +41524,10 @@ var PDFViewer = class {
     return this._spreadMode !== SpreadMode.NONE && this._scrollMode !== ScrollMode.HORIZONTAL ? 2 : 1;
   }
   #setScale(value, options) {
-    let scale = parseFloat(value);
-    if (scale > 0) {
+    let scale2 = parseFloat(value);
+    if (scale2 > 0) {
       options.preset = false;
-      this.#setScaleUpdatePages(scale, value, options);
+      this.#setScaleUpdatePages(scale2, value, options);
     } else {
       const currentPage = this._pages[this._currentPageNumber - 1];
       if (!currentPage) {
@@ -40818,20 +41554,20 @@ var PDFViewer = class {
       const pageHeightScale = (this.container.clientHeight - vPadding) / currentPage.height * currentPage.scale;
       switch (value) {
         case "page-actual":
-          scale = 1;
+          scale2 = 1;
           break;
         case "page-width":
-          scale = pageWidthScale;
+          scale2 = pageWidthScale;
           break;
         case "page-height":
-          scale = pageHeightScale;
+          scale2 = pageHeightScale;
           break;
         case "page-fit":
-          scale = Math.min(pageWidthScale, pageHeightScale);
+          scale2 = Math.min(pageWidthScale, pageHeightScale);
           break;
         case "auto":
           const horizontalScale = isPortraitOrientation(currentPage) ? pageWidthScale : Math.min(pageHeightScale, pageWidthScale);
-          scale = Math.min(
+          scale2 = Math.min(
             /* inlined export .MAX_AUTO_SCALE */
             1.25,
             horizontalScale
@@ -40842,7 +41578,7 @@ var PDFViewer = class {
           return;
       }
       options.preset = true;
-      this.#setScaleUpdatePages(scale, value, options);
+      this.#setScaleUpdatePages(scale2, value, options);
     }
   }
   #resetCurrentPageView() {
@@ -40888,23 +41624,23 @@ var PDFViewer = class {
     const changeOrientation = pageView.rotation % 180 !== 0;
     const pageWidth = (changeOrientation ? pageView.height : pageView.width) / pageView.scale / PixelsPerInch2.PDF_TO_CSS_UNITS;
     const pageHeight = (changeOrientation ? pageView.width : pageView.height) / pageView.scale / PixelsPerInch2.PDF_TO_CSS_UNITS;
-    let scale = 0;
+    let scale2 = 0;
     switch (destArray[1].name) {
       case "XYZ":
         x = destArray[2];
         y = destArray[3];
-        scale = destArray[4];
+        scale2 = destArray[4];
         x = x !== null ? x : 0;
         y = y !== null ? y : pageHeight;
         break;
       case "Fit":
       case "FitB":
-        scale = "page-fit";
+        scale2 = "page-fit";
         break;
       case "FitH":
       case "FitBH":
         y = destArray[2];
-        scale = "page-width";
+        scale2 = "page-width";
         if (y === null && this._location) {
           x = this._location.left;
           y = this._location.top;
@@ -40917,7 +41653,7 @@ var PDFViewer = class {
         x = destArray[2];
         width = pageWidth;
         height = pageHeight;
-        scale = "page-height";
+        scale2 = "page-height";
         break;
       case "FitR":
         x = destArray[2];
@@ -40936,22 +41672,22 @@ var PDFViewer = class {
         }
         widthScale = (this.container.clientWidth - hPadding) / width / PixelsPerInch2.PDF_TO_CSS_UNITS;
         heightScale = (this.container.clientHeight - vPadding) / height / PixelsPerInch2.PDF_TO_CSS_UNITS;
-        scale = Math.min(Math.abs(widthScale), Math.abs(heightScale));
+        scale2 = Math.min(Math.abs(widthScale), Math.abs(heightScale));
         break;
       default:
         console.error(`scrollPageIntoView: "${destArray[1].name}" is not a valid destination type.`);
         return;
     }
     if (!ignoreDestinationZoom) {
-      if (scale && scale !== this._currentScale) {
-        this.currentScaleValue = scale;
+      if (scale2 && scale2 !== this._currentScale) {
+        this.currentScaleValue = scale2;
       } else if (this._currentScale === /* inlined export .UNKNOWN_SCALE */
       0) {
         this.currentScaleValue = /* inlined export .DEFAULT_SCALE_VALUE */
         "auto";
       }
     }
-    if (scale === "page-fit" && !destArray[4]) {
+    if (scale2 === "page-fit" && !destArray[4]) {
       this.#scrollIntoView(pageView);
       return;
     }
@@ -41881,11 +42617,11 @@ function cleanAnnotation(value, totalPages) {
 function sortAnnotations(list) {
   return [...list].sort((left, right) => left.page - right.page || left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
 }
-function loadAnnotations(key, totalPages) {
+function loadAnnotations(key2, totalPages) {
   try {
-    let raw = window.localStorage.getItem(key);
-    if (raw === null && key.startsWith(STORAGE_PREFIX)) {
-      raw = window.localStorage.getItem(`${LEGACY_STORAGE_PREFIX}${key.slice(STORAGE_PREFIX.length)}`);
+    let raw = window.localStorage.getItem(key2);
+    if (raw === null && key2.startsWith(STORAGE_PREFIX)) {
+      raw = window.localStorage.getItem(`${LEGACY_STORAGE_PREFIX}${key2.slice(STORAGE_PREFIX.length)}`);
     }
     if (raw === null) return [];
     const parsed = JSON.parse(raw);
@@ -41908,15 +42644,15 @@ function normalizeAnnotationList(values2, totalPages) {
   }
   return sortAnnotations(cleaned);
 }
-function saveAnnotations(key, annotations) {
+function saveAnnotations(key2, annotations) {
   try {
     if (annotations.length === 0) {
-      window.localStorage.removeItem(key);
+      window.localStorage.removeItem(key2);
       return true;
     }
-    window.localStorage.setItem(key, JSON.stringify({ version: 1, annotations }));
-    if (key.startsWith(STORAGE_PREFIX)) {
-      window.localStorage.removeItem(`${LEGACY_STORAGE_PREFIX}${key.slice(STORAGE_PREFIX.length)}`);
+    window.localStorage.setItem(key2, JSON.stringify({ version: 1, annotations }));
+    if (key2.startsWith(STORAGE_PREFIX)) {
+      window.localStorage.removeItem(`${LEGACY_STORAGE_PREFIX}${key2.slice(STORAGE_PREFIX.length)}`);
     }
     return true;
   } catch {
@@ -42052,7 +42788,7 @@ async function fetchCompiledPdf(pdfPath) {
 }
 
 // src/TexWorkbench.jsx
-var React2 = __toESM(require("react"), 1);
+var React4 = __toESM(require("react"), 1);
 
 // src/sourceThemes.js
 var SOURCE_THEME_KEY = "dsh-tex-edit:source-theme";
@@ -44792,7 +45528,7 @@ var EditorState = class _EditorState {
       if (effect.is(Compartment.reconfigure)) {
         if (conf) {
           compartments = /* @__PURE__ */ new Map();
-          conf.compartments.forEach((val, key) => compartments.set(key, val));
+          conf.compartments.forEach((val, key2) => compartments.set(key2, val));
           conf = null;
         }
         compartments.set(effect.value.compartment, effect.value.extension);
@@ -45081,19 +45817,19 @@ Compartment.reconfigure = /* @__PURE__ */ StateEffect.define();
 function combineConfig(configs, defaults2, combine = {}) {
   let result = {};
   for (let config of configs)
-    for (let key of Object.keys(config)) {
-      let value = config[key], current = result[key];
+    for (let key2 of Object.keys(config)) {
+      let value = config[key2], current = result[key2];
       if (current === void 0)
-        result[key] = value;
+        result[key2] = value;
       else if (current === value || value === void 0) ;
-      else if (Object.hasOwnProperty.call(combine, key))
-        result[key] = combine[key](current, value);
+      else if (Object.hasOwnProperty.call(combine, key2))
+        result[key2] = combine[key2](current, value);
       else
-        throw new Error("Config merge conflict for field " + key);
+        throw new Error("Config merge conflict for field " + key2);
     }
-  for (let key in defaults2)
-    if (result[key] === void 0)
-      result[key] = defaults2[key];
+  for (let key2 in defaults2)
+    if (result[key2] === void 0)
+      result[key2] = defaults2[key2];
   return result;
 }
 var RangeValue = class {
@@ -46249,8 +46985,8 @@ function attrsEq(a, b, ignore) {
   let keysA = Object.keys(a), keysB = Object.keys(b);
   if (keysA.length - 0 != keysB.length - 0)
     return false;
-  for (let key of keysA) {
-    if (key != ignore && (keysB.indexOf(key) == -1 || a[key] !== b[key]))
+  for (let key2 of keysA) {
+    if (key2 != ignore && (keysB.indexOf(key2) == -1 || a[key2] !== b[key2]))
       return false;
   }
   return true;
@@ -47464,13 +48200,13 @@ var PluginInstance = class {
         }
       }
     } else if (this.mustUpdate) {
-      let update = this.mustUpdate;
+      let update2 = this.mustUpdate;
       this.mustUpdate = null;
       if (this.value.update) {
         try {
-          this.value.update(update);
+          this.value.update(update2);
         } catch (e) {
-          logException(update.state, e, "CodeMirror plugin crashed");
+          logException(update2.state, e, "CodeMirror plugin crashed");
           if (this.value.destroy)
             try {
               this.value.destroy();
@@ -47516,10 +48252,10 @@ function getIsolatedRanges(view, line) {
       let from = fromDoc - line.from, to = toDoc - line.from;
       let level = result;
       for (let i2 = active.length - 1; i2 >= 0; i2--, open--) {
-        let direction = active[i2].spec.bidiIsolate, update;
-        if (open > 0 && level.length && (update = level[level.length - 1]).to == from && update.direction == direction) {
-          update.to = to;
-          level = update.inner;
+        let direction = active[i2].spec.bidiIsolate, update2;
+        if (open > 0 && level.length && (update2 = level[level.length - 1]).to == from && update2.direction == direction) {
+          update2.to = to;
+          level = update2.inner;
         } else {
           let add = { from, to, direction, inner: [] };
           level.push(add);
@@ -49021,40 +49757,40 @@ var DocView = class {
     this.updateInner([new ChangedRange(0, 0, 0, view.state.doc.length)], null);
   }
   // Update the document view to a given state.
-  update(update) {
+  update(update2) {
     var _a2;
-    let changedRanges = update.changedRanges;
+    let changedRanges = update2.changedRanges;
     if (this.minWidth > 0 && changedRanges.length) {
       if (!changedRanges.every(({ fromA, toA }) => toA < this.minWidthFrom || fromA > this.minWidthTo)) {
         this.minWidth = this.minWidthFrom = this.minWidthTo = 0;
       } else {
-        this.minWidthFrom = update.changes.mapPos(this.minWidthFrom, 1);
-        this.minWidthTo = update.changes.mapPos(this.minWidthTo, 1);
+        this.minWidthFrom = update2.changes.mapPos(this.minWidthFrom, 1);
+        this.minWidthTo = update2.changes.mapPos(this.minWidthTo, 1);
       }
     }
-    this.updateEditContextFormatting(update);
+    this.updateEditContextFormatting(update2);
     let readCompositionAt = -1;
     if (this.view.inputState.composing >= 0 && !this.view.observer.editContext) {
       if ((_a2 = this.domChanged) === null || _a2 === void 0 ? void 0 : _a2.newSel)
         readCompositionAt = this.domChanged.newSel.head;
-      else if (!touchesComposition(update.changes, this.hasComposition) && !update.selectionSet)
-        readCompositionAt = update.state.selection.main.head;
+      else if (!touchesComposition(update2.changes, this.hasComposition) && !update2.selectionSet)
+        readCompositionAt = update2.state.selection.main.head;
     }
-    let composition = readCompositionAt > -1 ? findCompositionRange(this.view, update.changes, readCompositionAt) : null;
+    let composition = readCompositionAt > -1 ? findCompositionRange(this.view, update2.changes, readCompositionAt) : null;
     this.domChanged = null;
     if (this.hasComposition) {
       let { from, to } = this.hasComposition;
-      changedRanges = new ChangedRange(from, to, update.changes.mapPos(from, -1), update.changes.mapPos(to, 1)).addToSet(changedRanges.slice());
+      changedRanges = new ChangedRange(from, to, update2.changes.mapPos(from, -1), update2.changes.mapPos(to, 1)).addToSet(changedRanges.slice());
     }
     this.hasComposition = composition ? { from: composition.range.fromB, to: composition.range.toB } : null;
-    if ((browser.ie || browser.chrome) && !composition && update && update.state.doc.lines != update.startState.doc.lines)
+    if ((browser.ie || browser.chrome) && !composition && update2 && update2.state.doc.lines != update2.startState.doc.lines)
       this.forceSelection = true;
     let prevDeco = this.decorations, prevWrappers = this.blockWrappers;
     this.updateDeco();
-    let decoDiff = findChangedDeco(prevDeco, this.decorations, update.changes);
+    let decoDiff = findChangedDeco(prevDeco, this.decorations, update2.changes);
     if (decoDiff.length)
       changedRanges = ChangedRange.extendWithRanges(changedRanges, decoDiff);
-    let blockDiff = findChangedWrappers(prevWrappers, this.blockWrappers, update.changes);
+    let blockDiff = findChangedWrappers(prevWrappers, this.blockWrappers, update2.changes);
     if (blockDiff.length)
       changedRanges = ChangedRange.extendWithRanges(changedRanges, blockDiff);
     if (composition && !changedRanges.some((r) => r.fromA <= composition.range.fromA && r.toA >= composition.range.toA))
@@ -49063,7 +49799,7 @@ var DocView = class {
       return false;
     } else {
       this.updateInner(changedRanges, composition);
-      if (update.transactions.length)
+      if (update2.transactions.length)
         this.lastUpdate = Date.now();
       return true;
     }
@@ -49102,9 +49838,9 @@ var DocView = class {
     }
     observer.updateGaps(gaps);
   }
-  updateEditContextFormatting(update) {
-    this.editContextFormatting = this.editContextFormatting.map(update.changes);
-    for (let tr of update.transactions)
+  updateEditContextFormatting(update2) {
+    this.editContextFormatting = this.editContextFormatting.map(update2.changes);
+    for (let tr of update2.transactions)
       for (let effect of tr.effects)
         if (effect.is(setEditContextFormatting)) {
           this.editContextFormatting = effect.value;
@@ -50524,7 +51260,7 @@ var InputState = class {
       this.view.observer.delayAndroidKey(event.key, event.keyCode);
       return true;
     }
-    if (browser.ios && !event.synthetic && !event.altKey && !event.metaKey && (PendingKeys.some((key) => key.keyCode == event.keyCode) && !event.ctrlKey || EmacsyPendingKeys.indexOf(event.key) > -1 && event.ctrlKey)) {
+    if (browser.ios && !event.synthetic && !event.altKey && !event.metaKey && (PendingKeys.some((key2) => key2.keyCode == event.keyCode) && !event.ctrlKey || EmacsyPendingKeys.indexOf(event.key) > -1 && event.ctrlKey)) {
       let mods = { ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey, shiftKey: event.shiftKey };
       if (mods.shiftKey && browser.ios && !/^(off|none)$/.test(this.view.contentDOM.autocapitalize) && iosVirtualKeyboardOpen(this.view.win))
         mods.shiftKey = false;
@@ -50540,13 +51276,13 @@ var InputState = class {
     return false;
   }
   flushIOSKey(change) {
-    let key = this.pendingIOSKey;
-    if (!key || this.view.observer.pendingRecords().length)
+    let key2 = this.pendingIOSKey;
+    if (!key2 || this.view.observer.pendingRecords().length)
       return false;
-    if (key.key == "Enter" && change && change.from < change.to && /^\S+$/.test(change.insert.toString()))
+    if (key2.key == "Enter" && change && change.from < change.to && /^\S+$/.test(change.insert.toString()))
       return false;
     this.pendingIOSKey = void 0;
-    return dispatchKey(this.view.contentDOM, key.key, key.keyCode, key.mods);
+    return dispatchKey(this.view.contentDOM, key2.key, key2.keyCode, key2.mods);
   }
   offsetContentBy(offset, scroller) {
     if (this.contentOffset)
@@ -50590,13 +51326,13 @@ var InputState = class {
       this.mouseSelection.destroy();
     this.mouseSelection = mouseSelection;
   }
-  update(update) {
-    this.view.observer.update(update);
+  update(update2) {
+    this.view.observer.update(update2);
     if (this.mouseSelection)
-      this.mouseSelection.update(update);
-    if (this.draggedContent && update.docChanged)
-      this.draggedContent = this.draggedContent.map(update.changes);
-    if (update.transactions.length)
+      this.mouseSelection.update(update2);
+    if (this.draggedContent && update2.docChanged)
+      this.draggedContent = this.draggedContent.map(update2.changes);
+    if (update2.transactions.length)
       this.lastKeyCode = this.lastSelectionTime = 0;
   }
   destroy() {
@@ -50768,10 +51504,10 @@ var MouseSelection = class {
       });
     this.mustSelect = false;
   }
-  update(update) {
-    if (update.transactions.some((tr) => tr.isUserEvent("input.type")))
+  update(update2) {
+    if (update2.transactions.some((tr) => tr.isUserEvent("input.type")))
       this.destroy();
-    else if (this.style.update(update))
+    else if (this.style.update(update2))
       setTimeout(() => this.select(this.lastEvent), 20);
   }
 };
@@ -50961,10 +51697,10 @@ function basicMouseSelection(view, event) {
   let start = view.posAndSideAtCoords({ x: event.clientX, y: event.clientY }, false), type = getClickType(event);
   let startSel = view.state.selection;
   return {
-    update(update) {
-      if (update.docChanged) {
-        start.pos = update.changes.mapPos(start.pos);
-        startSel = startSel.map(update.changes);
+    update(update2) {
+      if (update2.docChanged) {
+        start.pos = update2.changes.mapPos(start.pos);
+        startSel = startSel.map(update2.changes);
       }
     },
     get(event2, extend, multiple) {
@@ -51231,7 +51967,7 @@ handlers.beforeinput = (view, event) => {
     }
   }
   let pending;
-  if (browser.chrome && browser.android && (pending = PendingKeys.find((key) => key.inputType == event.inputType))) {
+  if (browser.chrome && browser.android && (pending = PendingKeys.find((key2) => key2.inputType == event.inputType))) {
     view.observer.delayAndroidKey(pending.key, pending.keyCode);
     if (pending.key == "Backspace" || pending.key == "Delete") {
       let startViewHeight = ((_b = window.visualViewport) === null || _b === void 0 ? void 0 : _b.height) || 0;
@@ -52132,39 +52868,39 @@ var ViewState = class {
       this.viewportLines.push(scaleBlock(block, this.scaler));
     });
   }
-  update(update, scrollTarget = null) {
-    this.state = update.state;
+  update(update2, scrollTarget = null) {
+    this.state = update2.state;
     let prevDeco = this.stateDeco;
     this.stateDeco = staticDeco(this.state);
-    let contentChanges = update.changedRanges;
-    let heightChanges = ChangedRange.extendWithRanges(contentChanges, heightRelevantDecoChanges(prevDeco, this.stateDeco, update ? update.changes : ChangeSet.empty(this.state.doc.length)));
+    let contentChanges = update2.changedRanges;
+    let heightChanges = ChangedRange.extendWithRanges(contentChanges, heightRelevantDecoChanges(prevDeco, this.stateDeco, update2 ? update2.changes : ChangeSet.empty(this.state.doc.length)));
     let prevHeight = this.heightMap.height;
     let scrollAnchor = this.scrolledToBottom ? null : this.scrollAnchorAt(this.scrollOffset);
     clearHeightChangeFlag();
-    this.heightMap = this.heightMap.applyChanges(this.stateDeco, update.startState.doc, this.heightOracle.setDoc(this.state.doc), heightChanges);
+    this.heightMap = this.heightMap.applyChanges(this.stateDeco, update2.startState.doc, this.heightOracle.setDoc(this.state.doc), heightChanges);
     if (this.heightMap.height != prevHeight || heightChangeFlag)
-      update.flags |= 2;
+      update2.flags |= 2;
     if (scrollAnchor) {
-      this.scrollAnchorPos = update.changes.mapPos(scrollAnchor.from, -1);
+      this.scrollAnchorPos = update2.changes.mapPos(scrollAnchor.from, -1);
       this.scrollAnchorHeight = scrollAnchor.top;
     } else {
       this.scrollAnchorPos = -1;
       this.scrollAnchorHeight = prevHeight;
     }
-    let viewport = heightChanges.length ? this.mapViewport(this.viewport, update.changes) : this.viewport;
+    let viewport = heightChanges.length ? this.mapViewport(this.viewport, update2.changes) : this.viewport;
     if (scrollTarget && (scrollTarget.range.head < viewport.from || scrollTarget.range.head > viewport.to) || !this.viewportIsAppropriate(viewport))
       viewport = this.getViewport(0, scrollTarget);
     let viewportChange = viewport.from != this.viewport.from || viewport.to != this.viewport.to;
     this.viewport = viewport;
-    update.flags |= this.updateForViewport();
-    if (viewportChange || !update.changes.empty || update.flags & 2)
+    update2.flags |= this.updateForViewport();
+    if (viewportChange || !update2.changes.empty || update2.flags & 2)
       this.updateViewportLines();
     if (this.lineGaps.length || this.viewport.to - this.viewport.from > 2e3 << 1)
-      this.updateLineGaps(this.ensureLineGaps(this.mapLineGaps(this.lineGaps, update.changes)));
-    update.flags |= this.computeVisibleRanges(update.changes);
+      this.updateLineGaps(this.ensureLineGaps(this.mapLineGaps(this.lineGaps, update2.changes)));
+    update2.flags |= this.computeVisibleRanges(update2.changes);
     if (scrollTarget)
       this.scrollTarget = scrollTarget;
-    if (!this.mustEnforceCursorAssoc && (update.selectionSet || update.focusChanged) && update.view.lineWrapping && update.state.selection.main.empty && update.state.selection.main.assoc && !update.state.facet(nativeSelectionHidden))
+    if (!this.mustEnforceCursorAssoc && (update2.selectionSet || update2.focusChanged) && update2.view.lineWrapping && update2.state.selection.main.empty && update2.state.selection.main.assoc && !update2.state.facet(nativeSelectionHidden))
       this.mustEnforceCursorAssoc = true;
   }
   measure() {
@@ -52576,8 +53312,8 @@ function staticDeco(state) {
   return deco;
 }
 var BigScaler = class _BigScaler {
-  constructor(scale, viewports) {
-    this.scale = scale;
+  constructor(scale2, viewports) {
+    this.scale = scale2;
     this.viewports = viewports;
   }
   static get(oracle, heightMap, viewports) {
@@ -52590,13 +53326,13 @@ var BigScaler = class _BigScaler {
     });
     if (heightMap.height - vpHeight < 10)
       return IdScaler;
-    let scale = (7e6 - vpHeight) / (heightMap.height - vpHeight);
+    let scale2 = (7e6 - vpHeight) / (heightMap.height - vpHeight);
     for (let obj of vps) {
-      obj.domTop = domBase + (obj.top - base2) * scale;
+      obj.domTop = domBase + (obj.top - base2) * scale2;
       domBase = obj.domBottom = obj.domTop + (obj.bottom - obj.top);
       base2 = obj.bottom;
     }
-    return new _BigScaler(scale, vps);
+    return new _BigScaler(scale2, vps);
   }
   toDOM(n) {
     for (let i2 = 0, base2 = 0, domBase = 0; ; i2++) {
@@ -53205,25 +53941,25 @@ var DOMObserver = class {
   // from handling DOM changes for a moment when such a key is
   // detected (via beforeinput or keydown), and then tries to flush
   // them or, if that has no effect, dispatches the given key.
-  delayAndroidKey(key, keyCode) {
+  delayAndroidKey(key2, keyCode) {
     var _a2;
     if (!this.delayedAndroidKey) {
       let flush = () => {
-        let key2 = this.delayedAndroidKey;
-        if (key2) {
+        let key3 = this.delayedAndroidKey;
+        if (key3) {
           this.clearDelayedAndroidKey();
-          this.view.inputState.lastKeyCode = key2.keyCode;
+          this.view.inputState.lastKeyCode = key3.keyCode;
           this.view.inputState.lastKeyTime = Date.now();
           let flushed = this.flush();
-          if (!flushed && key2.force)
-            dispatchKey(this.dom, key2.key, key2.keyCode);
+          if (!flushed && key3.force)
+            dispatchKey(this.dom, key3.key, key3.keyCode);
         }
       };
       this.flushingAndroidKey = this.view.win.requestAnimationFrame(flush);
     }
-    if (!this.delayedAndroidKey || key == "Enter")
+    if (!this.delayedAndroidKey || key2 == "Enter")
       this.delayedAndroidKey = {
-        key,
+        key: key2,
         keyCode,
         // Only run the key handler when no changes are detected if
         // this isn't coming right after another change, in which case
@@ -53365,11 +54101,11 @@ var DOMObserver = class {
       win.removeEventListener("beforeprint", this.onPrint);
     win.document.removeEventListener("selectionchange", this.onSelectionChange);
   }
-  update(update) {
+  update(update2) {
     if (this.editContext) {
-      this.editContext.update(update);
-      if (update.startState.facet(editable) != update.state.facet(editable))
-        update.view.contentDOM.editContext = update.state.facet(editable) ? this.editContext.editContext : null;
+      this.editContext.update(update2);
+      if (update2.startState.facet(editable) != update2.state.facet(editable))
+        update2.view.contentDOM.editContext = update2.state.facet(editable) ? this.editContext.editContext : null;
     }
   }
   destroy() {
@@ -53524,9 +54260,9 @@ var EditContextManager = class {
         this.editContext.updateSelectionBounds(sel.getRangeAt(0).getBoundingClientRect());
     } };
   }
-  applyEdits(update) {
+  applyEdits(update2) {
     let off2 = 0, abort = false, pending = this.pendingContextChange;
-    update.changes.iterChanges((fromA, toA, _fromB, _toB, insert2) => {
+    update2.changes.iterChanges((fromA, toA, _fromB, _toB, insert2) => {
       if (abort)
         return;
       let dLen = insert2.length - (toA - fromA);
@@ -53538,7 +54274,7 @@ var EditContextManager = class {
           return;
         } else {
           pending = null;
-          this.revertPending(update.state);
+          this.revertPending(update2.state);
         }
       }
       fromA += off2;
@@ -53557,22 +54293,22 @@ var EditContextManager = class {
       off2 += dLen;
     });
     if (pending && !abort)
-      this.revertPending(update.state);
+      this.revertPending(update2.state);
     return !abort;
   }
-  update(update) {
-    let reverted = this.pendingContextChange, startSel = update.startState.selection.main;
-    if (this.composing && (this.composing.drifted || !update.changes.touchesRange(startSel.from, startSel.to) && update.transactions.some((tr) => !tr.isUserEvent("input.type") && tr.changes.touchesRange(this.from, this.to)))) {
+  update(update2) {
+    let reverted = this.pendingContextChange, startSel = update2.startState.selection.main;
+    if (this.composing && (this.composing.drifted || !update2.changes.touchesRange(startSel.from, startSel.to) && update2.transactions.some((tr) => !tr.isUserEvent("input.type") && tr.changes.touchesRange(this.from, this.to)))) {
       this.composing.drifted = true;
-      this.composing.editorBase = update.changes.mapPos(this.composing.editorBase);
-    } else if (!this.applyEdits(update) || !this.rangeIsValid(update.state)) {
+      this.composing.editorBase = update2.changes.mapPos(this.composing.editorBase);
+    } else if (!this.applyEdits(update2) || !this.rangeIsValid(update2.state)) {
       this.pendingContextChange = null;
-      this.reset(update.state);
-    } else if (update.docChanged || update.selectionSet || reverted) {
-      this.setSelection(update.state);
+      this.reset(update2.state);
+    } else if (update2.docChanged || update2.selectionSet || reverted) {
+      this.setSelection(update2.state);
     }
-    if (update.geometryChanged || update.docChanged || update.selectionSet)
-      update.view.requestMeasure(this.measureReq);
+    if (update2.geometryChanged || update2.docChanged || update2.selectionSet)
+      update2.view.requestMeasure(this.measureReq);
   }
   resetRange(state) {
     let { head } = state.selection.main;
@@ -53755,7 +54491,7 @@ var EditorView = class _EditorView {
   update(transactions) {
     if (this.updateState != 0)
       throw new Error("Calls to EditorView.update are not allowed while an update is in progress");
-    let redrawn = false, attrsChanged = false, update;
+    let redrawn = false, attrsChanged = false, update2;
     let state = this.state;
     for (let tr of transactions) {
       if (tr.startState != state)
@@ -53790,8 +54526,8 @@ var EditorView = class _EditorView {
       domChange = null;
     if (state.facet(EditorState.phrases) != this.state.facet(EditorState.phrases))
       return this.setState(state);
-    update = ViewUpdate.create(this, state, transactions);
-    update.flags |= focusFlag;
+    update2 = ViewUpdate.create(this, state, transactions);
+    update2.flags |= focusFlag;
     let scrollTarget = this.viewState.scrollTarget;
     try {
       this.updateState = 2;
@@ -53807,13 +54543,13 @@ var EditorView = class _EditorView {
           if (e.is(scrollIntoView2))
             scrollTarget = e.value.clip(this.state);
       }
-      this.viewState.update(update, scrollTarget);
-      this.bidiCache = CachedOrder.update(this.bidiCache, update.changes);
-      if (!update.empty) {
-        this.updatePlugins(update);
-        this.inputState.update(update);
+      this.viewState.update(update2, scrollTarget);
+      this.bidiCache = CachedOrder.update(this.bidiCache, update2.changes);
+      if (!update2.empty) {
+        this.updatePlugins(update2);
+        this.inputState.update(update2);
       }
-      redrawn = this.docView.update(update);
+      redrawn = this.docView.update(update2);
       if (this.state.facet(styleModule) != this.styleModules)
         this.mountStyles();
       attrsChanged = this.updateAttrs();
@@ -53822,16 +54558,16 @@ var EditorView = class _EditorView {
     } finally {
       this.updateState = 0;
     }
-    if (update.startState.facet(theme) != update.state.facet(theme))
+    if (update2.startState.facet(theme) != update2.state.facet(theme))
       this.viewState.setMustMeasure();
     if (redrawn || attrsChanged || scrollTarget || this.viewState.mustEnforceCursorAssoc || this.viewState.mustMeasureContent)
       this.requestMeasure();
     if (redrawn)
       this.docViewUpdate();
-    if (!update.empty)
+    if (!update2.empty)
       for (let listener of this.state.facet(updateListener)) {
         try {
-          listener(update);
+          listener(update2);
         } catch (e) {
           logException(this.state, e, "update listener");
         }
@@ -53887,8 +54623,8 @@ var EditorView = class _EditorView {
       this.focus();
     this.requestMeasure();
   }
-  updatePlugins(update) {
-    let prevSpecs = update.startState.facet(viewPlugin), specs = update.state.facet(viewPlugin);
+  updatePlugins(update2) {
+    let prevSpecs = update2.startState.facet(viewPlugin), specs = update2.state.facet(viewPlugin);
     if (prevSpecs != specs) {
       let newPlugins = [];
       for (let spec of specs) {
@@ -53897,18 +54633,18 @@ var EditorView = class _EditorView {
           newPlugins.push(new PluginInstance(spec));
         } else {
           let plugin = this.plugins[found];
-          plugin.mustUpdate = update;
+          plugin.mustUpdate = update2;
           newPlugins.push(plugin);
         }
       }
       for (let plugin of this.plugins)
-        if (plugin.mustUpdate != update)
+        if (plugin.mustUpdate != update2)
           plugin.destroy(this);
       this.plugins = newPlugins;
       this.pluginMap.clear();
     } else {
       for (let p of this.plugins)
-        p.mustUpdate = update;
+        p.mustUpdate = update2;
     }
     for (let i2 = 0; i2 < this.plugins.length; i2++)
       this.plugins[i2].update(this);
@@ -53981,18 +54717,18 @@ var EditorView = class _EditorView {
             return BadMeasure;
           }
         });
-        let update = ViewUpdate.create(this, this.state, []), redrawn = false;
-        update.flags |= changed;
+        let update2 = ViewUpdate.create(this, this.state, []), redrawn = false;
+        update2.flags |= changed;
         if (!updated)
-          updated = update;
+          updated = update2;
         else
           updated.flags |= changed;
         this.updateState = 2;
-        if (!update.empty) {
-          this.updatePlugins(update);
-          this.inputState.update(update);
+        if (!update2.empty) {
+          this.updatePlugins(update2);
+          this.inputState.update(update2);
           this.updateAttrs();
-          redrawn = this.docView.update(update);
+          redrawn = this.docView.update(update2);
           if (redrawn)
             this.docViewUpdate();
         }
@@ -54008,7 +54744,7 @@ var EditorView = class _EditorView {
           }
         if (redrawn)
           this.docView.updateSelection(true);
-        if (!update.viewportChanged && this.measureRequests.length == 0) {
+        if (!update2.viewportChanged && this.measureRequests.length == 0) {
           if (this.viewState.editorHeight) {
             if (this.viewState.scrollTarget) {
               this.docView.scrollIntoView(this.viewState.scrollTarget);
@@ -54724,10 +55460,10 @@ function buildKeymap(bindings, platform = currentPlatform) {
     else if (current != is)
       throw new Error("Key binding " + name2 + " is used both as a regular binding and as a multi-stroke prefix");
   };
-  let add = (scope, key, command2, preventDefault2, stopPropagation) => {
+  let add = (scope, key2, command2, preventDefault2, stopPropagation) => {
     var _a2, _b;
     let scopeObj = bound[scope] || (bound[scope] = /* @__PURE__ */ Object.create(null));
-    let parts = key.split(/ (?!$)/).map((k) => normalizeKeyName(k, platform));
+    let parts = key2.split(/ (?!$)/).map((k) => normalizeKeyName(k, platform));
     for (let i2 = 1; i2 < parts.length; i2++) {
       let prefix = parts.slice(0, i2).join(" ");
       checkPrefix(prefix, true);
@@ -54767,8 +55503,8 @@ function buildKeymap(bindings, platform = currentPlatform) {
         if (!scopeObj._any)
           scopeObj._any = { preventDefault: false, stopPropagation: false, run: [] };
         let { any } = b;
-        for (let key in scopeObj)
-          scopeObj[key].run.push((view) => any(view, currentKeyEvent));
+        for (let key2 in scopeObj)
+          scopeObj[key2].run.push((view) => any(view, currentKeyEvent));
       }
     let name2 = b[platform] || b.key;
     if (!name2)
@@ -55010,12 +55746,12 @@ var LayerView = class {
     if (layer2.mount)
       layer2.mount(this.dom, view);
   }
-  update(update) {
-    if (update.startState.facet(layerOrder) != update.state.facet(layerOrder))
-      this.setOrder(update.state);
-    if (this.layer.update(update, this.dom) || update.geometryChanged) {
+  update(update2) {
+    if (update2.startState.facet(layerOrder) != update2.state.facet(layerOrder))
+      this.setOrder(update2.state);
+    if (this.layer.update(update2, this.dom) || update2.geometryChanged) {
       this.scale();
-      update.view.requestMeasure(this.measureReq);
+      update2.view.requestMeasure(this.measureReq);
     }
   }
   docViewUpdate(view) {
@@ -55098,8 +55834,8 @@ function drawSelection(config = {}) {
 function getDrawSelectionConfig(state) {
   return state.facet(selectionConfig);
 }
-function configChanged(update) {
-  return update.startState.facet(selectionConfig) != update.state.facet(selectionConfig);
+function configChanged(update2) {
+  return update2.startState.facet(selectionConfig) != update2.state.facet(selectionConfig);
 }
 var cursorLayer = /* @__PURE__ */ layer({
   above: true,
@@ -55117,13 +55853,13 @@ var cursorLayer = /* @__PURE__ */ layer({
     }
     return cursors;
   },
-  update(update, dom) {
-    if (update.transactions.some((tr) => tr.selection))
+  update(update2, dom) {
+    if (update2.transactions.some((tr) => tr.selection))
       dom.style.animationName = dom.style.animationName == "cm-blink" ? "cm-blink2" : "cm-blink";
-    let confChange = configChanged(update);
+    let confChange = configChanged(update2);
     if (confChange)
-      setBlinkRate(update.state, dom);
-    return update.docChanged || update.selectionSet || confChange;
+      setBlinkRate(update2.state, dom);
+    return update2.docChanged || update2.selectionSet || confChange;
   },
   mount(dom, view) {
     setBlinkRate(view.state, dom);
@@ -55150,8 +55886,8 @@ var selectionLayer = /* @__PURE__ */ layer({
     }
     return markers;
   },
-  update(update, dom) {
-    return update.docChanged || update.selectionSet || update.viewportChanged || configChanged(update);
+  update(update2, dom) {
+    return update2.docChanged || update2.selectionSet || update2.viewportChanged || configChanged(update2);
   },
   class: "cm-selectionLayer"
 });
@@ -55184,9 +55920,9 @@ var activeLineHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
   constructor(view) {
     this.decorations = this.getDeco(view);
   }
-  update(update) {
-    if (update.docChanged || update.selectionSet)
-      this.decorations = this.getDeco(update.view);
+  update(update2) {
+    if (update2.docChanged || update2.selectionSet)
+      this.decorations = this.getDeco(update2.view);
   }
   getDeco(view) {
     let lastLineStart = -1, deco = [];
@@ -55213,14 +55949,14 @@ var TooltipViewManager = class {
     let prev = null;
     this.tooltipViews = this.tooltips.map((t2) => prev = createTooltipView(t2, prev));
   }
-  update(update, above) {
+  update(update2, above) {
     var _a2;
-    let input = update.state.facet(this.facet);
+    let input = update2.state.facet(this.facet);
     let tooltips = input.filter((x) => x);
     if (input === this.input) {
       for (let t2 of this.tooltipViews)
         if (t2.update)
-          t2.update(update);
+          t2.update(update2);
       return false;
     }
     let tooltipViews = [], newAbove = above ? [] : null;
@@ -55242,7 +55978,7 @@ var TooltipViewManager = class {
         if (newAbove)
           newAbove[i2] = above[known];
         if (tooltipView.update)
-          tooltipView.update(update);
+          tooltipView.update(update2);
       }
     }
     for (let t2 of this.tooltipViews)
@@ -55339,14 +56075,14 @@ var tooltipPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
         this.maybeMeasure();
       }, 50);
   }
-  update(update) {
-    if (update.transactions.length)
+  update(update2) {
+    if (update2.transactions.length)
       this.lastTransaction = Date.now();
-    let updated = this.manager.update(update, this.above);
+    let updated = this.manager.update(update2, this.above);
     if (updated)
       this.observeIntersection();
-    let shouldMeasure = updated || update.geometryChanged;
-    let newConfig = update.state.facet(tooltipConfig);
+    let shouldMeasure = updated || update2.geometryChanged;
+    let newConfig = update2.state.facet(tooltipConfig);
     if (newConfig.position != this.position && !this.madeAbsolute) {
       this.position = newConfig.position;
       for (let t2 of this.manager.tooltipViews)
@@ -55625,31 +56361,31 @@ var panelPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
         p.mount();
     }
   }
-  update(update) {
-    let conf = update.state.facet(panelConfig);
+  update(update2) {
+    let conf = update2.state.facet(panelConfig);
     if (this.top.container != conf.topContainer) {
       this.top.sync([]);
-      this.top = new PanelGroup(update.view, true, conf.topContainer);
+      this.top = new PanelGroup(update2.view, true, conf.topContainer);
     }
     if (this.bottom.container != conf.bottomContainer) {
       this.bottom.sync([]);
-      this.bottom = new PanelGroup(update.view, false, conf.bottomContainer);
+      this.bottom = new PanelGroup(update2.view, false, conf.bottomContainer);
     }
     this.top.syncClasses();
     this.bottom.syncClasses();
-    let input = update.state.facet(showPanel);
+    let input = update2.state.facet(showPanel);
     if (input != this.input) {
       let specs = input.filter((x) => x);
       let panels = [], top2 = [], bottom = [], mount = [];
       for (let spec of specs) {
         let known = this.specs.indexOf(spec), panel;
         if (known < 0) {
-          panel = spec(update.view);
+          panel = spec(update2.view);
           mount.push(panel);
         } else {
           panel = this.panels[known];
           if (panel.update)
-            panel.update(update);
+            panel.update(update2);
         }
         panels.push(panel);
         (panel.top ? top2 : bottom).push(panel);
@@ -55666,7 +56402,7 @@ var panelPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
     } else {
       for (let p of this.panels)
         if (p.update)
-          p.update(update);
+          p.update(update2);
     }
   }
   destroy() {
@@ -55842,13 +56578,13 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
     }
     return this.domAfter;
   }
-  update(update) {
-    if (this.updateGutters(update)) {
-      let vpA = this.prevViewport, vpB = update.view.viewport;
+  update(update2) {
+    if (this.updateGutters(update2)) {
+      let vpA = this.prevViewport, vpB = update2.view.viewport;
       let vpOverlap = Math.min(vpA.to, vpB.to) - Math.max(vpA.from, vpB.from);
       this.syncGutters(vpOverlap < (vpB.to - vpB.from) * 0.8);
     }
-    if (update.geometryChanged) {
+    if (update2.geometryChanged) {
       let min = this.view.contentHeight / this.view.scaleY + "px";
       this.dom.style.minHeight = min;
       if (this.domAfter)
@@ -55860,7 +56596,7 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
       if (this.domAfter)
         this.domAfter.style.position = this.fixed ? "sticky" : "";
     }
-    this.prevViewport = update.view.viewport;
+    this.prevViewport = update2.view.viewport;
   }
   syncGutters(detach) {
     let after = this.dom.nextSibling;
@@ -55905,12 +56641,12 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
         this.view.scrollDOM.appendChild(this.domAfter);
     }
   }
-  updateGutters(update) {
-    let prev = update.startState.facet(activeGutters), cur2 = update.state.facet(activeGutters);
-    let change = update.docChanged || update.heightChanged || update.viewportChanged || !RangeSet.eq(update.startState.facet(gutterLineClass), update.state.facet(gutterLineClass), update.view.viewport.from, update.view.viewport.to);
+  updateGutters(update2) {
+    let prev = update2.startState.facet(activeGutters), cur2 = update2.state.facet(activeGutters);
+    let change = update2.docChanged || update2.heightChanged || update2.viewportChanged || !RangeSet.eq(update2.startState.facet(gutterLineClass), update2.state.facet(gutterLineClass), update2.view.viewport.from, update2.view.viewport.to);
     if (prev == cur2) {
       for (let gutter2 of this.gutters)
-        if (gutter2.update(update))
+        if (gutter2.update(update2))
           change = true;
     } else {
       change = true;
@@ -55920,7 +56656,7 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
         if (known < 0) {
           gutters2.push(new SingleGutterView(this.view, conf));
         } else {
-          this.gutters[known].update(update);
+          this.gutters[known].update(update2);
           gutters2.push(this.gutters[known]);
         }
       }
@@ -56049,16 +56785,16 @@ var SingleGutterView = class {
       this.spacer.dom.style.cssText += "visibility: hidden; pointer-events: none";
     }
   }
-  update(update) {
+  update(update2) {
     let prevMarkers = this.markers;
-    this.markers = asArray2(this.config.markers(update.view));
+    this.markers = asArray2(this.config.markers(update2.view));
     if (this.spacer && this.config.updateSpacer) {
-      let updated = this.config.updateSpacer(this.spacer.markers[0], update);
+      let updated = this.config.updateSpacer(this.spacer.markers[0], update2);
       if (updated != this.spacer.markers[0])
-        this.spacer.update(update.view, 0, 0, [updated]);
+        this.spacer.update(update2.view, 0, 0, [updated]);
     }
-    let vp = update.view.viewport;
-    return !RangeSet.eq(this.markers, prevMarkers, vp.from, vp.to) || (this.config.lineMarkerChange ? this.config.lineMarkerChange(update) : false);
+    let vp = update2.view.viewport;
+    return !RangeSet.eq(this.markers, prevMarkers, vp.from, vp.to) || (this.config.lineMarkerChange ? this.config.lineMarkerChange(update2) : false);
   }
   destroy() {
     for (let elt of this.elements)
@@ -56186,12 +56922,12 @@ var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig],
     }
     return null;
   },
-  lineMarkerChange: (update) => update.startState.facet(lineNumberConfig) != update.state.facet(lineNumberConfig),
+  lineMarkerChange: (update2) => update2.startState.facet(lineNumberConfig) != update2.state.facet(lineNumberConfig),
   initialSpacer(view) {
     return new NumberMarker(formatNumber(view, maxLineNumber(view.state.doc.lines)));
   },
-  updateSpacer(spacer, update) {
-    let max = formatNumber(update.view, maxLineNumber(update.view.state.doc.lines));
+  updateSpacer(spacer, update2) {
+    let max = formatNumber(update2.view, maxLineNumber(update2.view.state.doc.lines));
     return max == spacer.number ? spacer : new NumberMarker(max);
   },
   domEventHandlers: state.facet(lineNumberConfig).domEventHandlers,
@@ -59195,11 +59931,11 @@ var parseWorker = /* @__PURE__ */ ViewPlugin.fromClass(class ParseWorker {
     this.work = this.work.bind(this);
     this.scheduleWork();
   }
-  update(update) {
+  update(update2) {
     let cx = this.view.state.field(Language.state).context;
-    if (cx.updateViewport(update.view.viewport) || this.view.viewport.to > cx.treeLen)
+    if (cx.updateViewport(update2.view.viewport) || this.view.viewport.to > cx.treeLen)
       this.scheduleWork();
-    if (update.docChanged || update.selectionSet) {
+    if (update2.docChanged || update2.selectionSet) {
       if (this.view.hasFocus)
         this.chunkBudget += 50;
       this.scheduleWork();
@@ -59832,9 +60568,9 @@ function foldGutter(config = {}) {
       this.from = view.viewport.from;
       this.markers = this.buildMarkers(view);
     }
-    update(update) {
-      if (update.docChanged || update.viewportChanged || update.startState.facet(language) != update.state.facet(language) || update.startState.field(foldState, false) != update.state.field(foldState, false) || syntaxTree(update.startState) != syntaxTree(update.state) || fullConfig.foldingChanged(update))
-        this.markers = this.buildMarkers(update.view);
+    update(update2) {
+      if (update2.docChanged || update2.viewportChanged || update2.startState.facet(language) != update2.state.facet(language) || update2.startState.field(foldState, false) != update2.state.field(foldState, false) || syntaxTree(update2.startState) != syntaxTree(update2.state) || fullConfig.foldingChanged(update2))
+        this.markers = this.buildMarkers(update2.view);
     }
     buildMarkers(view) {
       let builder = new RangeSetBuilder();
@@ -59969,16 +60705,16 @@ var TreeHighlighter = class {
     this.decorations = this.buildDeco(view, getHighlighters(view.state));
     this.decoratedTo = view.viewport.to;
   }
-  update(update) {
-    let tree = syntaxTree(update.state), highlighters = getHighlighters(update.state);
-    let styleChange = highlighters != getHighlighters(update.startState);
-    let { viewport } = update.view, decoratedToMapped = update.changes.mapPos(this.decoratedTo, 1);
+  update(update2) {
+    let tree = syntaxTree(update2.state), highlighters = getHighlighters(update2.state);
+    let styleChange = highlighters != getHighlighters(update2.startState);
+    let { viewport } = update2.view, decoratedToMapped = update2.changes.mapPos(this.decoratedTo, 1);
     if (tree.length < viewport.to && !styleChange && tree.type == this.tree.type && decoratedToMapped >= viewport.to) {
-      this.decorations = this.decorations.map(update.changes);
+      this.decorations = this.decorations.map(update2.changes);
       this.decoratedTo = decoratedToMapped;
-    } else if (tree != this.tree || update.viewportChanged || styleChange) {
+    } else if (tree != this.tree || update2.viewportChanged || styleChange) {
       this.tree = tree;
-      this.decorations = this.buildDeco(update.view, highlighters);
+      this.decorations = this.buildDeco(update2.view, highlighters);
       this.decoratedTo = viewport.to;
     }
   }
@@ -60514,11 +61250,11 @@ function createTokenType(extra, tagStr) {
   }
   if (!tags$1.length)
     return 0;
-  let name2 = tagStr.replace(/ /g, "_"), key = name2 + " " + tags$1.map((t2) => t2.id);
-  let known = byTag[key];
+  let name2 = tagStr.replace(/ /g, "_"), key2 = name2 + " " + tags$1.map((t2) => t2.id);
+  let known = byTag[key2];
   if (known)
     return known.id;
-  let type = byTag[key] = NodeType.define({
+  let type = byTag[key2] = NodeType.define({
     id: typeArray.length,
     name: name2,
     props: [styleTags({ [name2]: tags$1 })]
@@ -62100,15 +62836,15 @@ var CompletionTooltip = class {
         this.view.requestMeasure(this.placeInfoReq);
     });
   }
-  update(update) {
+  update(update2) {
     var _a2;
-    let cState = update.state.field(this.stateField);
-    let prevState = update.startState.field(this.stateField);
-    this.updateTooltipClass(update.state);
+    let cState = update2.state.field(this.stateField);
+    let prevState = update2.startState.field(this.stateField);
+    this.updateTooltipClass(update2.state);
     if (cState != prevState) {
       let { options, selected, disabled } = cState.open;
       if (!prevState.open || prevState.open.options != options) {
-        this.range = rangeAroundSelected(options.length, selected, update.state.facet(completionConfig).maxRenderedOptions);
+        this.range = rangeAroundSelected(options.length, selected, update2.state.facet(completionConfig).maxRenderedOptions);
         this.showOptions(options, cState.id);
       }
       this.updateSel();
@@ -62694,18 +63430,18 @@ var completionPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
       if (active.isPending)
         this.startQuery(active);
   }
-  update(update) {
-    let cState = update.state.field(completionState);
-    let conf = update.state.facet(completionConfig);
-    if (!update.selectionSet && !update.docChanged && update.startState.field(completionState) == cState)
+  update(update2) {
+    let cState = update2.state.field(completionState);
+    let conf = update2.state.facet(completionConfig);
+    if (!update2.selectionSet && !update2.docChanged && update2.startState.field(completionState) == cState)
       return;
-    let doesReset = update.transactions.some((tr) => {
+    let doesReset = update2.transactions.some((tr) => {
       let type = getUpdateType(tr, conf);
       return type & 8 || (tr.selection || tr.docChanged) && !(type & 3);
     });
     for (let i2 = 0; i2 < this.running.length; i2++) {
       let query = this.running[i2];
-      if (doesReset || query.context.abortOnDocChange && update.docChanged || query.updates.length + update.transactions.length > MaxUpdateCount && Date.now() - query.time > MinAbortTime) {
+      if (doesReset || query.context.abortOnDocChange && update2.docChanged || query.updates.length + update2.transactions.length > MaxUpdateCount && Date.now() - query.time > MinAbortTime) {
         for (let handler of query.context.abortListeners) {
           try {
             handler();
@@ -62716,17 +63452,17 @@ var completionPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
         query.context.abortListeners = null;
         this.running.splice(i2--, 1);
       } else {
-        query.updates.push(...update.transactions);
+        query.updates.push(...update2.transactions);
       }
     }
     if (this.debounceUpdate > -1)
       clearTimeout(this.debounceUpdate);
-    if (update.transactions.some((tr) => tr.effects.some((e) => e.is(startCompletionEffect))))
+    if (update2.transactions.some((tr) => tr.effects.some((e) => e.is(startCompletionEffect))))
       this.pendingStart = true;
     let delay = this.pendingStart ? 50 : conf.activateOnTypingDelay;
     this.debounceUpdate = cState.active.some((a) => a.isPending && !this.running.some((q) => q.active.source == a.source)) ? setTimeout(() => this.startUpdate(), delay) : -1;
     if (this.composing != 0)
-      for (let tr of update.transactions) {
+      for (let tr of update2.transactions) {
         if (tr.isUserEvent("input.type"))
           this.composing = 2;
         else if (this.composing == 2 && tr.selection)
@@ -64156,8 +64892,8 @@ function initVim(CM) {
       exCommandDispatcher.commandMap_[prefix] = { name: name2, shortName: prefix, type: "api" };
     },
     /**@type {(cm: CodeMirror, key: string, origin: string) => undefined | boolean} */
-    handleKey: function(cm, key, origin) {
-      var command2 = this.findKey(cm, key, origin);
+    handleKey: function(cm, key2, origin) {
+      var command2 = this.findKey(cm, key2, origin);
       if (typeof command2 === "function") {
         return command2();
       }
@@ -64174,7 +64910,7 @@ function initVim(CM) {
      * returns true.
      */
     /**@type {(cm_: CodeMirror, key: string, origin?: string| undefined) => (() => boolean|undefined) | undefined} */
-    findKey: function(cm_, key, origin) {
+    findKey: function(cm_, key2, origin) {
       var vim2 = maybeInitVimState(cm_);
       var cm = (
         /**@type {CodeMirrorV}*/
@@ -64183,18 +64919,18 @@ function initVim(CM) {
       function handleMacroRecording() {
         var macroModeState = vimGlobalState.macroModeState;
         if (macroModeState.isRecording) {
-          if (key == "q") {
+          if (key2 == "q") {
             macroModeState.exitMacroRecordMode();
             clearInputState(cm);
             return true;
           }
           if (origin != "mapping") {
-            logKey(macroModeState, key);
+            logKey(macroModeState, key2);
           }
         }
       }
       function handleEsc() {
-        if (key == "<Esc>") {
+        if (key2 == "<Esc>") {
           if (vim2.visualMode) {
             exitVisualMode(cm);
           } else if (vim2.insertMode) {
@@ -64210,9 +64946,9 @@ function initVim(CM) {
         if (handleEsc()) {
           return true;
         }
-        vim2.inputState.keyBuffer.push(key);
+        vim2.inputState.keyBuffer.push(key2);
         var keys2 = vim2.inputState.keyBuffer.join("");
-        var keysAreChars = key.length == 1;
+        var keysAreChars = key2.length == 1;
         var match2 = commandDispatcher.matchCommand(keys2, defaultKeymap2, vim2.inputState, "insert");
         var changeQueue = vim2.inputState.changeQueue;
         if (match2.type == "none") {
@@ -64235,7 +64971,7 @@ function initVim(CM) {
             var selections = cm.listSelections();
             if (!changeQueue || changeQueue.removed.length != selections.length)
               changeQueue = vim2.inputState.changeQueue = new ChangeQueue();
-            changeQueue.inserted += key;
+            changeQueue.inserted += key2;
             for (var i2 = 0; i2 < selections.length; i2++) {
               var from = cursorMin(selections[i2].anchor, selections[i2].head);
               var to = cursorMax(selections[i2].anchor, selections[i2].head);
@@ -64271,7 +65007,7 @@ function initVim(CM) {
         if (handleMacroRecording() || handleEsc()) {
           return true;
         }
-        vim2.inputState.keyBuffer.push(key);
+        vim2.inputState.keyBuffer.push(key2);
         var keys2 = vim2.inputState.keyBuffer.join("");
         if (/^[1-9]\d*$/.test(keys2)) {
           return true;
@@ -64307,7 +65043,7 @@ function initVim(CM) {
       }
       var command2 = vim2.insertMode ? handleKeyInsertMode() : handleKeyNonInsertMode();
       if (command2 === false) {
-        return !vim2.insertMode && (key.length === 1 || CM.isMac && /<A-.>/.test(key)) ? function() {
+        return !vim2.insertMode && (key2.length === 1 || CM.isMac && /<A-.>/.test(key2)) ? function() {
           return true;
         } : void 0;
       } else if (command2 === true) {
@@ -64354,15 +65090,15 @@ function initVim(CM) {
   var keyToKeyStack = [];
   var noremap = false;
   var virtualPrompt;
-  function sendKeyToPrompt(key) {
+  function sendKeyToPrompt(key2) {
     if (!virtualPrompt) throw new Error("No prompt to send key to");
-    if (key[0] == "<") {
-      var lowerKey = key.toLowerCase().slice(1, -1);
+    if (key2[0] == "<") {
+      var lowerKey = key2.toLowerCase().slice(1, -1);
       var parts = lowerKey.split("-");
       lowerKey = parts.pop() || "";
-      if (lowerKey == "lt") key = "<";
-      else if (lowerKey == "space") key = " ";
-      else if (lowerKey == "cr") key = "\n";
+      if (lowerKey == "lt") key2 = "<";
+      else if (lowerKey == "space") key2 = " ";
+      else if (lowerKey == "cr") key2 = "\n";
       else if (vimToCmKeyMap[lowerKey]) {
         var value = virtualPrompt.value || "";
         var event = {
@@ -64382,12 +65118,12 @@ function initVim(CM) {
         return;
       }
     }
-    if (key == "\n") {
+    if (key2 == "\n") {
       var prompt2 = virtualPrompt;
       virtualPrompt = null;
       prompt2.onClose && prompt2.onClose(prompt2.value);
     } else {
-      virtualPrompt.value = (virtualPrompt.value || "") + key;
+      virtualPrompt.value = (virtualPrompt.value || "") + key2;
     }
     function close(value2) {
       if (!virtualPrompt) return;
@@ -64410,31 +65146,31 @@ function initVim(CM) {
       var keyRe = /<(?:[CSMA]-)*\w+>|./gi;
       var match2;
       while (match2 = keyRe.exec(keys2)) {
-        var key = match2[0];
+        var key2 = match2[0];
         var wasInsert = vim2.insertMode;
         if (virtualPrompt) {
-          sendKeyToPrompt(key);
+          sendKeyToPrompt(key2);
           continue;
         }
-        var result = vimApi.handleKey(cm, key, "mapping");
+        var result = vimApi.handleKey(cm, key2, "mapping");
         if (!result && wasInsert && vim2.insertMode) {
-          if (key[0] == "<") {
-            var lowerKey = key.toLowerCase().slice(1, -1);
+          if (key2[0] == "<") {
+            var lowerKey = key2.toLowerCase().slice(1, -1);
             var parts = lowerKey.split("-");
             lowerKey = parts.pop() || "";
-            if (lowerKey == "lt") key = "<";
-            else if (lowerKey == "space") key = " ";
-            else if (lowerKey == "cr") key = "\n";
+            if (lowerKey == "lt") key2 = "<";
+            else if (lowerKey == "space") key2 = " ";
+            else if (lowerKey == "cr") key2 = "\n";
             else if (vimToCmKeyMap.hasOwnProperty(lowerKey)) {
-              key = vimToCmKeyMap[lowerKey];
-              sendCmKey(cm, key);
+              key2 = vimToCmKeyMap[lowerKey];
+              sendCmKey(cm, key2);
               continue;
             } else {
-              key = key[0];
+              key2 = key2[0];
               keyRe.lastIndex = match2.index + 1;
             }
           }
-          cm.replaceSelection(key);
+          cm.replaceSelection(key2);
         }
       }
     } finally {
@@ -64475,12 +65211,12 @@ function initVim(CM) {
     vimToCmKeyMap[(specialKey[x] || "").toLowerCase()] = vimToCmKeyMap[x.toLowerCase()] = x;
   });
   function vimKeyFromEvent(e, vim2) {
-    var key = e.key;
-    if (ignoredKeys[key]) return;
-    if (key.length > 1 && key[0] == "n") {
-      key = key.replace("Numpad", "");
+    var key2 = e.key;
+    if (ignoredKeys[key2]) return;
+    if (key2.length > 1 && key2[0] == "n") {
+      key2 = key2.replace("Numpad", "");
     }
-    key = specialKey[key] || key;
+    key2 = specialKey[key2] || key2;
     var name2 = "";
     if (e.ctrlKey) {
       name2 += "C-";
@@ -64491,28 +65227,28 @@ function initVim(CM) {
     if (e.metaKey) {
       name2 += "M-";
     }
-    if (CM.isMac && name2 == "A-" && key.length == 1) {
+    if (CM.isMac && name2 == "A-" && key2.length == 1) {
       name2 = name2.slice(2);
     }
-    if ((name2 || key.length > 1) && e.shiftKey) {
+    if ((name2 || key2.length > 1) && e.shiftKey) {
       name2 += "S-";
     }
-    if (vim2 && !vim2.expectLiteralNext && key.length == 1) {
-      if (langmap.keymap && key in langmap.keymap) {
+    if (vim2 && !vim2.expectLiteralNext && key2.length == 1) {
+      if (langmap.keymap && key2 in langmap.keymap) {
         if (langmap.remapCtrl != false || !name2)
-          key = langmap.keymap[key];
-      } else if (key.charCodeAt(0) > 128) {
-        if (!usedKeys[key]) {
+          key2 = langmap.keymap[key2];
+      } else if (key2.charCodeAt(0) > 128) {
+        if (!usedKeys[key2]) {
           var code2 = e.code?.slice(-1) || "";
           if (!e.shiftKey) code2 = code2.toLowerCase();
           if (code2) {
-            key = code2;
+            key2 = code2;
             if (!name2 && e.altKey) name2 = "A-";
           }
         }
       }
     }
-    name2 += key;
+    name2 += key2;
     if (name2.length > 1) {
       name2 = "<" + name2 + ">";
     }
@@ -65474,11 +66210,11 @@ function initVim(CM) {
       var best = head;
       for (var i2 = 0; i2 < motionArgs.repeat; i2++) {
         var cursor = best;
-        for (var key in vim2.marks) {
-          if (!isLowerCase(key)) {
+        for (var key2 in vim2.marks) {
+          if (!isLowerCase(key2)) {
             continue;
           }
-          var mark = vim2.marks[key].find();
+          var mark = vim2.marks[key2].find();
           var isWrongDirection = motionArgs.forward ? (
             // @ts-ignore
             cursorIsBefore(mark, cursor)
@@ -67892,11 +68628,11 @@ function initVim(CM) {
       if (!a) continue;
       if (typeof a !== "object") a = document.createTextNode(a);
       if (a.nodeType) n.appendChild(a);
-      else for (var key in a) {
-        if (!Object.prototype.hasOwnProperty.call(a, key)) continue;
-        if (key[0] === "$") n.style[key.slice(1)] = a[key];
-        else if (typeof a[key] == "function") n[key] = a[key];
-        else n.setAttribute(key, a[key]);
+      else for (var key2 in a) {
+        if (!Object.prototype.hasOwnProperty.call(a, key2)) continue;
+        if (key2[0] === "$") n.style[key2.slice(1)] = a[key2];
+        else if (typeof a[key2] == "function") n[key2] = a[key2];
+        else n.setAttribute(key2, a[key2]);
       }
     }
     return n;
@@ -68381,8 +69117,8 @@ function initVim(CM) {
       this.commandMap_ = {};
       for (var i2 = 0; i2 < defaultExCommandMap.length; i2++) {
         var command2 = defaultExCommandMap[i2];
-        var key = command2.shortName || command2.name;
-        this.commandMap_[key] = command2;
+        var key2 = command2.shortName || command2.name;
+        this.commandMap_[key2] = command2;
       }
     }
     /**@type {(lhs: string, rhs: string, ctx: string|void, noremap?: boolean) => void} */
@@ -69269,8 +70005,8 @@ function initVim(CM) {
     var command2 = { keys: keys2, type };
     command2[type] = name2;
     command2[type + "Args"] = args;
-    for (var key in extra)
-      command2[key] = extra[key];
+    for (var key2 in extra)
+      command2[key2] = extra[key2];
     _mapCommand(command2);
   }
   defineOption("insertModeEscKeysTimeout", 200, "number");
@@ -69289,11 +70025,11 @@ function initVim(CM) {
     macroModeState.replaySearchQueries = register.searchQueries.slice(0);
     for (var i2 = 0; i2 < keyBuffer.length; i2++) {
       var text = keyBuffer[i2];
-      var match2, key;
+      var match2, key2;
       var keyRe = /<(?:[CSMA]-)*\w+>|./gi;
       while (match2 = keyRe.exec(text)) {
-        key = match2[0];
-        vimApi.handleKey(cm, key, "macro");
+        key2 = match2[0];
+        vimApi.handleKey(cm, key2, "macro");
         if (vim2.insertMode) {
           var changes = register.insertModeChanges[imc++].changes;
           vimGlobalState.macroModeState.lastInsertModeChanges.changes = changes;
@@ -69304,14 +70040,14 @@ function initVim(CM) {
     }
     macroModeState.isPlaying = false;
   }
-  function logKey(macroModeState, key) {
+  function logKey(macroModeState, key2) {
     if (macroModeState.isPlaying) {
       return;
     }
     var registerName = macroModeState.latestRegister;
     var register = vimGlobalState.registerController.getRegister(registerName);
     if (register) {
-      register.pushText(key);
+      register.pushText(key2);
     }
   }
   function logInsertModeChange(macroModeState) {
@@ -69471,8 +70207,8 @@ function initVim(CM) {
     }
     macroModeState.isPlaying = false;
   }
-  function sendCmKey(cm, key) {
-    CM.lookupKey(key, "vim-insert", function keyHandler(binding) {
+  function sendCmKey(cm, key2) {
+    CM.lookupKey(key2, "vim-insert", function keyHandler(binding) {
       if (typeof binding == "string") {
         CM.commands[binding](cm);
       } else {
@@ -69513,14 +70249,14 @@ function initVim(CM) {
   }
   function cloneVimState(state) {
     var n = new state.constructor();
-    Object.keys(state).forEach(function(key) {
-      if (key == "insertEnd") return;
-      var o = state[key];
+    Object.keys(state).forEach(function(key2) {
+      if (key2 == "insertEnd") return;
+      var o = state[key2];
       if (Array.isArray(o))
         o = o.slice();
       else if (o && typeof o == "object" && o.constructor != Object)
         o = cloneVimState(o);
-      n[key] = o;
+      n[key2] = o;
     });
     if (state.sel) {
       n.sel = {
@@ -69530,7 +70266,7 @@ function initVim(CM) {
     }
     return n;
   }
-  function multiSelectHandleKey(cm_, key, origin) {
+  function multiSelectHandleKey(cm_, key2, origin) {
     var vim2 = maybeInitVimState(cm_);
     var cm = (
       /**@type {CodeMirrorV}*/
@@ -69543,7 +70279,7 @@ function initVim(CM) {
       var close = cm.state.closeVimNotification;
       cm.state.closeVimNotification = null;
       close();
-      if (key == "<CR>") {
+      if (key2 == "<CR>") {
         clearInputState(cm);
         return true;
       }
@@ -69554,10 +70290,10 @@ function initVim(CM) {
     } else if (wasMultiselect && vim2.visualBlock) {
       vim2.wasInVisualBlock = true;
     }
-    if (key == "<Esc>" && !vim2.insertMode && !vim2.visualMode && wasMultiselect && vim2.status == "<Esc>") {
+    if (key2 == "<Esc>" && !vim2.insertMode && !vim2.visualMode && wasMultiselect && vim2.status == "<Esc>") {
       clearInputState(cm);
     } else if (visualBlock || !wasMultiselect || cm.inVirtualSelectionMode) {
-      isHandled = vimApi.handleKey(cm, key, origin);
+      isHandled = vimApi.handleKey(cm, key2, origin);
     } else {
       var old = cloneVimState(vim2);
       var changeQueueList = vim2.inputState.changeQueueList || [];
@@ -69575,7 +70311,7 @@ function initVim(CM) {
           anchor = offsetCursor(anchor, 0, anchorOffset);
           cm.state.vim.sel.head = head;
           cm.state.vim.sel.anchor = anchor;
-          isHandled = vimApi.handleKey(cm, key, origin);
+          isHandled = vimApi.handleKey(cm, key2, origin);
           if (cm.virtualSelection) {
             changeQueueList[index] = cm.state.vim.inputState.changeQueue;
             cm.state.vim = cloneVimState(old);
@@ -70622,19 +71358,19 @@ var CodeMirror = class _CodeMirror {
   getLastEditEnd() {
     return this.posFromIndex(this.$lastChangeEndOffset);
   }
-  onChange(update) {
+  onChange(update2) {
     if (this.$lineHandleChanges) {
-      this.$lineHandleChanges.push(update);
+      this.$lineHandleChanges.push(update2);
     }
     for (let i2 in this.marks) {
       let m = this.marks[i2];
-      m.update(update.changes);
+      m.update(update2.changes);
     }
     if (this.virtualSelection) {
-      this.virtualSelection.ranges = this.virtualSelection.ranges.map((range) => range.map(update.changes));
+      this.virtualSelection.ranges = this.virtualSelection.ranges.map((range) => range.map(update2.changes));
     }
     var curOp = this.curOp = this.curOp || {};
-    update.changes.iterChanges((fromA, toA, fromB, toB, text) => {
+    update2.changes.iterChanges((fromA, toA, fromB, toB, text) => {
       if (curOp.$changeStart == null || curOp.$changeStart > fromB)
         curOp.$changeStart = fromB;
       this.$lastChangeEndOffset = toB;
@@ -70824,10 +71560,10 @@ CodeMirror.e_stop = function(e) {
   (_a2 = e === null || e === void 0 ? void 0 : e.stopPropagation) === null || _a2 === void 0 ? void 0 : _a2.call(e);
   (_b = e === null || e === void 0 ? void 0 : e.preventDefault) === null || _b === void 0 ? void 0 : _b.call(e);
 };
-CodeMirror.lookupKey = function lookupKey(key, map, handle) {
-  var result = CodeMirror.keys[key];
-  if (!result && /^Arrow/.test(key))
-    result = CodeMirror.keys[key.slice(5)];
+CodeMirror.lookupKey = function lookupKey(key2, map, handle) {
+  var result = CodeMirror.keys[key2];
+  if (!result && /^Arrow/.test(key2))
+    result = CodeMirror.keys[key2.slice(5)];
   if (result)
     handle(result);
 };
@@ -71168,12 +71904,12 @@ var BlockCursorPlugin = class {
     let blinkRate = config.cursorBlinkRate;
     this.cursorLayer.style.animationDuration = blinkRate + "ms";
   }
-  update(update) {
-    if (update.selectionSet || update.geometryChanged || update.viewportChanged) {
+  update(update2) {
+    if (update2.selectionSet || update2.geometryChanged || update2.viewportChanged) {
       this.view.requestMeasure(this.measureReq);
       this.cursorLayer.style.animationName = this.cursorLayer.style.animationName == "cm-blink" ? "cm-blink2" : "cm-blink";
     }
-    if (configChanged2(update))
+    if (configChanged2(update2))
       this.setBlinkRate();
   }
   scheduleRedraw() {
@@ -71207,8 +71943,8 @@ var BlockCursorPlugin = class {
     this.cursorLayer.remove();
   }
 };
-function configChanged2(update) {
-  return getDrawSelectionConfig2(update.startState) != getDrawSelectionConfig2(update.state);
+function configChanged2(update2) {
+  return getDrawSelectionConfig2(update2.startState) != getDrawSelectionConfig2(update2.state);
 }
 var themeSpec = {
   ".cm-vimMode .cm-line": {
@@ -71378,23 +72114,23 @@ var vimPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
     };
     this.statusButton.style.cssText = "cursor: pointer";
   }
-  update(update) {
+  update(update2) {
     var _a2;
-    if ((update.viewportChanged || update.docChanged) && this.query) {
+    if ((update2.viewportChanged || update2.docChanged) && this.query) {
       this.highlight(this.query);
     }
-    if (update.docChanged) {
-      this.cm.onChange(update);
+    if (update2.docChanged) {
+      this.cm.onChange(update2);
     }
-    if (update.selectionSet) {
+    if (update2.selectionSet) {
       this.cm.onSelectionChange();
     }
-    if (update.viewportChanged) ;
+    if (update2.viewportChanged) ;
     if (this.cm.curOp && !this.cm.curOp.isVimOp) {
       this.cm.onBeforeEndOperation();
     }
-    if (update.transactions) {
-      for (let tr of update.transactions)
+    if (update2.transactions) {
+      for (let tr of update2.transactions)
         for (let effect of tr.effects) {
           if (effect.is(setSearchQuery)) {
             let forVim = (_a2 = effect.value) === null || _a2 === void 0 ? void 0 : _a2.forVim;
@@ -71407,7 +72143,7 @@ var vimPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
           }
         }
     }
-    this.blockCursor.update(update);
+    this.blockCursor.update(update2);
   }
   updateClass() {
     const state = this.cm.state;
@@ -71466,24 +72202,24 @@ var vimPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
     let vim2 = cm.state.vim;
     if (!vim2)
       return;
-    const key = Vim.vimKeyFromEvent(e, vim2);
-    CodeMirror.signal(this.cm, "inputEvent", { type: "handleKey", key });
-    if (!key)
+    const key2 = Vim.vimKeyFromEvent(e, vim2);
+    CodeMirror.signal(this.cm, "inputEvent", { type: "handleKey", key: key2 });
+    if (!key2)
       return;
-    if (key == "<Esc>" && !vim2.insertMode && !vim2.visualMode && this.query) {
+    if (key2 == "<Esc>" && !vim2.insertMode && !vim2.visualMode && this.query) {
       const searchState = vim2.searchState_;
       if (searchState) {
         cm.removeOverlay(searchState.getOverlay());
         searchState.setOverlay(null);
       }
     }
-    let isCopy = key === "<C-c>" && !CodeMirror.isMac;
+    let isCopy = key2 === "<C-c>" && !CodeMirror.isMac;
     if (isCopy && cm.somethingSelected()) {
       this.waitForCopy = true;
       return true;
     }
-    vim2.status = (vim2.status || "") + key;
-    let result = Vim.multiSelectHandleKey(cm, key, "user");
+    vim2.status = (vim2.status || "") + key2;
+    let result = Vim.multiSelectHandleKey(cm, key2, "user");
     vim2 = Vim.maybeInitVimState_(cm);
     if (!result && vim2.insertMode && cm.state.overwrite) {
       if (e.key && e.key.length == 1 && !/\n/.test(e.key)) {
@@ -71495,7 +72231,7 @@ var vimPlugin = /* @__PURE__ */ ViewPlugin.fromClass(class {
       }
     }
     if (result) {
-      CodeMirror.signal(this.cm, "vim-keypress", key);
+      CodeMirror.signal(this.cm, "vim-keypress", key2);
       e.preventDefault();
       e.stopPropagation();
       this.blockCursor.scheduleRedraw();
@@ -72150,26 +72886,26 @@ function SourceCodeEditor({
           tooltipClass: () => "dsh-texedit-completion-tooltip"
         }),
         EditorView.contentAttributes.of({ "aria-label": ariaLabel, spellcheck: "false" }),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) {
-            const next = update.state.doc.toString();
+        EditorView.updateListener.of((update2) => {
+          if (update2.docChanged) {
+            const next = update2.state.doc.toString();
             callbacksRef.current.onChange(next);
-            const head = update.state.selection.main.head;
-            const line = update.state.doc.lineAt(head);
-            const lineBefore = update.state.sliceDoc(line.from, head);
+            const head = update2.state.selection.main.head;
+            const line = update2.state.doc.lineAt(head);
+            const lineBefore = update2.state.sliceDoc(line.from, head);
             if (/\\(?:begin|end)\s*\{[^{}]*$/.test(lineBefore)) {
-              const sync = environmentNameSyncChange(update.startState, update.state, update.changes, head);
+              const sync = environmentNameSyncChange(update2.startState, update2.state, update2.changes, head);
               if (sync !== null) {
-                update.view.dispatch({
+                update2.view.dispatch({
                   changes: sync,
                   annotations: Transaction.addToHistory.of(false)
                 });
               }
             }
           }
-          if (update.selectionSet || update.docChanged || update.focusChanged) {
-            const head = update.state.selection.main.head;
-            const line = update.state.doc.lineAt(head);
+          if (update2.selectionSet || update2.docChanged || update2.focusChanged) {
+            const head = update2.state.selection.main.head;
+            const line = update2.state.doc.lineAt(head);
             callbacksRef.current.onCursor(line.number, head - line.from + 1);
           }
         }),
@@ -72221,14 +72957,14 @@ function SourceCodeEditor({
         callbacksRef.current.onJumpToPdf?.(line);
         return;
       }
-      const key = event.code === "KeyB" || lowerKey === "b" ? "b" : event.code === "KeyI" || lowerKey === "i" ? "i" : null;
-      if (key === null) return;
+      const key2 = event.code === "KeyB" || lowerKey === "b" ? "b" : event.code === "KeyI" || lowerKey === "i" ? "i" : null;
+      if (key2 === null) return;
       event.preventDefault();
       event.stopPropagation();
       const change = latexEmphasisChange(
         view.state,
         view.state.selection.main,
-        key === "b" ? LATEX_BOLD_WRAPPERS : LATEX_ITALIC_WRAPPERS
+        key2 === "b" ? LATEX_BOLD_WRAPPERS : LATEX_ITALIC_WRAPPERS
       );
       view.dispatch({ ...change, userEvent: "input" });
     };
@@ -72333,8 +73069,527 @@ function SourceCodeEditor({
   return /* @__PURE__ */ React.createElement("div", { ref: hostRef, className: "dsh-texedit-code-cm" });
 }
 
+// src/SelectMenu.jsx
+var React2 = __toESM(require("react"), 1);
+var { useEffect: useEffect2, useRef: useRef2, useState } = React2;
+function SelectMenu({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  hint,
+  disabled = false,
+  className = ""
+}) {
+  const buttonRef = useRef2(null);
+  const menuRef = useRef2(null);
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+  useEffect2(() => {
+    if (!open) return void 0;
+    const menu = menuRef.current;
+    const anchor = buttonRef.current;
+    if (menu === null || menu === void 0 || anchor === null || anchor === void 0) return void 0;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const width = Math.max(196, Math.min(260, rect.width, window.innerWidth - 16));
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
+      const gap = 6;
+      const belowSpace = window.innerHeight - rect.bottom - gap - 8;
+      const aboveSpace = rect.top - gap - 8;
+      const openBelow = belowSpace >= 160 || belowSpace >= aboveSpace;
+      const available = openBelow ? belowSpace : aboveSpace;
+      const maxHeight = Math.max(96, Math.min(320, available));
+      menu.style.left = `${left}px`;
+      menu.style.width = `${width}px`;
+      menu.style.maxHeight = `${maxHeight}px`;
+      menu.style.top = "0px";
+      const height = menu.offsetHeight;
+      const top2 = openBelow ? rect.bottom + gap : rect.top - height - gap;
+      menu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, top2))}px`;
+    };
+    place();
+    if (typeof menu.showPopover === "function") {
+      try {
+        if (!menu.matches(":popover-open")) menu.showPopover();
+      } catch {
+      }
+      place();
+    }
+    window.addEventListener("resize", place);
+    document.addEventListener("scroll", place, true);
+    const onPointerDown = (event) => {
+      if (menu.contains(event.target) || anchor.contains(event.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    const frame = requestAnimationFrame(() => {
+      place();
+      const target = menu.querySelector('[aria-selected="true"]') ?? menu.querySelector(".dsh-texedit-theme-option");
+      target?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", place);
+      document.removeEventListener("scroll", place, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      try {
+        if (menu.matches(":popover-open")) menu.hidePopover();
+      } catch {
+      }
+    };
+  }, [open]);
+  useEffect2(() => {
+    if (!open) return void 0;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        buttonRef.current?.focus();
+        return;
+      }
+      if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        const items = [...menuRef.current?.querySelectorAll(".dsh-texedit-theme-option") ?? []];
+        if (items.length === 0) return;
+        const index = items.indexOf(document.activeElement);
+        let next = 0;
+        if (event.key === "ArrowDown") next = (index + 1) % items.length;
+        else if (event.key === "ArrowUp") next = (index - 1 + items.length) % items.length;
+        else if (event.key === "Home") next = 0;
+        else next = items.length - 1;
+        items[next].focus();
+        return;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        const active = document.activeElement;
+        const option = active?.closest(".dsh-texedit-theme-option");
+        const next = option?.getAttribute("data-value");
+        if (next !== void 0 && next !== null && next !== value) onChange(next);
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, value, onChange]);
+  const pick = (next) => {
+    if (next !== value) onChange(next);
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+  return /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement(
+    "button",
+    {
+      type: "button",
+      ref: buttonRef,
+      className: `dsh-texedit-theme-picker${className ? ` ${className}` : ""}`,
+      "aria-haspopup": "listbox",
+      "aria-expanded": open,
+      "aria-label": ariaLabel,
+      "data-texedit-tip": hint,
+      disabled,
+      onClick: () => setOpen((current) => !current)
+    },
+    /* @__PURE__ */ React2.createElement("span", null, selected?.label ?? value),
+    /* @__PURE__ */ React2.createElement("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }))
+  ), open && /* @__PURE__ */ React2.createElement("div", { ref: menuRef, className: "dsh-texedit-theme-menu", popover: "manual", role: "listbox", "aria-label": ariaLabel }, options.map((option) => /* @__PURE__ */ React2.createElement(
+    "button",
+    {
+      type: "button",
+      key: option.value,
+      role: "option",
+      tabIndex: -1,
+      "data-value": option.value,
+      className: "dsh-texedit-theme-option",
+      "aria-selected": option.value === value,
+      onClick: () => pick(option.value)
+    },
+    /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-theme-option-label" }, option.label),
+    /* @__PURE__ */ React2.createElement("svg", { className: "dsh-texedit-theme-option-check", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }))
+  ))));
+}
+
+// src/liquidGlass.js
+var React3 = __toESM(require("react"), 1);
+
+// src/glassRim.js
+var scale = 24;
+var aspect = 0.81;
+function rayTravel(slope, thickness) {
+  const slope2 = slope * slope;
+  const q = Math.sqrt(2.25 + 1.25 * slope2);
+  return thickness * (q - 1) / (q + slope2);
+}
+function reflection(out, k, nx, ny, slope, depth, coverage) {
+  const nz = 1 / Math.sqrt(1 + slope * slope);
+  const tilt = slope * nz;
+  const upper = Math.max(0, -ny) ** 2;
+  const lower = Math.max(0, ny) ** 2;
+  const side = nx * nx;
+  const lip = Math.exp(-((depth - 0.8) ** 2) / 0.88);
+  const shoulder = tilt * tilt * Math.exp(-depth / 3.1);
+  const shine = lip * (0.06 + 0.55 * upper + 0.37 * lower) + shoulder * (0.035 + 0.21 * upper + 0.16 * lower);
+  const shade = (0.055 + 0.24 * side) * shoulder * (1 - shine);
+  const alpha = shine + shade;
+  if (alpha < 2e-3) return;
+  const gray = ((250 - 12 * lower) * shine + 32 * shade) / alpha;
+  out[k] = out[k + 1] = out[k + 2] = gray;
+  out[k + 3] = 255 * alpha * coverage;
+}
+function rimMap(width, height, radius, squircle = false) {
+  const r = Math.min(radius, width / 2, height / 2);
+  const band = Math.min(40, r, width * 0.35, height * 0.35);
+  const w = Math.min(1024, Math.ceil(width));
+  const h = Math.min(1024, Math.ceil(height));
+  const data = new Uint8ClampedArray(w * h * 4);
+  const light = new Uint8ClampedArray(data.length);
+  const pixels = new Uint32Array(data.buffer);
+  data.set([128, 128, 0, 255]);
+  pixels.fill(pixels[0]);
+  if (!band) return { data, light, w, h };
+  const feather = 1.5 * Math.max(width / w, height / h);
+  const edgeColumns = Math.ceil(w * r / width);
+  for (let j = 0; j < h; j++) {
+    const y = (j + 0.5) * height / h - height / 2;
+    const dy = height / 2 - Math.abs(y);
+    const cy = Math.max(0, r - dy);
+    for (let i2 = 0; i2 < w; i2++) {
+      if (!cy && i2 === edgeColumns && w > 2 * edgeColumns) i2 = w - edgeColumns;
+      const x = (i2 + 0.5) * width / w - width / 2;
+      const dx = width / 2 - Math.abs(x);
+      const cx = Math.max(0, r - dx);
+      const curved = squircle && cx > 0 && cy > 0;
+      const radial = curved ? Math.sqrt(Math.hypot(cx * cx, cy * cy)) : Math.hypot(cx, cy);
+      const depth = r - radial;
+      if (depth >= band) continue;
+      const k = 4 * (j * w + i2);
+      const u = 1 - Math.max(0, depth) / band;
+      data[k + 2] = 255 * u ** 3;
+      if (depth <= 0) continue;
+      const profile = Math.sqrt(1 - u ** 4);
+      const slope = 2 * aspect * u ** 3 / profile;
+      const gx = curved ? cx ** 3 : cx;
+      const gy = curved ? cy ** 3 : cy;
+      const normalLength = curved ? Math.hypot(gx, gy) : radial;
+      const nx = Math.sign(x) * gx / normalLength;
+      const ny = Math.sign(y) * gy / normalLength;
+      const travel = rayTravel(slope, aspect * band * profile);
+      const t2 = Math.min(1, depth / feather);
+      reflection(light, k, nx, ny, slope, depth, t2 * t2 * (3 - 2 * t2));
+      const crown = 0.76 * (nx * y / height - ny * x / width);
+      const edge = Math.min(1, depth / (0.22 * band));
+      const shift2 = 255 / scale * travel * slope * edge * edge * (3 - 2 * edge);
+      data[k] = 128 - shift2 * (nx - crown * ny);
+      data[k + 1] = 128 - shift2 * (ny + crown * nx);
+    }
+  }
+  return { data, light, w, h };
+}
+function svg(name2, attributes) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", name2);
+  for (const [key2, value] of Object.entries(attributes)) element.setAttribute(key2, value);
+  return element;
+}
+function lens(id, width, height, radius, squircle) {
+  const { data, light, w, h } = rimMap(width, height, radius, squircle);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const bounds = { x: 0, y: 0, width, height };
+  const filter = svg("filter", { id, ...bounds, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" });
+  const texture = (pixels, result) => {
+    context.putImageData(new ImageData(pixels, w, h), 0, 0);
+    const image = svg("feImage", { ...bounds, preserveAspectRatio: "none", result });
+    image.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", canvas.toDataURL());
+    return image;
+  };
+  filter.append(
+    texture(data, "map"),
+    svg("feDisplacementMap", { ...bounds, in: "SourceGraphic", in2: "map", scale, xChannelSelector: "R", yChannelSelector: "G", result: "lens" }),
+    svg("feGaussianBlur", { ...bounds, in: "lens", stdDeviation: 0.65, edgeMode: "duplicate", result: "soft" }),
+    svg("feColorMatrix", { ...bounds, in: "map", type: "matrix", values: "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0", result: "shoulder" }),
+    svg("feComposite", { ...bounds, in: "soft", in2: "shoulder", operator: "in", result: "diffusion" }),
+    svg("feComposite", { ...bounds, in: "diffusion", in2: "lens", operator: "over", result: "glass" }),
+    // Tint the transmitted light, not the controls or the reflected highlights.
+    // The inverse shoulder mask thins the tint as the glass rolls off at the rim.
+    svg("feFlood", { ...bounds, style: "flood-color: var(--dsh-texedit-glass-tint); flood-opacity: var(--dsh-texedit-glass-opacity)", result: "tint" }),
+    svg("feComposite", { ...bounds, in: "tint", in2: "shoulder", operator: "out", result: "bodyTint" }),
+    svg("feComposite", { ...bounds, in: "bodyTint", in2: "glass", operator: "over", result: "tintedGlass" }),
+    texture(light, "reflection"),
+    svg("feComposite", { ...bounds, in: "reflection", in2: "tintedGlass", operator: "over" })
+  );
+  return filter;
+}
+var surfaces = [
+  ".dsh-texedit-panel-overlay",
+  ".dsh-texedit-inline-composer",
+  ".dsh-texedit-settings-panel",
+  ".dsh-texedit-theme-menu",
+  ".dsh-texedit-card-menu",
+  ".dsh-texedit-file-context-menu",
+  ".dsh-texedit-file-dialog",
+  ".dsh-texedit-diff-dialog",
+  '.dsh-texedit-side-panel[data-tool="help"]',
+  ".dsh-texview-more-menu"
+].join(",");
+var serial = 0;
+function installGlassRims(reader) {
+  const root = svg("svg", { width: 0, height: 0, "aria-hidden": "true" });
+  root.style.cssText = "position:fixed;pointer-events:none";
+  const defs = svg("defs", {});
+  root.append(defs);
+  reader.append(root);
+  const records = /* @__PURE__ */ new Map();
+  const property = "--dsh-texedit-rim";
+  function release(el) {
+    const record = records.get(el);
+    clearTimeout(record.timer);
+    record.filter?.remove();
+    el.style.removeProperty(property);
+    el.removeAttribute("data-texedit-rim-ready");
+  }
+  const sizes = new ResizeObserver((entries) => {
+    for (const { target: el } of entries) {
+      const record = records.get(el);
+      if (!record) continue;
+      clearTimeout(record.timer);
+      const draw = () => {
+        const { offsetWidth: width, offsetHeight: height } = el;
+        if (!width || !height) return;
+        const style = getComputedStyle(el);
+        const radius = parseFloat(style.borderTopLeftRadius) || 0;
+        const corner = style.getPropertyValue("corner-top-left-shape").trim();
+        const squircle = corner === "squircle" || corner === "superellipse(2)";
+        const shape = `${width}:${height}:${radius}:${squircle}`;
+        if (record.shape === shape) return;
+        const id = `dsh-texedit-rim-${++serial}`;
+        const filter = lens(id, width, height, radius, squircle);
+        if (!filter) return;
+        record.shape = shape;
+        defs.append(filter);
+        el.style.setProperty(property, `url(#${id})`);
+        el.setAttribute("data-texedit-rim-ready", "");
+        record.filter?.remove();
+        record.filter = filter;
+      };
+      if (record.filter) record.timer = setTimeout(draw, 80);
+      else draw();
+    }
+  });
+  function watch(el) {
+    if (records.has(el)) return;
+    records.set(el, {});
+    sizes.observe(el, { box: "border-box" });
+  }
+  reader.querySelectorAll(surfaces).forEach(watch);
+  const observer = new MutationObserver((changes) => {
+    for (const change of changes) {
+      if (change.type === "attributes") {
+        if (change.target.matches(surfaces)) watch(change.target);
+        continue;
+      }
+      for (const node of change.addedNodes) {
+        if (node.nodeType !== 1 || root.contains(node)) continue;
+        if (node.matches(surfaces)) watch(node);
+        node.querySelectorAll(surfaces).forEach(watch);
+      }
+    }
+    for (const el of records.keys()) {
+      if (reader.contains(el) && el.matches(surfaces)) continue;
+      sizes.unobserve(el);
+      release(el);
+      records.delete(el);
+    }
+  });
+  observer.observe(reader, { childList: true, subtree: true, attributeFilter: ["data-tool"] });
+  return () => {
+    observer.disconnect();
+    sizes.disconnect();
+    for (const el of records.keys()) release(el);
+    root.remove();
+  };
+}
+
+// src/liquidGlass.js
+var key = "dsh-tex-edit:liquid-glass";
+var listeners = /* @__PURE__ */ new Set();
+var enabled = readPreference();
+function readPreference() {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+function syncSurface() {
+  const active = enabled && listeners.size > 0;
+  document.documentElement.toggleAttribute("data-dsh-texedit-glass", active);
+}
+function update(value) {
+  enabled = value;
+  syncSurface();
+  for (const notify of listeners) notify(value);
+}
+function onStorage(event) {
+  if (event.key === key || event.key === null) update(readPreference());
+}
+function useLiquidGlass(readerRef) {
+  const [checked, setChecked] = React3.useState(enabled);
+  React3.useLayoutEffect(() => {
+    if (!listeners.size) {
+      window.addEventListener("storage", onStorage);
+      enabled = readPreference();
+    }
+    listeners.add(setChecked);
+    setChecked(enabled);
+    syncSurface();
+    return () => {
+      listeners.delete(setChecked);
+      if (!listeners.size) window.removeEventListener("storage", onStorage);
+      syncSurface();
+    };
+  }, []);
+  React3.useLayoutEffect(() => {
+    if (!checked || !readerRef?.current || !window.ResizeObserver || !window.CSS?.supports("backdrop-filter", "url(#rim)")) return;
+    const reader = readerRef.current;
+    const reduced = window.matchMedia("(prefers-reduced-transparency: reduce)");
+    let dispose;
+    const sync = () => {
+      dispose?.();
+      dispose = reduced.matches ? void 0 : installGlassRims(reader);
+    };
+    sync();
+    reduced.addEventListener("change", sync);
+    return () => {
+      reduced.removeEventListener("change", sync);
+      dispose?.();
+    };
+  }, [checked, readerRef]);
+  return [checked, (value) => {
+    try {
+      localStorage.setItem(key, value ? "1" : "0");
+    } catch {
+    }
+    update(value);
+  }];
+}
+
+// src/searchPreview.js
+var SEARCH_PREVIEW_CONTEXT = 48;
+var SEARCH_MATCH_LIMIT = 5e3;
+var ELLIPSIS = "\u2026";
+function clampOffset(value, length) {
+  const offset = Number.isFinite(value) ? Math.trunc(value) : 0;
+  return Math.min(length, Math.max(0, offset));
+}
+function isHighSurrogate(code2) {
+  return code2 >= 55296 && code2 <= 56319;
+}
+function isLowSurrogate(code2) {
+  return code2 >= 56320 && code2 <= 57343;
+}
+function displayText(value) {
+  return String(value ?? "").replace(/\s+/g, " ");
+}
+function findSourceMatches(text, query, caseSensitive) {
+  const source = typeof text === "string" ? text : String(text ?? "");
+  const needle = typeof query === "string" ? query : "";
+  if (needle.length === 0) return [];
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let pattern;
+  try {
+    pattern = new RegExp(escaped, caseSensitive ? "g" : "gi");
+  } catch {
+    return [];
+  }
+  const matches = [];
+  let match2;
+  while ((match2 = pattern.exec(source)) !== null) {
+    matches.push({ from: match2.index, to: match2.index + match2[0].length });
+    if (match2[0].length === 0) pattern.lastIndex++;
+    if (matches.length >= SEARCH_MATCH_LIMIT) break;
+  }
+  return matches;
+}
+function lineNumberAt(text, offset) {
+  const source = typeof text === "string" ? text : String(text ?? "");
+  const end = clampOffset(offset, source.length);
+  let line = 1;
+  for (let index = 0; index < end; index++) {
+    if (source.charCodeAt(index) === 10) line++;
+  }
+  return line;
+}
+function buildSearchPreview(content2, match2, options = {}) {
+  const text = typeof content2 === "string" ? content2 : String(content2 ?? "");
+  const context = Number.isFinite(options.context) ? Math.max(0, Math.trunc(options.context)) : SEARCH_PREVIEW_CONTEXT;
+  const from = clampOffset(match2?.from, text.length);
+  const to = Math.max(from, clampOffset(match2?.to, text.length));
+  let start = Math.max(0, from - context);
+  let end = Math.min(text.length, to + context);
+  if (start > 0 && start < text.length && isLowSurrogate(text.charCodeAt(start)) && isHighSurrogate(text.charCodeAt(start - 1))) start++;
+  if (end > 0 && end < text.length && isHighSurrogate(text.charCodeAt(end - 1)) && isLowSurrogate(text.charCodeAt(end))) end--;
+  const truncatedStart = start > 0;
+  const truncatedEnd = end < text.length;
+  const before = displayText(text.slice(start, from)).replace(/^\s+/, "");
+  const hit = displayText(text.slice(from, to));
+  const after = displayText(text.slice(to, end)).replace(/\s+$/, "");
+  const prefix = `${truncatedStart ? ELLIPSIS : ""}${before}`;
+  const suffix = `${after}${truncatedEnd ? ELLIPSIS : ""}`;
+  return {
+    prefix,
+    hit,
+    suffix,
+    snippet: `${prefix}${hit}${suffix}`,
+    truncatedStart,
+    truncatedEnd,
+    line: Number.isFinite(options.line) ? options.line : lineNumberAt(text, from),
+    from,
+    to
+  };
+}
+function buildSearchMatch(content2, match2, options = {}) {
+  const text = typeof content2 === "string" ? content2 : String(content2 ?? "");
+  const preview = buildSearchPreview(text, match2, options);
+  return {
+    ...match2,
+    from: preview.from,
+    to: preview.to,
+    line: preview.line,
+    snippet: preview.snippet,
+    preview: {
+      prefix: preview.prefix,
+      hit: preview.hit,
+      suffix: preview.suffix,
+      truncatedStart: preview.truncatedStart,
+      truncatedEnd: preview.truncatedEnd
+    }
+  };
+}
+function buildSearchMatches(content2, matches, options = {}) {
+  const text = typeof content2 === "string" ? content2 : String(content2 ?? "");
+  const built = [];
+  let cursor = 0;
+  let line = 1;
+  for (const match2 of matches) {
+    const from = clampOffset(match2?.from, text.length);
+    while (cursor < from) {
+      if (text.charCodeAt(cursor) === 10) line++;
+      cursor++;
+    }
+    built.push(buildSearchMatch(text, match2, { ...options, line }));
+  }
+  return built;
+}
+
 // src/TexWorkbench.jsx
-var { useCallback, useEffect: useEffect2, useLayoutEffect, useMemo: useMemo2, useRef: useRef2, useState } = React2;
+var { useCallback, useEffect: useEffect3, useLayoutEffect: useLayoutEffect2, useMemo: useMemo2, useRef: useRef3, useState: useState3 } = React4;
 var SOURCE_FONT_SIZE_KEY = "dsh-tex-edit:source-font-size";
 var VIM_ENABLED_KEY = "dsh-tex-edit:vim-mode";
 var SOURCE_STYLE_KEY = "dsh-tex-edit:source-style";
@@ -72344,18 +73599,18 @@ var DEFAULT_SOURCE_FONT_SIZE = 12;
 var MIN_SOURCE_FONT_SIZE = 9;
 var MAX_SOURCE_FONT_SIZE = 24;
 var sourceLineHeight = (size) => Math.round(size * 1.65);
-function readPreference(key) {
+function readPreference2(key2) {
   try {
-    const current = window.localStorage.getItem(key);
+    const current = window.localStorage.getItem(key2);
     if (current !== null) return current;
-    return window.localStorage.getItem(`${LEGACY_PREFERENCE_PREFIX}${key.slice("dsh-tex-edit:".length)}`);
+    return window.localStorage.getItem(`${LEGACY_PREFERENCE_PREFIX}${key2.slice("dsh-tex-edit:".length)}`);
   } catch {
     return null;
   }
 }
 function loadSourceFontSize() {
   try {
-    const raw = readPreference(SOURCE_FONT_SIZE_KEY);
+    const raw = readPreference2(SOURCE_FONT_SIZE_KEY);
     if (raw !== null) {
       const size = Number(raw);
       if (Number.isFinite(size)) {
@@ -72368,21 +73623,21 @@ function loadSourceFontSize() {
 }
 function loadVimEnabled() {
   try {
-    return readPreference(VIM_ENABLED_KEY) === "1";
+    return readPreference2(VIM_ENABLED_KEY) === "1";
   } catch {
     return false;
   }
 }
 function loadSourceStyle() {
   try {
-    return readPreference(SOURCE_STYLE_KEY) === "text" ? "text" : "code";
+    return readPreference2(SOURCE_STYLE_KEY) === "text" ? "text" : "code";
   } catch {
     return "code";
   }
 }
 function loadWrapLines() {
   try {
-    const saved = readPreference(WRAP_LINES_KEY);
+    const saved = readPreference2(WRAP_LINES_KEY);
     if (saved === "0" || saved === "false") return false;
   } catch {
   }
@@ -72390,14 +73645,14 @@ function loadWrapLines() {
 }
 function loadSourceLatinFont() {
   try {
-    return sourceFontById(SOURCE_LATIN_FONTS, readPreference(SOURCE_LATIN_FONT_KEY)).id;
+    return sourceFontById(SOURCE_LATIN_FONTS, readPreference2(SOURCE_LATIN_FONT_KEY)).id;
   } catch {
     return SOURCE_LATIN_FONTS[0].id;
   }
 }
 function loadSourceCjkFont() {
   try {
-    return sourceFontById(SOURCE_CJK_FONTS, readPreference(SOURCE_CJK_FONT_KEY)).id;
+    return sourceFontById(SOURCE_CJK_FONTS, readPreference2(SOURCE_CJK_FONT_KEY)).id;
   } catch {
     return SOURCE_CJK_FONTS[0].id;
   }
@@ -72407,11 +73662,11 @@ var workbenchUiCache = /* @__PURE__ */ new Map();
 function workbenchCacheKey(project) {
   return `${project.projectDir}\0${project.rootTex}`;
 }
-function cachedWorkbenchEntry(key) {
-  let entry = workbenchUiCache.get(key);
+function cachedWorkbenchEntry(key2) {
+  let entry = workbenchUiCache.get(key2);
   if (entry === void 0) {
     entry = { activePath: "", openFiles: [], views: {} };
-    workbenchUiCache.set(key, entry);
+    workbenchUiCache.set(key2, entry);
   }
   return entry;
 }
@@ -72464,26 +73719,34 @@ function remapRelativePath(relative, from, to, kind) {
   if (value.toLowerCase().startsWith(`${oldPath.toLowerCase()}/`)) return `${newPath}${value.slice(oldPath.length)}`;
   return value;
 }
-function findSourceMatches(text, query, caseSensitive) {
-  if (query.length === 0) return [];
+function highlightSearchSnippet(snippet2, query, caseSensitive) {
+  if (!snippet2 || query.length === 0) return snippet2;
   const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   let pattern;
   try {
     pattern = new RegExp(escaped, caseSensitive ? "g" : "gi");
   } catch {
-    return [];
+    return snippet2;
   }
-  const matches = [];
+  const parts = [];
+  let last2 = 0;
   let match2;
-  while ((match2 = pattern.exec(text)) !== null) {
-    matches.push({ from: match2.index, to: match2.index + match2[0].length });
+  while ((match2 = pattern.exec(snippet2)) !== null) {
+    if (match2.index > last2) parts.push(snippet2.slice(last2, match2.index));
+    parts.push(
+      /* @__PURE__ */ React4.createElement("mark", { key: `${match2.index}:${parts.length}`, className: "dsh-texedit-search-result-hit" }, match2[0])
+    );
+    last2 = match2.index + match2[0].length;
     if (match2[0].length === 0) pattern.lastIndex++;
-    if (matches.length >= 5e3) break;
   }
-  return matches;
+  if (last2 < snippet2.length) parts.push(snippet2.slice(last2));
+  return parts;
+}
+function SwitchState({ checked, t: t2 }) {
+  return /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-switch-state", "aria-hidden": "true" }, t2(checked ? "texSwitchOn" : "texSwitchOff"));
 }
 function CloseGlyph() {
-  return /* @__PURE__ */ React2.createElement(
+  return /* @__PURE__ */ React4.createElement(
     "svg",
     {
       className: "dsh-texedit-close-glyph",
@@ -72494,7 +73757,7 @@ function CloseGlyph() {
       strokeLinecap: "round",
       "aria-hidden": "true"
     },
-    /* @__PURE__ */ React2.createElement("path", { d: "M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8" })
+    /* @__PURE__ */ React4.createElement("path", { d: "M3.2 3.2 8.8 8.8M8.8 3.2 3.2 8.8" })
   );
 }
 function SourceTreeBranch({
@@ -72510,16 +73773,16 @@ function SourceTreeBranch({
   onOpenContextMenu
 }) {
   const directories = [...node.dirs.values()].sort((left, right) => left.name.localeCompare(right.name));
-  return /* @__PURE__ */ React2.createElement(React2.Fragment, null, directories.map((directory) => {
+  return /* @__PURE__ */ React4.createElement(React4.Fragment, null, directories.map((directory) => {
     const closed = collapsed.has(directory.path);
-    return /* @__PURE__ */ React2.createElement(React2.Fragment, { key: directory.path }, /* @__PURE__ */ React2.createElement(
+    return /* @__PURE__ */ React4.createElement(React4.Fragment, { key: directory.path }, /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-filetree-row",
         "data-folder": "true",
         "aria-expanded": !closed,
-        title: directory.path,
+        "data-texedit-tip": directory.path,
         style: { paddingLeft: `${6 + depth * 12}px` },
         onClick: () => onToggleDirectory(directory.path),
         onContextMenu: (event) => onOpenContextMenu(event, {
@@ -72529,9 +73792,9 @@ function SourceTreeBranch({
           name: directory.name
         })
       },
-      /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-chevron", "aria-hidden": "true" }, closed ? "\u25B8" : "\u25BE"),
-      /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-name" }, directory.name)
-    ), !closed && /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-filetree-chevron", "aria-hidden": "true" }, closed ? "\u25B8" : "\u25BE"),
+      /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-filetree-name" }, directory.name)
+    ), !closed && /* @__PURE__ */ React4.createElement(
       SourceTreeBranch,
       {
         node: directory,
@@ -72549,7 +73812,7 @@ function SourceTreeBranch({
   }), node.files.map((file) => {
     const active = pathKey(file.path) === activePath;
     const opened = openPaths.has(pathKey(file.path));
-    return /* @__PURE__ */ React2.createElement(
+    return /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
@@ -72557,19 +73820,19 @@ function SourceTreeBranch({
         className: "dsh-texedit-filetree-row",
         "data-active": active ? "true" : void 0,
         "data-open": opened ? "true" : void 0,
-        title: openHint ? `${file.relative} \u2014 ${openHint}` : file.relative,
+        "data-texedit-tip": openHint ? `${file.relative} \u2014 ${openHint}` : file.relative,
         style: { paddingLeft: `${6 + depth * 12}px` },
         onClick: (event) => onOpenFile(file, event),
         onDoubleClick: () => onPinFile?.(file),
         onContextMenu: (event) => onOpenContextMenu(event, { kind: "file", file })
       },
-      /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-ext", "data-ext": file.ext }, file.ext || "file"),
-      /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-filetree-name" }, file.name)
+      /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-filetree-ext", "data-ext": file.ext }, file.ext || "file"),
+      /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-filetree-name" }, file.name)
     );
   }));
 }
 function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig, onFileTreeChange, t: t2, style }) {
-  const [localTree, setLocalTree] = useState(null);
+  const [localTree, setLocalTree] = useState3(null);
   const files = localTree?.files ?? project.files;
   const directories = localTree?.directories ?? project.directories ?? [];
   const rootFile = files.find((file) => pathKey(file.path) === pathKey(project.rootTex)) ?? files[0];
@@ -72584,7 +73847,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   };
   const texInstallations = project.texInstallations ?? [];
   const stateKey = workbenchCacheKey(project);
-  const initialViewRef = useRef2(null);
+  const initialViewRef = useRef3(null);
   if (initialViewRef.current === null) {
     const cached = workbenchUiCache.get(stateKey);
     const filesByKey = new Map(files.map((file) => [pathKey(file.path), file]));
@@ -72596,10 +73859,10 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     if (restore) {
       for (const item of Array.isArray(cached?.openFiles) ? cached.openFiles : []) {
         if (typeof item?.path !== "string") continue;
-        const key = pathKey(item.path);
-        const file = filesByKey.get(key);
-        if (file === void 0 || restoredKeys.has(key)) continue;
-        restoredKeys.add(key);
+        const key2 = pathKey(item.path);
+        const file = filesByKey.get(key2);
+        if (file === void 0 || restoredKeys.has(key2)) continue;
+        restoredKeys.add(key2);
         restoredOpenFiles.push({ ...file, ...item.preview === true ? { preview: true } : {} });
       }
     }
@@ -72621,64 +73884,74 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     };
   }
   const initialView = initialViewRef.current;
-  const [doc2, setDoc] = useState({ path: initialView.active?.path ?? "", relative: initialView.active?.relative ?? "", content: "", saved: "", mtimeMs: 0 });
-  const [activeFile, setActiveFile] = useState(initialView.active);
-  const [status, setStatus] = useState({ kind: "loading", text: t2("texLoading") });
-  const [compiling, setCompiling] = useState(false);
-  const [fontSize, setFontSize] = useState(loadSourceFontSize);
-  const [sourceTheme, setSourceTheme] = useState(loadSourceTheme);
-  const [sourceStyle, setSourceStyle] = useState(loadSourceStyle);
-  const [wrapLines, setWrapLines] = useState(loadWrapLines);
-  const [latinFontId, setLatinFontId] = useState(loadSourceLatinFont);
-  const [cjkFontId, setCjkFontId] = useState(loadSourceCjkFont);
-  const [vimEnabled, setVimEnabled] = useState(loadVimEnabled);
-  const [leftTool, setLeftTool] = useState(initialView.leftTool);
+  const [doc2, setDoc] = useState3({ path: initialView.active?.path ?? "", relative: initialView.active?.relative ?? "", content: "", saved: "", mtimeMs: 0 });
+  const [activeFile, setActiveFile] = useState3(initialView.active);
+  const [status, setStatus] = useState3({ kind: "loading", text: t2("texLoading") });
+  const [compiling, setCompiling] = useState3(false);
+  const [fontSize, setFontSize] = useState3(loadSourceFontSize);
+  const [sourceTheme, setSourceTheme] = useState3(loadSourceTheme);
+  const [sourceStyle, setSourceStyle] = useState3(loadSourceStyle);
+  const [wrapLines, setWrapLines] = useState3(loadWrapLines);
+  const [glass, setGlass] = useLiquidGlass();
+  const [latinFontId, setLatinFontId] = useState3(loadSourceLatinFont);
+  const [cjkFontId, setCjkFontId] = useState3(loadSourceCjkFont);
+  const [vimEnabled, setVimEnabled] = useState3(loadVimEnabled);
+  const [leftTool, setLeftTool] = useState3(initialView.leftTool);
   const settingsOpen = leftTool === "settings";
-  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const [collapsedDirs, setCollapsedDirs] = useState(() => /* @__PURE__ */ new Set());
-  const [openFiles, setOpenFiles] = useState(initialView.openFiles);
-  const [searchQuery, setSearchQuery2] = useState("");
-  const [replaceQuery, setReplaceQuery] = useState("");
-  const [searchCaseSensitive, setSearchCaseSensitive] = useState(false);
-  const [searchScope, setSearchScope] = useState("file");
-  const [searchIndex, setSearchIndex] = useState(-1);
-  const [projectSearch, setProjectSearch] = useState({ loading: false, error: "", results: [] });
-  const [projectSearchNonce, setProjectSearchNonce] = useState(0);
-  const [pendingSearchSelection, setPendingSearchSelection] = useState(null);
-  const [outputDirDraft, setOutputDirDraft] = useState(projectConfig.outputDir);
-  const [projectSaving, setProjectSaving] = useState(false);
-  const [projectError, setProjectError] = useState("");
-  const [fileConflict, setFileConflict] = useState(null);
-  const [lastSnapshot, setLastSnapshot] = useState(null);
-  const [showConflictDiff, setShowConflictDiff] = useState(false);
-  const [fileBusy, setFileBusy] = useState(false);
-  const [fileDialog, setFileDialog] = useState(null);
-  const [fileMenu, setFileMenu] = useState(null);
-  const [cursor, setCursor] = useState(initialView.cursor);
+  const [themeMenuOpen, setThemeMenuOpen] = useState3(false);
+  const [collapsedDirs, setCollapsedDirs] = useState3(() => /* @__PURE__ */ new Set());
+  const [openFiles, setOpenFiles] = useState3(initialView.openFiles);
+  const [searchQuery, setSearchQuery2] = useState3("");
+  const [replaceQuery, setReplaceQuery] = useState3("");
+  const [searchCaseSensitive, setSearchCaseSensitive] = useState3(false);
+  const [searchScope, setSearchScope] = useState3("file");
+  const [searchIndex, setSearchIndex] = useState3(-1);
+  const [projectSearch, setProjectSearch] = useState3({ loading: false, error: "", results: [] });
+  const [projectSearchNonce, setProjectSearchNonce] = useState3(0);
+  const [pendingSearchSelection, setPendingSearchSelection] = useState3(null);
+  const [outputDirDraft, setOutputDirDraft] = useState3(projectConfig.outputDir);
+  const [projectSaving, setProjectSaving] = useState3(false);
+  const [projectError, setProjectError] = useState3("");
+  const [fileConflict, setFileConflict] = useState3(null);
+  const [lastSnapshot, setLastSnapshot] = useState3(null);
+  const [showConflictDiff, setShowConflictDiff] = useState3(false);
+  const [fileBusy, setFileBusy] = useState3(false);
+  const [fileDialog, setFileDialog] = useState3(null);
+  const [fileMenu, setFileMenu] = useState3(null);
+  const [pendingTabClose, setPendingTabClose] = useState3(null);
+  const [tabCloseBusy, setTabCloseBusy] = useState3(false);
+  const [tabCloseError, setTabCloseError] = useState3("");
+  const [, setDraftRevision] = useState3(0);
+  const [cursor, setCursor] = useState3(initialView.cursor);
   const lineHeight = sourceLineHeight(fontSize);
   const latinFont = sourceFontById(SOURCE_LATIN_FONTS, latinFontId);
   const cjkFont = sourceFontById(SOURCE_CJK_FONTS, cjkFontId);
-  const docRef = useRef2(doc2);
-  const activeRef = useRef2(activeFile);
-  const cmApiRef = useRef2(null);
-  const compileRef = useRef2(null);
-  const searchInputRef = useRef2(null);
-  const replaceInputRef = useRef2(null);
-  const tabRefs = useRef2(/* @__PURE__ */ new Map());
-  const tabsRef = useRef2(null);
-  const treeClickTimerRef = useRef2(null);
-  const treeLastClickRef = useRef2({ key: null, time: 0 });
-  const treeActionRef = useRef2(Promise.resolve());
-  const settingsButtonRef = useRef2(null);
-  const settingsPanelRef = useRef2(null);
-  const themeButtonRef = useRef2(null);
-  const themeMenuRef = useRef2(null);
-  const fileMenuRef = useRef2(null);
-  const loadSeq = useRef2(0);
-  const conflictRef = useRef2(null);
-  const restoringScrollRef = useRef2(initialView.restore && initialView.scroll !== null);
+  const docRef = useRef3(doc2);
+  const activeRef = useRef3(activeFile);
+  const draftsRef = useRef3(/* @__PURE__ */ new Map());
+  const openFilesRef = useRef3(openFiles);
+  const tabCloseInFlightRef = useRef3(false);
+  const cmApiRef = useRef3(null);
+  const compileRef = useRef3(null);
+  const searchInputRef = useRef3(null);
+  const replaceInputRef = useRef3(null);
+  const searchResultsRef = useRef3(null);
+  const tabRefs = useRef3(/* @__PURE__ */ new Map());
+  const tabsRef = useRef3(null);
+  const treeClickTimerRef = useRef3(null);
+  const treeLastClickRef = useRef3({ key: null, time: 0 });
+  const treeActionRef = useRef3(Promise.resolve());
+  const settingsButtonRef = useRef3(null);
+  const settingsPanelRef = useRef3(null);
+  const themeButtonRef = useRef3(null);
+  const themeMenuRef = useRef3(null);
+  const fileMenuRef = useRef3(null);
+  const loadSeq = useRef3(0);
+  const conflictRef = useRef3(null);
+  const restoringScrollRef = useRef3(initialView.restore && initialView.scroll !== null);
   docRef.current = doc2;
   activeRef.current = activeFile;
+  openFilesRef.current = openFiles;
   conflictRef.current = fileConflict;
   const sourceTree = useMemo2(() => buildSourceTree(files, directories), [files, directories]);
   const protectedFileKeys = useMemo2(() => new Set(rootFile === void 0 ? [] : [pathKey(rootFile.path)]), [rootFile?.path]);
@@ -72696,13 +73969,22 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     () => projectSearch.results.flatMap((entry) => entry.matches.map((match2) => ({ ...match2, file: entry.file }))),
     [projectSearch.results]
   );
+  const fileSearchMatches = useMemo2(() => {
+    if (searchScope !== "file" || searchQuery.length === 0) return [];
+    const relative = doc2.relative || doc2.path;
+    return buildSearchMatches(doc2.content, sourceSearchMatches).map((match2) => ({
+      ...match2,
+      file: { path: doc2.path, relative }
+    }));
+  }, [searchScope, searchQuery, sourceSearchMatches, doc2.content, doc2.path, doc2.relative]);
   const activeSearchMatches = searchScope === "project" ? projectSearchMatches : sourceSearchMatches;
+  const searchPreviewMatches = searchScope === "project" ? projectSearchMatches : fileSearchMatches;
   const openFileKeys = new Set(openFiles.map((file) => pathKey(file.path)));
   const cacheEditorView = useCallback((path, patch) => {
     if (typeof path !== "string" || path.length === 0) return;
     const cached = cachedWorkbenchEntry(stateKey);
-    const key = pathKey(path);
-    cached.views[key] = { ...cached.views[key] ?? {}, ...patch };
+    const key2 = pathKey(path);
+    cached.views[key2] = { ...cached.views[key2] ?? {}, ...patch };
   }, [stateKey]);
   const captureEditorScroll = useCallback((top2, left) => {
     if (restoringScrollRef.current) return;
@@ -72710,13 +73992,24 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     if (path === "") return;
     cacheEditorView(path, { scroll: { top: Math.max(0, top2), left: Math.max(0, left) } });
   }, [cacheEditorView]);
+  const removeDraft = useCallback((key2) => {
+    if (draftsRef.current.delete(key2)) setDraftRevision((value) => value + 1);
+  }, []);
   const loadFile = useCallback(async (file, target, restore = null) => {
     const seq = ++loadSeq.current;
+    const key2 = pathKey(file.path);
     setStatus({ kind: "loading", text: t2("texOpening", { file: file.relative }) });
     try {
-      const data = await bridgePost("/read", { path: file.path });
+      const draft = draftsRef.current.get(key2);
+      let next;
+      if (draft !== void 0) {
+        next = { path: file.path, relative: file.relative, content: draft.content, saved: draft.saved, mtimeMs: draft.mtimeMs };
+      } else {
+        const data = await bridgePost("/read", { path: file.path });
+        next = { path: file.path, relative: file.relative, content: data.content, saved: data.content, mtimeMs: data.mtimeMs };
+      }
       if (seq !== loadSeq.current) return false;
-      const next = { path: file.path, relative: file.relative, content: data.content, saved: data.content, mtimeMs: data.mtimeMs };
+      if (draft !== void 0) removeDraft(key2);
       docRef.current = next;
       setDoc(next);
       setActiveFile(file);
@@ -72757,10 +74050,15 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       if (seq === loadSeq.current) setStatus({ kind: "error", text: t2("texLoadFailed", { message: String(error?.message ?? error) }) });
       return false;
     }
-  }, [cacheEditorView, t2]);
+  }, [cacheEditorView, removeDraft, t2]);
   const saveCurrent = useCallback(async () => {
     const snapshot = docRef.current;
-    if (snapshot.path === "" || snapshot.content === snapshot.saved) return true;
+    if (snapshot.path === "") return true;
+    const key2 = pathKey(snapshot.path);
+    if (snapshot.content === snapshot.saved) {
+      removeDraft(key2);
+      return true;
+    }
     if (conflictRef.current?.path === snapshot.path) {
       setStatus({ kind: "error", text: t2("texExternalConflict") });
       return false;
@@ -72771,7 +74069,19 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         content: snapshot.content,
         expectedContent: snapshot.saved
       });
+      if (docRef.current.path === snapshot.path) {
+        docRef.current = { ...docRef.current, saved: snapshot.content, mtimeMs: data.mtimeMs };
+      }
       setDoc((current) => current.path === snapshot.path ? { ...current, saved: snapshot.content, mtimeMs: data.mtimeMs } : current);
+      const staleDraft = draftsRef.current.get(key2);
+      if (staleDraft !== void 0) {
+        if (staleDraft.content === snapshot.content) {
+          removeDraft(key2);
+        } else {
+          draftsRef.current.set(key2, { ...staleDraft, saved: snapshot.content, mtimeMs: data.mtimeMs });
+          setDraftRevision((value) => value + 1);
+        }
+      }
       setStatus({ kind: "ok", text: t2("texSaved", { file: snapshot.relative }) });
       return true;
     } catch (error) {
@@ -72803,34 +74113,54 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       setStatus({ kind: "error", text: t2("texSaveFailed", { message: String(error?.message ?? error) }) });
       return false;
     }
-  }, [t2, project.projectDir]);
-  useEffect2(() => {
+  }, [project.projectDir, removeDraft, t2]);
+  const stashCurrentDraft = useCallback(() => {
+    const current = docRef.current;
+    if (current.path === "") return;
+    const key2 = pathKey(current.path);
+    if (current.content === current.saved) {
+      removeDraft(key2);
+      return;
+    }
+    draftsRef.current.set(key2, {
+      path: current.path,
+      relative: current.relative,
+      content: current.content,
+      saved: current.saved,
+      mtimeMs: current.mtimeMs
+    });
+    setDraftRevision((value) => value + 1);
+    setOpenFiles((previous) => {
+      const index = previous.findIndex((item) => pathKey(item.path) === key2);
+      if (index < 0 || previous[index].preview !== true) return previous;
+      const next = previous.slice();
+      next[index] = { ...previous[index], preview: false };
+      return next;
+    });
+  }, [removeDraft]);
+  useEffect3(() => {
     const start = initialViewRef.current;
     if (start.active !== null) {
       void loadFile(start.active, null, start.restore ? { cursor: start.cursor, scroll: start.scroll } : null);
     }
   }, [project.rootTex]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (doc2.path === "") return;
     cacheEditorView(doc2.path, { cursor });
   }, [cacheEditorView, cursor, doc2.path]);
-  useEffect2(() => {
+  useEffect3(() => {
     const cached = cachedWorkbenchEntry(stateKey);
     cached.activePath = activeFile?.path ?? "";
     cached.openFiles = openFiles.map((file) => ({ path: file.path, preview: file.preview === true }));
     cached.leftTool = leftTool;
   }, [stateKey, openFiles, activeFile, leftTool]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (!syncTarget || syncTarget.nonce === void 0) return;
-    let cancelled = false;
     const targetFile = files.find((file) => pathKey(file.path) === pathKey(syncTarget.file)) ?? files.find((file) => pathKey(file.relative) === pathKey(syncTarget.file));
     if (targetFile === void 0) return;
     void (async () => {
       if (pathKey(docRef.current.path) !== pathKey(targetFile.path)) {
-        if (docRef.current.content !== docRef.current.saved) {
-          const saved = await saveCurrent();
-          if (!saved || cancelled) return;
-        }
+        stashCurrentDraft();
         await loadFile(targetFile, { line: syncTarget.line, column: syncTarget.column });
       } else {
         const column = Number.isInteger(syncTarget.column) && syncTarget.column > 0 ? syncTarget.column : 1;
@@ -72840,41 +74170,90 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         }));
       }
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [syncTarget, files, loadFile, saveCurrent]);
+  }, [syncTarget, files, loadFile, stashCurrentDraft]);
   const switchFile = async (file) => {
     if (pathKey(file.path) === pathKey(docRef.current.path)) return true;
-    if (docRef.current.content !== docRef.current.saved) {
-      const saved = await saveCurrent();
-      if (!saved) return false;
-    }
+    stashCurrentDraft();
     return await loadFile(file, null);
   };
-  const closeSourceTab = async (file) => {
-    if (openFiles.length <= 1) return;
-    const key = pathKey(file.path);
-    const index = openFiles.findIndex((item) => pathKey(item.path) === key);
+  const performCloseSourceTab = async (file) => {
+    const list = openFilesRef.current;
+    if (list.length <= 1) return;
+    const key2 = pathKey(file.path);
+    const index = list.findIndex((item) => pathKey(item.path) === key2);
     if (index < 0) return;
-    const active = key === pathKey(docRef.current.path);
-    if (active && docRef.current.content !== docRef.current.saved) {
-      const saved = await saveCurrent();
-      if (!saved) return;
-    }
-    let remaining = openFiles.filter((item) => pathKey(item.path) !== key);
+    const active = key2 === pathKey(docRef.current.path);
+    let remaining = list.filter((item) => pathKey(item.path) !== key2);
     if (remaining.length === 1 && remaining[0].preview === true) {
       remaining = [{ ...remaining[0], preview: false }];
     }
+    openFilesRef.current = remaining;
     setOpenFiles(remaining);
+    removeDraft(key2);
     if (!active) return;
     const next = remaining[Math.min(index, remaining.length - 1)];
     if (next !== void 0) await loadFile(next, null);
   };
+  const requestCloseSourceTab = async (file) => {
+    const list = openFilesRef.current;
+    if (list.length <= 1) return;
+    const key2 = pathKey(file.path);
+    const active = key2 === pathKey(docRef.current.path);
+    const dirty2 = active ? docRef.current.content !== docRef.current.saved : draftsRef.current.has(key2);
+    if (!dirty2) {
+      await performCloseSourceTab(file);
+      return;
+    }
+    setTabCloseError("");
+    setTabCloseBusy(false);
+    setPendingTabClose({ path: file.path, relative: file.relative });
+  };
+  const cancelTabClose = () => {
+    if (tabCloseInFlightRef.current) return;
+    setPendingTabClose(null);
+    setTabCloseError("");
+  };
+  const resolveTabClose = async (action) => {
+    const target = pendingTabClose;
+    if (target === null || tabCloseInFlightRef.current) return;
+    tabCloseInFlightRef.current = true;
+    setTabCloseBusy(true);
+    setTabCloseError("");
+    try {
+      const key2 = pathKey(target.path);
+      const active = key2 === pathKey(docRef.current.path);
+      if (action === "save") {
+        if (active) {
+          const saved = await saveCurrent();
+          if (!saved) {
+            throw new Error(conflictRef.current?.path === target.path ? t2("texExternalConflict") : t2("texCloseUnsavedSaveFailed"));
+          }
+        } else {
+          const draft = draftsRef.current.get(key2);
+          if (draft !== void 0) {
+            try {
+              await bridgePost("/save", { path: draft.path, content: draft.content, expectedContent: draft.saved });
+            } catch (error) {
+              throw new Error(error?.data?.conflict === true ? t2("texExternalConflict") : t2("texCloseUnsavedSaveFailed"));
+            }
+            removeDraft(key2);
+          }
+        }
+      }
+      removeDraft(key2);
+      setPendingTabClose(null);
+      await performCloseSourceTab(target);
+    } catch (error) {
+      setTabCloseError(String(error?.message ?? error));
+    } finally {
+      tabCloseInFlightRef.current = false;
+      setTabCloseBusy(false);
+    }
+  };
   const pinPreviewTab = (file) => {
-    const key = pathKey(file.path);
+    const key2 = pathKey(file.path);
     setOpenFiles((previous) => {
-      const index = previous.findIndex((item) => pathKey(item.path) === key);
+      const index = previous.findIndex((item) => pathKey(item.path) === key2);
       if (index < 0 || previous[index].preview !== true) return previous;
       const next = previous.slice();
       next[index] = { ...previous[index], preview: false };
@@ -72882,20 +74261,25 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     });
   };
   const previewSourceFile = async (file) => {
-    const key = pathKey(file.path);
-    if (openFiles.some((item) => pathKey(item.path) === key)) {
+    const key2 = pathKey(file.path);
+    if (openFilesRef.current.some((item) => pathKey(item.path) === key2)) {
       await switchFile(file);
       return;
     }
-    if (docRef.current.content !== docRef.current.saved) {
-      const saved = await saveCurrent();
-      if (!saved) return;
-    }
+    stashCurrentDraft();
+    const current = docRef.current;
+    const currentKey = pathKey(current.path);
+    const currentDirty = current.path !== "" && current.content !== current.saved;
     setOpenFiles((previous) => {
-      if (previous.some((item) => pathKey(item.path) === key)) return previous;
-      const previewIndex = previous.findIndex((item) => item.preview === true);
-      if (previewIndex < 0) return [...previous, { ...file, preview: true }];
-      const next = previous.slice();
+      const pinned = previous.map((item) => {
+        const itemKey = pathKey(item.path);
+        const dirty2 = itemKey === currentKey ? currentDirty : draftsRef.current.has(itemKey);
+        return dirty2 && item.preview === true ? { ...item, preview: false } : item;
+      });
+      if (pinned.some((item) => pathKey(item.path) === key2)) return pinned;
+      const previewIndex = pinned.findIndex((item) => item.preview === true);
+      if (previewIndex < 0) return [...pinned, { ...file, preview: true }];
+      const next = pinned.slice();
       next[previewIndex] = { ...file, preview: true };
       return next;
     });
@@ -72928,13 +74312,18 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     });
   };
   const entryProtected = (entry) => entry.kind === "file" ? protectedFileKeys.has(pathKey(entry.file.path)) : protectedDirectoryPaths.has(entry.relative);
-  const activeFileInsideEntry = (entry) => {
+  const unsavedFileInsideEntry = (entry) => {
     const current = docRef.current;
-    if (current.path === "" || current.content === current.saved) return false;
-    const relative = String(current.relative ?? "").replace(/\\/g, "/").toLowerCase();
     const target = String(entry.kind === "file" ? entry.file.relative : entry.relative).replace(/\\/g, "/").toLowerCase();
-    if (entry.kind === "file") return relative === target;
-    return relative === target || relative.startsWith(`${target}/`);
+    const matches = (relative) => {
+      const value = String(relative ?? "").replace(/\\/g, "/").toLowerCase();
+      return entry.kind === "file" ? value === target : value === target || value.startsWith(`${target}/`);
+    };
+    if (current.path !== "" && current.content !== current.saved && matches(current.relative)) return true;
+    for (const draft of draftsRef.current.values()) {
+      if (matches(draft.relative)) return true;
+    }
+    return false;
   };
   const openNewFileDialog = (location2 = parentDirectoryOf(activeFile?.relative ?? "")) => {
     setFileDialog({
@@ -73010,10 +74399,6 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       if (fileDialog.kind === "new-file" || fileDialog.kind === "new-folder") {
         const name2 = dialogName(fileDialog);
         const location2 = normalizeLocation(fileDialog.location);
-        if (fileDialog.kind === "new-file" && docRef.current.content !== docRef.current.saved) {
-          const saved = await saveCurrent();
-          if (!saved) throw new Error(t2("texFileUnsaved"));
-        }
         const result = await bridgePost("/file-create", {
           projectDir: project.projectDir,
           parent: location2,
@@ -73024,6 +74409,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         expandTreePath(result.entry.relative);
         clearDialog = true;
         if (fileDialog.kind === "new-file") {
+          stashCurrentDraft();
           const opened = await loadFile(result.entry, null);
           if (opened) setStatus({ kind: "ok", text: t2("texFileCreated", { file: result.entry.relative }) });
         } else {
@@ -73032,7 +74418,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       } else if (fileDialog.kind === "rename") {
         const entry = fileDialog.entry;
         if (entryProtected(entry)) throw new Error(t2("texFileRootProtected"));
-        if (activeFileInsideEntry(entry)) throw new Error(t2("texFileUnsaved"));
+        if (unsavedFileInsideEntry(entry)) throw new Error(t2("texFileUnsaved"));
         const name2 = dialogName(fileDialog);
         const result = await bridgePost("/file-rename", {
           projectDir: project.projectDir,
@@ -73088,7 +74474,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       } else if (fileDialog.kind === "delete") {
         const entry = fileDialog.entry;
         if (entryProtected(entry)) throw new Error(t2("texFileRootProtected"));
-        if (activeFileInsideEntry(entry)) throw new Error(t2("texFileUnsaved"));
+        if (unsavedFileInsideEntry(entry)) throw new Error(t2("texFileUnsaved"));
         const target = entry.kind === "file" ? entry.file.relative : entry.relative;
         const targetLower = target.replace(/\\/g, "/").toLowerCase();
         const within = (file) => {
@@ -73149,15 +74535,15 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
   };
   const handleTreeFileClick = (file, event) => {
     cancelTreeFileClick();
-    const key = pathKey(file.path);
+    const key2 = pathKey(file.path);
     const now = Date.now();
     const last2 = treeLastClickRef.current;
-    if (last2.key === key && now - last2.time <= 300 || (event?.detail ?? 0) >= 2) {
+    if (last2.key === key2 && now - last2.time <= 300 || (event?.detail ?? 0) >= 2) {
       treeLastClickRef.current = { key: null, time: 0 };
       void queueTreeFileAction(() => pinSourceFile(file));
       return;
     }
-    treeLastClickRef.current = { key, time: now };
+    treeLastClickRef.current = { key: key2, time: now };
     treeClickTimerRef.current = setTimeout(() => {
       treeClickTimerRef.current = null;
       treeLastClickRef.current = { key: null, time: 0 };
@@ -73184,6 +74570,12 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     const opened = await switchFile(match2.file);
     if (!opened) return;
     setPendingSearchSelection({ path: match2.file.path, from: match2.from, to: match2.to, nonce: Date.now() });
+  };
+  const selectFileSearchMatch = (index) => {
+    const match2 = sourceSearchMatches[index];
+    if (match2 === void 0) return;
+    setSearchIndex(index);
+    cmApiRef.current?.selectRange(match2.from, match2.to);
   };
   const moveSearchSelection = async (delta) => {
     const matches = activeSearchMatches;
@@ -73292,59 +74684,59 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     if (next === fontSize) return;
     setFontSize(next);
   };
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(SOURCE_FONT_SIZE_KEY, String(fontSize));
     } catch {
     }
   }, [fontSize]);
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(SOURCE_THEME_KEY, sourceTheme.id);
     } catch {
     }
     window.dispatchEvent(new CustomEvent(SOURCE_THEME_EVENT, { detail: sourceTheme.id }));
   }, [sourceTheme]);
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(VIM_ENABLED_KEY, vimEnabled ? "1" : "0");
     } catch {
     }
   }, [vimEnabled]);
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(SOURCE_STYLE_KEY, sourceStyle);
     } catch {
     }
   }, [sourceStyle]);
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(WRAP_LINES_KEY, wrapLines ? "1" : "0");
     } catch {
     }
   }, [wrapLines]);
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(SOURCE_LATIN_FONT_KEY, latinFontId);
     } catch {
     }
   }, [latinFontId]);
-  useEffect2(() => {
+  useEffect3(() => {
     try {
       window.localStorage.setItem(SOURCE_CJK_FONT_KEY, cjkFontId);
     } catch {
     }
   }, [cjkFontId]);
-  useEffect2(() => {
+  useEffect3(() => {
     cmApiRef.current?.requestMeasure();
   }, [fontSize, sourceStyle, wrapLines, latinFontId, cjkFontId]);
-  useEffect2(() => {
+  useEffect3(() => {
     setOutputDirDraft(projectConfig.outputDir);
   }, [projectConfig.outputDir]);
-  useEffect2(() => {
+  useEffect3(() => {
     setLocalTree(null);
   }, [project.files, project.directories]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (doc2.path === "") return void 0;
     let stopped = false;
     let checking = false;
@@ -73364,6 +74756,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             const next = { ...latest, mtimeMs: disk.mtimeMs };
             docRef.current = next;
             setDoc(next);
+            removeDraft(pathKey(latest.path));
           }
           return;
         }
@@ -73384,6 +74777,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           const next = { ...after, content: disk.content, saved: disk.content, mtimeMs: disk.mtimeMs };
           docRef.current = next;
           setDoc(next);
+          removeDraft(pathKey(after.path));
           conflictRef.current = null;
           setFileConflict(null);
           setShowConflictDiff(false);
@@ -73420,13 +74814,18 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       window.removeEventListener("focus", onFocus);
     };
   }, [doc2.path, project.projectDir, t2]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (searchScope === "file") setSearchIndex(-1);
   }, [doc2.path, searchScope]);
-  useEffect2(() => {
+  useEffect3(() => {
     setSearchIndex(-1);
   }, [searchQuery, searchCaseSensitive, searchScope]);
-  useEffect2(() => {
+  useEffect3(() => {
+    if (leftTool !== "search" || searchIndex < 0) return;
+    const node = searchResultsRef.current?.querySelector('[data-active="true"]');
+    node?.scrollIntoView({ block: "nearest" });
+  }, [leftTool, searchIndex, searchScope]);
+  useEffect3(() => {
     const node = tabRefs.current.get(pathKey(activeFile?.path ?? ""));
     const strip = node?.parentElement;
     if (!node || !strip) return void 0;
@@ -73449,7 +74848,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     observer.observe(strip);
     return () => observer.disconnect();
   }, [activeFile?.path, openFiles, leftTool]);
-  useEffect2(() => {
+  useEffect3(() => {
     const strip = tabsRef.current;
     if (strip === null) return void 0;
     const onWheel = (event) => {
@@ -73467,12 +74866,12 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     strip.addEventListener("wheel", onWheel, { passive: false });
     return () => strip.removeEventListener("wheel", onWheel);
   }, []);
-  useEffect2(() => {
+  useEffect3(() => {
     if (leftTool !== "search") return void 0;
     const frame = requestAnimationFrame(() => searchInputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [leftTool]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (pendingSearchSelection === null) return void 0;
     if (pathKey(doc2.path) !== pathKey(pendingSearchSelection.path)) return void 0;
     const timer = setTimeout(() => {
@@ -73481,7 +74880,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     }, 100);
     return () => clearTimeout(timer);
   }, [doc2.path, pendingSearchSelection]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (leftTool !== "search" || searchScope !== "project" || searchQuery.length === 0) {
       setProjectSearch({ loading: false, error: "", results: [] });
       return void 0;
@@ -73508,15 +74907,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           results.push({
             file,
             content: content2,
-            matches: raw.map((match2) => {
-              const lineStart = content2.lastIndexOf("\n", match2.from - 1) + 1;
-              const lineEnd = content2.indexOf("\n", match2.to);
-              return {
-                ...match2,
-                line: content2.slice(0, match2.from).split("\n").length,
-                snippet: content2.slice(lineStart, lineEnd < 0 ? content2.length : lineEnd).trim().slice(0, 180)
-              };
-            })
+            matches: buildSearchMatches(content2, raw)
           });
         }
         if (!cancelled) setProjectSearch({ loading: false, error: "", results });
@@ -73529,7 +74920,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       clearTimeout(timer);
     };
   }, [leftTool, searchScope, searchQuery, searchCaseSensitive, files, doc2.path, doc2.content, projectSearchNonce]);
-  useLayoutEffect(() => {
+  useLayoutEffect2(() => {
     if (!settingsOpen) return void 0;
     const panel = settingsPanelRef.current;
     const host = panel?.parentElement;
@@ -73566,7 +74957,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       }
     };
   }, [settingsOpen]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (!settingsOpen) return void 0;
     const onPointerDown = (event) => {
       if (settingsButtonRef.current?.contains(event.target) || settingsPanelRef.current?.contains(event.target)) return;
@@ -73584,29 +74975,31 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [settingsOpen]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (!settingsOpen) setThemeMenuOpen(false);
   }, [settingsOpen]);
-  useLayoutEffect(() => {
+  useLayoutEffect2(() => {
     if (!themeMenuOpen) return void 0;
     const menu = themeMenuRef.current;
     const anchor = themeButtonRef.current;
     if (menu === null || menu === void 0 || anchor === null || anchor === void 0) return void 0;
     const place = () => {
       const rect = anchor.getBoundingClientRect();
-      const width = Math.min(260, Math.max(196, window.innerWidth - 16));
-      let left = rect.right - width;
-      left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
-      let top2 = rect.bottom + 6;
-      let maxHeight = Math.min(320, window.innerHeight - top2 - 8);
-      if (maxHeight < 160) {
-        maxHeight = Math.min(320, Math.max(120, rect.top - 14));
-        top2 = Math.max(8, rect.top - maxHeight - 6);
-      }
+      const width = Math.max(196, Math.min(260, rect.width, window.innerWidth - 16));
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
+      const gap = 6;
+      const belowSpace = window.innerHeight - rect.bottom - gap - 8;
+      const aboveSpace = rect.top - gap - 8;
+      const openBelow = belowSpace >= 160 || belowSpace >= aboveSpace;
+      const available = openBelow ? belowSpace : aboveSpace;
+      const maxHeight = Math.max(96, Math.min(320, available));
       menu.style.left = `${left}px`;
-      menu.style.top = `${top2}px`;
       menu.style.width = `${width}px`;
-      menu.style.maxHeight = `${Math.max(120, maxHeight)}px`;
+      menu.style.maxHeight = `${maxHeight}px`;
+      menu.style.top = "0px";
+      const height = menu.offsetHeight;
+      const top2 = openBelow ? rect.bottom + gap : rect.top - height - gap;
+      menu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, top2))}px`;
     };
     place();
     if (typeof menu.showPopover === "function") {
@@ -73639,7 +75032,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       }
     };
   }, [themeMenuOpen]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (!themeMenuOpen) return void 0;
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
@@ -73665,7 +75058,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [themeMenuOpen]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (fileMenu === null) return void 0;
     const menu = fileMenuRef.current;
     const closeOnPointer = (event) => {
@@ -73696,10 +75089,10 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       window.removeEventListener("scroll", close, true);
     };
   }, [fileMenu]);
-  useEffect2(() => {
+  useEffect3(() => {
     if (leftTool !== "files") setFileMenu(null);
   }, [leftTool]);
-  useEffect2(() => {
+  useEffect3(() => {
     const onKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
@@ -73714,18 +75107,18 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
     return () => window.removeEventListener("keydown", onKey);
   }, [saveCurrent]);
   const dirty = doc2.content !== doc2.saved;
-  useEffect2(() => {
+  useEffect3(() => {
     if (!dirty) return;
-    const key = pathKey(doc2.path);
+    const key2 = pathKey(doc2.path);
     setOpenFiles((previous) => {
-      const index = previous.findIndex((item) => pathKey(item.path) === key);
+      const index = previous.findIndex((item) => pathKey(item.path) === key2);
       if (index < 0 || previous[index].preview !== true) return previous;
       const next = previous.slice();
       next[index] = { ...previous[index], preview: false };
       return next;
     });
   }, [dirty, doc2.path]);
-  useEffect2(() => () => {
+  useEffect3(() => () => {
     if (treeClickTimerRef.current !== null) {
       clearTimeout(treeClickTimerRef.current);
       treeClickTimerRef.current = null;
@@ -73779,6 +75172,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       const next = { ...current, content: conflict.diskContent, saved: conflict.diskContent, mtimeMs: conflict.diskMtimeMs };
       docRef.current = next;
       setDoc(next);
+      removeDraft(pathKey(current.path));
       conflictRef.current = null;
       setFileConflict(null);
       setShowConflictDiff(false);
@@ -73813,6 +75207,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       const next = { ...current, saved: current.content, mtimeMs: data.mtimeMs };
       docRef.current = next;
       setDoc(next);
+      removeDraft(pathKey(current.path));
       conflictRef.current = null;
       setFileConflict(null);
       setShowConflictDiff(false);
@@ -73843,6 +75238,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       const next = { ...current, content: restored.content, saved: restored.content, mtimeMs: restored.mtimeMs };
       docRef.current = next;
       setDoc(next);
+      removeDraft(pathKey(current.path));
       conflictRef.current = null;
       setFileConflict(null);
       setShowConflictDiff(false);
@@ -73886,7 +75282,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       void onForward?.(activeRef.current.path, line);
     }
   };
-  return /* @__PURE__ */ React2.createElement(
+  return /* @__PURE__ */ React4.createElement(
     "section",
     {
       className: "dsh-texedit-code",
@@ -73899,7 +75295,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
       "data-cjk-font": cjkFontId,
       "aria-label": t2("texSourcePanel")
     },
-    settingsOpen && /* @__PURE__ */ React2.createElement(
+    settingsOpen && /* @__PURE__ */ React4.createElement(
       "div",
       {
         ref: settingsPanelRef,
@@ -73909,7 +75305,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         popover: "manual",
         "aria-label": t2("texSettingsTitle")
       },
-      /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-appearance" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-appearance" }, t2("texSettingsAppearance")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texThemeLabel")), /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-appearance" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-appearance" }, t2("texSettingsAppearance")), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texThemeLabel")), /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
@@ -73918,76 +75314,81 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           "aria-label": t2("texThemeAria"),
           "aria-haspopup": "listbox",
           "aria-expanded": themeMenuOpen,
-          title: t2("texThemeHint"),
+          "data-texedit-tip": t2("texThemeHint"),
           onClick: () => setThemeMenuOpen((open) => !open)
         },
-        /* @__PURE__ */ React2.createElement("span", null, t2(sourceTheme.labelKey)),
-        /* @__PURE__ */ React2.createElement("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }))
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texFontLabel")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-fontsize", role: "group", "aria-label": t2("texFontGroup") }, /* @__PURE__ */ React2.createElement(
+        /* @__PURE__ */ React4.createElement("span", null, t2(sourceTheme.labelKey)),
+        /* @__PURE__ */ React4.createElement("svg", { viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: "1.4", strokeLinecap: "round", strokeLinejoin: "round" }))
+      )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texFontLabel")), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-fontsize", role: "group", "aria-label": t2("texFontGroup") }, /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-font-btn",
           "aria-label": t2("texFontDecrease"),
-          title: t2("texFontHint", { size: fontSize }),
+          "data-texedit-tip": t2("texFontHint", { size: fontSize }),
           disabled: fontSize <= MIN_SOURCE_FONT_SIZE,
           onClick: () => changeFontSize(-1)
         },
         "A\u2212"
-      ), /* @__PURE__ */ React2.createElement("output", { className: "dsh-texedit-fontsize-value", title: t2("texFontHint", { size: fontSize }) }, t2("texFontValue", { size: fontSize })), /* @__PURE__ */ React2.createElement(
+      ), /* @__PURE__ */ React4.createElement("output", { className: "dsh-texedit-fontsize-value", "data-texedit-tip": t2("texFontHint", { size: fontSize }) }, t2("texFontValue", { size: fontSize })), /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-font-btn",
           "aria-label": t2("texFontIncrease"),
-          title: t2("texFontHint", { size: fontSize }),
+          "data-texedit-tip": t2("texFontHint", { size: fontSize }),
           disabled: fontSize >= MAX_SOURCE_FONT_SIZE,
           onClick: () => changeFontSize(1)
         },
         "A+"
       )))),
-      /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-status" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-status" }, t2("texBuildStatus")), /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-status" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-status" }, t2("texBuildStatus")), /* @__PURE__ */ React4.createElement(
         "div",
         {
           className: "dsh-texedit-settings-summary",
-          title: project.activeTex === null || project.activeTex === void 0 ? void 0 : `${project.activeTex.path} \xB7 ${project.compiler}.exe`
+          "data-texedit-tip": project.activeTex === null || project.activeTex === void 0 ? void 0 : `${project.activeTex.path} \xB7 ${project.compiler}.exe`
         },
         t2("texBuildSummary", {
           compiler: activeCompilerLabel,
           tex: project.activeTex?.label ?? t2("texNoDistribution"),
           output: outputFileLabel ?? t2("texOutputUnknown")
         })
-      ), project.configError && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texConfigInvalid")), project.texFallbackFrom && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texVersionFallback", { version: project.texFallbackFrom })), projectError && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-error", role: "alert" }, t2("texConfigSaveFailed", { message: projectError }))),
-      /* @__PURE__ */ React2.createElement("details", { className: "dsh-texedit-settings-details" }, /* @__PURE__ */ React2.createElement("summary", null, t2("texAdvancedSettings")), /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-editing" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-editing" }, t2("texSettingsEditing")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texLatinFontLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+      ), project.configError && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texConfigInvalid")), project.texFallbackFrom && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-warning" }, t2("texVersionFallback", { version: project.texFallbackFrom })), projectError && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-error", role: "alert" }, t2("texConfigSaveFailed", { message: projectError }))),
+      /* @__PURE__ */ React4.createElement("details", { className: "dsh-texedit-settings-details" }, /* @__PURE__ */ React4.createElement("summary", null, t2("texAdvancedSettings")), /* @__PURE__ */ React4.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-editing" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-editing" }, t2("texSettingsEditing")), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texLatinFontLabel")), /* @__PURE__ */ React4.createElement(
+        SelectMenu,
         {
-          className: "dsh-texedit-theme-select",
-          "aria-label": t2("texLatinFontAria"),
+          ariaLabel: t2("texLatinFontAria"),
           value: latinFontId,
-          onChange: (event) => setLatinFontId(event.target.value)
-        },
-        SOURCE_LATIN_FONTS.map((font) => /* @__PURE__ */ React2.createElement("option", { key: font.id, value: font.id }, font.label))
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texCjkFontLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+          options: SOURCE_LATIN_FONTS.map((font) => ({ value: font.id, label: font.label })),
+          onChange: setLatinFontId
+        }
+      )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texCjkFontLabel")), /* @__PURE__ */ React4.createElement(
+        SelectMenu,
         {
-          className: "dsh-texedit-theme-select",
-          "aria-label": t2("texCjkFontAria"),
+          ariaLabel: t2("texCjkFontAria"),
           value: cjkFontId,
-          onChange: (event) => setCjkFontId(event.target.value)
-        },
-        SOURCE_CJK_FONTS.map((font) => /* @__PURE__ */ React2.createElement("option", { key: font.id, value: font.id }, font.label))
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texStyleLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+          options: SOURCE_CJK_FONTS.map((font) => ({ value: font.id, label: font.label })),
+          onChange: setCjkFontId
+        }
+      )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texStyleLabel")), /* @__PURE__ */ React4.createElement(
+        SelectMenu,
         {
-          className: "dsh-texedit-theme-select",
-          "aria-label": t2("texStyleAria"),
-          title: t2("texStyleHint"),
+          ariaLabel: t2("texStyleAria"),
+          hint: t2("texStyleHint"),
           value: sourceStyle,
-          onChange: (event) => setSourceStyle(event.target.value)
-        },
-        /* @__PURE__ */ React2.createElement("option", { value: "code" }, t2("texStyleCode")),
-        /* @__PURE__ */ React2.createElement("option", { value: "text" }, t2("texStyleText"))
-      )), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", title: t2("texWrapHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texWrapLabel")), /* @__PURE__ */ React2.createElement(
+          options: [{ value: "code", label: t2("texStyleCode") }, { value: "text", label: t2("texStyleText") }],
+          onChange: setSourceStyle
+        }
+      )), /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", "data-texedit-tip": t2("texGlassHint") }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texGlassLabel"), glass && /* @__PURE__ */ React4.createElement("small", { className: "dsh-texedit-glass-note" }, t2("texGlassPaused"))), /* @__PURE__ */ React4.createElement(SwitchState, { checked: glass, t: t2 }), /* @__PURE__ */ React4.createElement(
+        "input",
+        {
+          type: "checkbox",
+          role: "switch",
+          className: "dsh-texedit-switch",
+          checked: glass,
+          onChange: (event) => setGlass(event.target.checked)
+        }
+      )), /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", "data-texedit-tip": t2("texWrapHint") }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texWrapLabel")), /* @__PURE__ */ React4.createElement(SwitchState, { checked: wrapLines, t: t2 }), /* @__PURE__ */ React4.createElement(
         "input",
         {
           type: "checkbox",
@@ -73997,14 +75398,15 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           checked: wrapLines,
           onChange: (event) => setWrapLines(event.target.checked)
         }
-      )), /* @__PURE__ */ React2.createElement(
+      )), /* @__PURE__ */ React4.createElement(
         "label",
         {
           className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row",
-          title: vimEnabled ? t2("texVimOnHint") : t2("texVimOffHint")
+          "data-texedit-tip": vimEnabled ? t2("texVimOnHint") : t2("texVimOffHint")
         },
-        /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texVimLabel")),
-        /* @__PURE__ */ React2.createElement(
+        /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texVimLabel")),
+        /* @__PURE__ */ React4.createElement(SwitchState, { checked: vimEnabled, t: t2 }),
+        /* @__PURE__ */ React4.createElement(
           "input",
           {
             type: "checkbox",
@@ -74015,7 +75417,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onChange: (event) => setVimEnabled(event.target.checked)
           }
         )
-      )), /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-collab" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-collab" }, t2("texSettingsCollab")), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", title: t2("texReviewHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texReviewLabel")), /* @__PURE__ */ React2.createElement(
+      )), /* @__PURE__ */ React4.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-collab" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-collab" }, t2("texSettingsCollab")), /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", "data-texedit-tip": t2("texReviewHint") }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texReviewLabel")), /* @__PURE__ */ React4.createElement(SwitchState, { checked: projectConfig.reviewChanges !== false, t: t2 }), /* @__PURE__ */ React4.createElement(
         "input",
         {
           type: "checkbox",
@@ -74028,56 +75430,58 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             void applyProjectConfig({ reviewChanges: event.target.checked });
           }
         }
-      ))), /* @__PURE__ */ React2.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-build" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-build" }, t2("texSettingsBuild")), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label", title: t2("texRootHint") }, t2("texRootLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+      ))), /* @__PURE__ */ React4.createElement("section", { className: "dsh-texedit-settings-section", "aria-labelledby": "dsh-texedit-settings-build" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-section-title", id: "dsh-texedit-settings-build" }, t2("texSettingsBuild")), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label", "data-texedit-tip": t2("texRootHint") }, t2("texRootLabel")), /* @__PURE__ */ React4.createElement(
+        SelectMenu,
         {
-          className: "dsh-texedit-theme-select dsh-texedit-project-select",
-          "aria-label": t2("texRootAria"),
-          title: t2("texRootHint"),
+          ariaLabel: t2("texRootAria"),
+          hint: t2("texRootHint"),
           value: projectConfig.rootTex,
           disabled: projectSaving,
-          onChange: (event) => {
-            void applyProjectConfig({ rootTex: event.target.value });
+          className: "dsh-texedit-project-select",
+          options: files.filter((file) => file.ext === "tex").map((file) => ({ value: file.relative, label: file.relative })),
+          onChange: (value) => {
+            void applyProjectConfig({ rootTex: value });
           }
-        },
-        files.filter((file) => file.ext === "tex").map((file) => /* @__PURE__ */ React2.createElement("option", { key: file.path, value: file.relative }, file.relative))
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texCompilerLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+        }
+      )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texCompilerLabel")), /* @__PURE__ */ React4.createElement(
+        SelectMenu,
         {
-          className: "dsh-texedit-theme-select",
-          "aria-label": t2("texCompilerAria"),
-          title: t2("texCompilerHint"),
+          ariaLabel: t2("texCompilerAria"),
+          hint: t2("texCompilerHint"),
           value: projectConfig.compiler,
           disabled: projectSaving,
-          onChange: (event) => {
-            void applyProjectConfig({ compiler: event.target.value });
+          options: [
+            { value: "auto", label: t2("texCompilerAuto") },
+            { value: "xelatex", label: "XeLaTeX" },
+            { value: "lualatex", label: "LuaLaTeX" },
+            { value: "pdflatex", label: "pdfLaTeX" }
+          ],
+          onChange: (value) => {
+            void applyProjectConfig({ compiler: value });
           }
-        },
-        /* @__PURE__ */ React2.createElement("option", { value: "auto" }, t2("texCompilerAuto")),
-        /* @__PURE__ */ React2.createElement("option", { value: "xelatex" }, "XeLaTeX"),
-        /* @__PURE__ */ React2.createElement("option", { value: "lualatex" }, "LuaLaTeX"),
-        /* @__PURE__ */ React2.createElement("option", { value: "pdflatex" }, "pdfLaTeX")
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texVersionLabel")), /* @__PURE__ */ React2.createElement(
-        "select",
+        }
+      )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texVersionLabel")), /* @__PURE__ */ React4.createElement(
+        SelectMenu,
         {
-          className: "dsh-texedit-theme-select",
-          "aria-label": t2("texVersionAria"),
-          title: t2("texVersionHint"),
+          ariaLabel: t2("texVersionAria"),
+          hint: t2("texVersionHint"),
           value: projectConfig.texVersion,
           disabled: projectSaving,
-          onChange: (event) => {
-            void applyProjectConfig({ texVersion: event.target.value });
+          options: [
+            { value: "auto", label: t2("texVersionAuto") },
+            ...texInstallations.map((installation) => ({ value: installation.id, label: installation.label }))
+          ],
+          onChange: (value) => {
+            void applyProjectConfig({ texVersion: value });
           }
-        },
-        /* @__PURE__ */ React2.createElement("option", { value: "auto" }, t2("texVersionAuto")),
-        texInstallations.map((installation) => /* @__PURE__ */ React2.createElement("option", { key: installation.id, value: installation.id }, installation.label))
-      )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label", title: t2("texOutputDirHint") }, t2("texOutputDirLabel")), /* @__PURE__ */ React2.createElement(
+        }
+      )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-settings-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label", "data-texedit-tip": t2("texOutputDirHint") }, t2("texOutputDirLabel")), /* @__PURE__ */ React4.createElement(
         "input",
         {
           type: "text",
           className: "dsh-texedit-theme-select dsh-texedit-settings-input",
           "aria-label": t2("texOutputDirAria"),
-          title: t2("texOutputDirHint"),
+          "data-texedit-tip": t2("texOutputDirHint"),
           spellCheck: false,
           autoCapitalize: "off",
           autoCorrect: "off",
@@ -74097,7 +75501,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             }
           }
         }
-      )), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", title: t2("texHaltHint") }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texHaltLabel")), /* @__PURE__ */ React2.createElement(
+      )), /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-settings-row dsh-texedit-settings-switch-row", "data-texedit-tip": t2("texHaltHint") }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-settings-label" }, t2("texHaltLabel")), /* @__PURE__ */ React4.createElement(SwitchState, { checked: projectConfig.haltOnError !== false, t: t2 }), /* @__PURE__ */ React4.createElement(
         "input",
         {
           type: "checkbox",
@@ -74111,7 +75515,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           }
         }
       )))),
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "div",
         {
           ref: themeMenuRef,
@@ -74121,7 +75525,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           role: "listbox",
           "aria-label": t2("texThemeAria")
         },
-        SOURCE_THEMES.map((theme2) => /* @__PURE__ */ React2.createElement(
+        SOURCE_THEMES.map((theme2) => /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
@@ -74134,22 +75538,22 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
               setSourceTheme(theme2);
             }
           },
-          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-theme-option-label" }, t2(theme2.labelKey)),
-          /* @__PURE__ */ React2.createElement("svg", { className: "dsh-texedit-theme-option-check", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React2.createElement("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }))
+          /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-theme-option-label" }, t2(theme2.labelKey)),
+          /* @__PURE__ */ React4.createElement("svg", { className: "dsh-texedit-theme-option-check", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React4.createElement("path", { d: "m3.5 8.5 3 3 6-7", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round", strokeLinejoin: "round" }))
         ))
       )
     ),
-    /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-body" }, /* @__PURE__ */ React2.createElement("nav", { className: "dsh-texedit-rail", "aria-label": t2("texRailLabel") }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-rail-group" }, /* @__PURE__ */ React2.createElement(
+    /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-body" }, /* @__PURE__ */ React4.createElement("nav", { className: "dsh-texedit-rail", "aria-label": t2("texRailLabel") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-rail-group" }, /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-rail-btn",
         "aria-pressed": leftTool === "files",
         "aria-label": t2("texFileTree"),
-        title: t2("texFileTreeHint"),
+        "data-texedit-tip": t2("texFileTreeHint"),
         onClick: () => setLeftTool((tool) => tool === "files" ? null : "files")
       },
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "svg",
         {
           className: "dsh-texedit-rail-icon",
@@ -74161,20 +75565,20 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           strokeLinejoin: "round",
           "aria-hidden": "true"
         },
-        /* @__PURE__ */ React2.createElement("path", { d: "M3 6.5h6l2 2h10v9.5H3z" }),
-        /* @__PURE__ */ React2.createElement("path", { d: "M7 11.4h7.5M7 14.5h5.2" })
+        /* @__PURE__ */ React4.createElement("path", { d: "M3 6.5h6l2 2h10v9.5H3z" }),
+        /* @__PURE__ */ React4.createElement("path", { d: "M7 11.4h7.5M7 14.5h5.2" })
       )
-    ), /* @__PURE__ */ React2.createElement(
+    ), /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-rail-btn",
         "aria-pressed": leftTool === "search",
         "aria-label": t2("texSearchTitle"),
-        title: t2("texSearchHint"),
+        "data-texedit-tip": t2("texSearchHint"),
         onClick: () => setLeftTool((tool) => tool === "search" ? null : "search")
       },
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "svg",
         {
           className: "dsh-texedit-rail-icon",
@@ -74186,20 +75590,20 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           strokeLinejoin: "round",
           "aria-hidden": "true"
         },
-        /* @__PURE__ */ React2.createElement("circle", { cx: "10.5", cy: "10.5", r: "6" }),
-        /* @__PURE__ */ React2.createElement("path", { d: "m15 15 5 5" })
+        /* @__PURE__ */ React4.createElement("circle", { cx: "10.5", cy: "10.5", r: "6" }),
+        /* @__PURE__ */ React4.createElement("path", { d: "m15 15 5 5" })
       )
-    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-rail-group dsh-texedit-rail-bottom" }, /* @__PURE__ */ React2.createElement(
+    )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-rail-group dsh-texedit-rail-bottom" }, /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-rail-btn",
         "aria-pressed": leftTool === "help",
         "aria-label": t2("texHelpTitle"),
-        title: t2("texHelpTitle"),
+        "data-texedit-tip": t2("texHelpTitle"),
         onClick: () => setLeftTool((tool) => tool === "help" ? null : "help")
       },
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "svg",
         {
           className: "dsh-texedit-rail-icon",
@@ -74211,11 +75615,11 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           strokeLinejoin: "round",
           "aria-hidden": "true"
         },
-        /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "9" }),
-        /* @__PURE__ */ React2.createElement("path", { d: "M9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9" }),
-        /* @__PURE__ */ React2.createElement("path", { d: "M12 16.7h.01" })
+        /* @__PURE__ */ React4.createElement("circle", { cx: "12", cy: "12", r: "9" }),
+        /* @__PURE__ */ React4.createElement("path", { d: "M9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9" }),
+        /* @__PURE__ */ React4.createElement("path", { d: "M12 16.7h.01" })
       )
-    ), /* @__PURE__ */ React2.createElement(
+    ), /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
@@ -74224,10 +75628,10 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         "aria-expanded": settingsOpen,
         "aria-controls": "dsh-texedit-source-settings",
         "aria-label": t2("texSettingsButton"),
-        title: t2("texSettingsHint"),
+        "data-texedit-tip": t2("texSettingsHint"),
         onClick: () => setLeftTool((tool) => tool === "settings" ? null : "settings")
       },
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "svg",
         {
           className: "dsh-texedit-rail-icon",
@@ -74239,10 +75643,10 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           strokeLinejoin: "round",
           "aria-hidden": "true"
         },
-        /* @__PURE__ */ React2.createElement("path", { d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" }),
-        /* @__PURE__ */ React2.createElement("circle", { cx: "12", cy: "12", r: "3" })
+        /* @__PURE__ */ React4.createElement("path", { d: "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" }),
+        /* @__PURE__ */ React4.createElement("circle", { cx: "12", cy: "12", r: "3" })
       )
-    ))), leftTool !== null && leftTool !== "settings" && /* @__PURE__ */ React2.createElement(
+    ))), leftTool !== null && leftTool !== "settings" && /* @__PURE__ */ React4.createElement(
       "aside",
       {
         id: "dsh-texedit-side-panel",
@@ -74250,24 +75654,24 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         "data-tool": leftTool,
         "aria-label": sidePanelTitle
       },
-      /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-side-head" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-side-title" }, sidePanelTitle), leftTool !== "files" && /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-side-head" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-side-title" }, sidePanelTitle), leftTool !== "files" && /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-side-close",
           "aria-label": t2("texCloseSidebar"),
-          title: t2("texCloseSidebar"),
+          "data-texedit-tip": t2("texCloseSidebar"),
           onClick: () => setLeftTool(null)
         },
-        /* @__PURE__ */ React2.createElement(CloseGlyph, null)
+        /* @__PURE__ */ React4.createElement(CloseGlyph, null)
       )),
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "div",
         {
           className: "dsh-texedit-side-scroll",
           onContextMenu: leftTool === "files" ? (event) => openTreeContextMenu(event, null) : void 0
         },
-        leftTool === "files" && /* @__PURE__ */ React2.createElement(
+        leftTool === "files" && /* @__PURE__ */ React4.createElement(
           SourceTreeBranch,
           {
             node: sourceTree,
@@ -74282,7 +75686,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onOpenContextMenu: openTreeContextMenu
           }
         ),
-        leftTool === "search" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-panel" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-scope", role: "group", "aria-label": t2("texSearchScope") }, /* @__PURE__ */ React2.createElement(
+        leftTool === "search" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-panel" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-scope", role: "group", "aria-label": t2("texSearchScope") }, /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
@@ -74291,7 +75695,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onClick: () => setSearchScope("file")
           },
           t2("texSearchScopeFile")
-        ), /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
@@ -74300,7 +75704,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onClick: () => setSearchScope("project")
           },
           t2("texSearchScopeProject")
-        )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-row" }, /* @__PURE__ */ React2.createElement(
+        )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-field" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-label" }, t2("texSearchFind")), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-row" }, /* @__PURE__ */ React4.createElement(
           "input",
           {
             ref: searchInputRef,
@@ -74318,46 +75722,46 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
               }
             }
           }
-        ), /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
             className: "dsh-texedit-search-step",
             disabled: activeSearchMatches.length === 0 || searchBusy,
             "aria-label": t2("texSearchPrev"),
-            title: t2("texSearchPrev"),
+            "data-texedit-tip": t2("texSearchPrev"),
             onClick: () => {
               void moveSearchSelection(-1);
             }
           },
           "\u2191"
-        ), /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
             className: "dsh-texedit-search-step",
             disabled: activeSearchMatches.length === 0 || searchBusy,
             "aria-label": t2("texSearchNext"),
-            title: t2("texSearchNext"),
+            "data-texedit-tip": t2("texSearchNext"),
             onClick: () => {
               void moveSearchSelection(1);
             }
           },
           "\u2193"
-        )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-info" }, /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-search-case" }, /* @__PURE__ */ React2.createElement(
+        )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-info" }, /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-search-case" }, /* @__PURE__ */ React4.createElement(
           "input",
           {
             type: "checkbox",
             checked: searchCaseSensitive,
             onChange: (event) => setSearchCaseSensitive(event.target.checked)
           }
-        ), /* @__PURE__ */ React2.createElement("span", null, t2("texSearchCase"))), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-count" }, searchCount)), /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement("span", null, t2("texSearchCase"))), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-count" }, searchCount))), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-field dsh-texedit-search-replace-field" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-label" }, t2("texSearchReplaceWith")), /* @__PURE__ */ React4.createElement(
           "input",
           {
             ref: replaceInputRef,
             className: "dsh-texedit-side-input",
             placeholder: t2("texReplacePlaceholder"),
-            "aria-label": t2("texReplacePlaceholder"),
+            "aria-label": t2("texSearchReplaceWith"),
             value: replaceQuery,
             onChange: (event) => setReplaceQuery(event.target.value),
             onKeyDown: (event) => {
@@ -74367,7 +75771,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
               }
             }
           }
-        ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-actions" }, /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-actions" }, /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
@@ -74378,48 +75782,49 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             }
           },
           t2("texReplace")
-        ), /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
-            className: "dsh-texedit-side-action",
+            className: "dsh-texedit-side-action dsh-texedit-search-primary",
             disabled: activeSearchMatches.length === 0 || searchBusy,
             onClick: () => {
               void replaceAllSearchMatches();
             }
           },
           t2("texReplaceAll")
-        )), searchScope === "project" && searchQuery.length > 0 && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-results" }, projectSearch.error && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-error" }, projectSearch.error), !searchBusy && !projectSearch.error && activeSearchMatches.length === 0 && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-search-empty" }, t2("texSearchNoMatches")), projectSearchMatches.map((match2, index) => /* @__PURE__ */ React2.createElement(
+        ))), searchQuery.length > 0 && /* @__PURE__ */ React4.createElement("div", { ref: searchResultsRef, className: "dsh-texedit-search-results", role: "region", "aria-label": t2("texSearchResults") }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-results-head" }, /* @__PURE__ */ React4.createElement("span", null, t2("texSearchResults")), !searchBusy && activeSearchMatches.length > 0 && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-results-total" }, t2("texSearchResultsCount", { count: activeSearchMatches.length }))), projectSearch.error && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-error" }, projectSearch.error), searchBusy && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-empty" }, t2("texSearching")), !searchBusy && !projectSearch.error && activeSearchMatches.length === 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-search-empty" }, t2("texSearchNoMatches")), searchPreviewMatches.map((match2, index) => /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
             key: `${match2.file.path}:${match2.from}`,
             className: "dsh-texedit-search-result",
             "data-active": index === searchIndex ? "true" : void 0,
-            title: `${match2.file.relative}:${match2.line}`,
+            "data-texedit-tip": `${match2.file.relative}:${match2.line}`,
             onClick: () => {
-              void selectProjectSearchMatch(index);
+              if (searchScope === "project") void selectProjectSearchMatch(index);
+              else selectFileSearchMatch(index);
             }
           },
-          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-file" }, match2.file.relative, ":", match2.line),
-          /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-search-result-line" }, match2.snippet)
+          /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-result-file" }, match2.file.relative || match2.file.path, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-result-line-no" }, ":", match2.line)),
+          /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-result-line" }, match2.preview.prefix && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-result-side" }, highlightSearchSnippet(match2.preview.prefix, searchQuery, searchCaseSensitive)), /* @__PURE__ */ React4.createElement("mark", { className: "dsh-texedit-search-result-hit" }, match2.preview.hit), match2.preview.suffix && /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-search-result-side" }, highlightSearchSnippet(match2.preview.suffix, searchQuery, searchCaseSensitive)))
         )))),
-        leftTool === "help" && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React2.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React2.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+L"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpJumpPdf"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Tab"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Space"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Shift+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfold"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+["), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpFoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, "Ctrl+Alt+]"), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpUnfoldAll"))), /* @__PURE__ */ React2.createElement("li", null, /* @__PURE__ */ React2.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React2.createElement("span", null, t2("texHelpLocate")))), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
+        leftTool === "help" && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-help" }, /* @__PURE__ */ React4.createElement("p", null, t2("texHelpIntro")), /* @__PURE__ */ React4.createElement("ul", { className: "dsh-texedit-help-list" }, /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+S"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpSave"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Shift+S"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpCompile"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+L"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpJumpPdf"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+F"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpSearch"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+/"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Shift+/"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpComment"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+B"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpBold"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+I"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpItalic"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Tab"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Space"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpCompletion"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Shift+["), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpFold"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Shift+]"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpUnfold"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Alt+["), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpFoldAll"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, "Ctrl+Alt+]"), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpUnfoldAll"))), /* @__PURE__ */ React4.createElement("li", null, /* @__PURE__ */ React4.createElement("kbd", null, t2("texAltCap")), /* @__PURE__ */ React4.createElement("span", null, t2("texHelpLocate")))), /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-help-note" }, t2("texHelpFileTree")))
       )
-    ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React2.createElement(
+    ), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-work" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-tabbar" }, /* @__PURE__ */ React4.createElement(
       "div",
       {
         ref: tabsRef,
         className: "dsh-texedit-code-tabs",
         role: "tablist",
         "aria-label": t2("texSourceFiles"),
-        title: t2("texTabsScrollHint")
+        "data-texedit-tip": t2("texTabsScrollHint")
       },
       openFiles.map((file) => {
         const selected = pathKey(file.path) === pathKey(activeFile?.path);
-        const tabDirty = pathKey(file.path) === pathKey(doc2.path) && dirty;
+        const tabDirty = pathKey(file.path) === pathKey(doc2.path) && dirty || draftsRef.current.has(pathKey(file.path));
         const preview = file.preview === true;
-        return /* @__PURE__ */ React2.createElement(
+        return /* @__PURE__ */ React4.createElement(
           "div",
           {
             key: file.path,
@@ -74432,64 +75837,64 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             "data-preview": preview ? "true" : void 0,
             role: "presentation"
           },
-          /* @__PURE__ */ React2.createElement(
+          /* @__PURE__ */ React4.createElement(
             "button",
             {
               type: "button",
               role: "tab",
               className: "dsh-texedit-code-tab",
               "aria-selected": selected,
-              title: preview ? `${file.relative} \xB7 ${t2("texPreviewTabHint")}` : file.relative,
+              "data-texedit-tip": preview ? `${file.relative} \xB7 ${t2("texPreviewTabHint")}` : file.relative,
               onClick: (event) => {
                 if (event.detail <= 1) void switchFile(file);
               },
               onDoubleClick: preview ? () => pinPreviewTab(file) : void 0
             },
-            /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-tab-name" }, file.relative),
-            tabDirty && /* @__PURE__ */ React2.createElement(
+            /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-code-tab-name" }, file.relative),
+            tabDirty && /* @__PURE__ */ React4.createElement(
               "span",
               {
                 className: "dsh-texedit-code-tab-dirty",
                 role: "img",
                 "aria-label": t2("texUnsaved"),
-                title: t2("texDirtyHint")
+                "data-texedit-tip": t2("texDirtyHint")
               }
             )
           ),
-          openFiles.length > 1 && /* @__PURE__ */ React2.createElement(
+          openFiles.length > 1 && /* @__PURE__ */ React4.createElement(
             "button",
             {
               type: "button",
               className: "dsh-texedit-code-tab-close",
               "aria-label": t2("texCloseTab", { file: file.relative }),
-              title: t2("texCloseTabHint"),
-              onClick: () => void closeSourceTab(file)
+              "data-texedit-tip": t2("texCloseTabHint"),
+              onClick: () => void requestCloseSourceTab(file)
             },
-            /* @__PURE__ */ React2.createElement(CloseGlyph, null)
+            /* @__PURE__ */ React4.createElement(CloseGlyph, null)
           )
         );
       })
-    ), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-tab-actions" }, /* @__PURE__ */ React2.createElement(
+    ), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-tab-actions" }, /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-btn-primary dsh-texedit-compile-btn",
         disabled: compiling || projectSaving,
-        title: t2("texCompileHint"),
+        "data-texedit-tip": t2("texCompileHint"),
         onClick: () => void compile()
       },
       compiling ? t2("texCompilingShort") : t2("texCompile")
-    ))), fileConflict !== null && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-conflict", role: "alert" }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-conflict-row" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-conflict-text" }, t2("texConflictBanner", { file: fileConflict.relative })), /* @__PURE__ */ React2.createElement(
+    ))), fileConflict !== null && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-conflict", role: "alert" }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-conflict-row" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-conflict-text" }, t2("texConflictBanner", { file: fileConflict.relative })), /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-btn dsh-texedit-btn-small",
         disabled: fileBusy,
-        title: t2("texConflictDiffHint"),
+        "data-texedit-tip": t2("texConflictDiffHint"),
         onClick: () => setShowConflictDiff((open) => !open)
       },
       showConflictDiff ? t2("texHideDiff") : t2("texShowDiff")
-    ), /* @__PURE__ */ React2.createElement(
+    ), /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
@@ -74498,7 +75903,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         onClick: () => void reloadConflictFromDisk()
       },
       t2("texReloadDisk")
-    ), /* @__PURE__ */ React2.createElement(
+    ), /* @__PURE__ */ React4.createElement(
       "button",
       {
         type: "button",
@@ -74507,7 +75912,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         onClick: () => void keepLocalConflictVersion()
       },
       t2("texKeepLocal")
-    )), showConflictDiff && /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-conflict-diff" }, /* @__PURE__ */ React2.createElement("div", null, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-conflict-label" }, t2("texLocalDraft")), /* @__PURE__ */ React2.createElement("pre", null, doc2.content)), /* @__PURE__ */ React2.createElement("div", null, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-conflict-label" }, t2("texDiskVersion")), /* @__PURE__ */ React2.createElement("pre", null, fileConflict.diskContent)))), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-main" }, /* @__PURE__ */ React2.createElement(
+    )), showConflictDiff && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-conflict-diff" }, /* @__PURE__ */ React4.createElement("div", null, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-conflict-label" }, t2("texLocalDraft")), /* @__PURE__ */ React4.createElement("pre", null, doc2.content)), /* @__PURE__ */ React4.createElement("div", null, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-conflict-label" }, t2("texDiskVersion")), /* @__PURE__ */ React4.createElement("pre", null, fileConflict.diskContent)))), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-main" }, /* @__PURE__ */ React4.createElement(
       SourceCodeEditor,
       {
         key: doc2.path,
@@ -74520,7 +75925,12 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         onView: (api) => {
           cmApiRef.current = api;
         },
-        onChange: (value) => setDoc((current) => current.content === value ? current : { ...current, content: value }),
+        onChange: (value) => setDoc((current) => {
+          if (current.content === value) return current;
+          const next = { ...current, content: value };
+          docRef.current = next;
+          return next;
+        }),
         onCursor: (line, column) => setCursor((previous) => previous.line === line && previous.column === column ? previous : { line, column }),
         onScroll: captureEditorScroll,
         onSave: () => {
@@ -74539,8 +75949,8 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         onAltClick: forwardFromSource,
         onJumpToPdf: forwardFromSource
       }
-    )), /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-code-statusline" }, /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-message" }, status.kind === "error" ? status.text : ""), /* @__PURE__ */ React2.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React2.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
-    fileMenu !== null && fileMenuPosition !== null && /* @__PURE__ */ React2.createElement(
+    )), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-status", "data-kind": status.kind, role: status.kind === "error" ? "alert" : void 0 }, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-code-statusline" }, /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-code-message" }, status.kind === "error" ? status.text : ""), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-code-cursor" }, t2("texCursor", { line: cursor.line, column: cursor.column }))), status.detail && /* @__PURE__ */ React4.createElement("pre", { className: "dsh-texedit-code-log" }, status.detail)))),
+    fileMenu !== null && fileMenuPosition !== null && /* @__PURE__ */ React4.createElement(
       "div",
       {
         ref: fileMenuRef,
@@ -74550,7 +75960,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         style: { left: fileMenuPosition.left, top: fileMenuPosition.top },
         onContextMenu: (event) => event.preventDefault()
       },
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
@@ -74563,7 +75973,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         },
         t2("texNewFile")
       ),
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
@@ -74576,13 +75986,13 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         },
         t2("texNewFolder")
       ),
-      fileMenuEntry !== null && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-file-context-separator", role: "separator" }), /* @__PURE__ */ React2.createElement(
+      fileMenuEntry !== null && /* @__PURE__ */ React4.createElement(React4.Fragment, null, /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-file-context-separator", role: "separator" }), /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
           role: "menuitem",
           disabled: fileActionsDisabled || fileMenuProtected,
-          title: fileMenuProtected ? t2("texFileRootProtected") : void 0,
+          "data-texedit-tip": fileMenuProtected ? t2("texFileRootProtected") : void 0,
           onClick: () => {
             const entry = fileMenuEntry;
             setFileMenu(null);
@@ -74590,13 +76000,13 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           }
         },
         t2("texRenameEntry")
-      ), /* @__PURE__ */ React2.createElement(
+      ), /* @__PURE__ */ React4.createElement(
         "button",
         {
           type: "button",
           role: "menuitem",
           disabled: fileActionsDisabled || fileMenuProtected,
-          title: fileMenuProtected ? t2("texFileRootProtected") : void 0,
+          "data-texedit-tip": fileMenuProtected ? t2("texFileRootProtected") : void 0,
           onClick: () => {
             const entry = fileMenuEntry;
             setFileMenu(null);
@@ -74606,7 +76016,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
         t2("texDeleteEntry")
       ))
     ),
-    fileDialog !== null && /* @__PURE__ */ React2.createElement(
+    fileDialog !== null && /* @__PURE__ */ React4.createElement(
       "div",
       {
         className: "dsh-texedit-file-dialog-backdrop",
@@ -74615,7 +76025,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           if (event.target === event.currentTarget && !fileBusy) setFileDialog(null);
         }
       },
-      /* @__PURE__ */ React2.createElement(
+      /* @__PURE__ */ React4.createElement(
         "form",
         {
           className: "dsh-texedit-file-dialog",
@@ -74627,17 +76037,17 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
           },
           onSubmit: submitFileDialog
         },
-        /* @__PURE__ */ React2.createElement("h2", { className: "dsh-texedit-file-dialog-title" }, fileDialogTitle),
-        (fileDialog.kind === "new-file" || fileDialog.kind === "new-folder") && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React2.createElement("span", null, t2("texFileLocation")), /* @__PURE__ */ React2.createElement(
+        /* @__PURE__ */ React4.createElement("h2", { className: "dsh-texedit-file-dialog-title" }, fileDialogTitle),
+        (fileDialog.kind === "new-file" || fileDialog.kind === "new-folder") && /* @__PURE__ */ React4.createElement(React4.Fragment, null, /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React4.createElement("span", null, t2("texFileLocation")), /* @__PURE__ */ React4.createElement(
           "input",
           {
             className: "dsh-texedit-side-input",
             value: fileDialog.location,
-            title: t2("texFileLocationHint"),
+            "data-texedit-tip": t2("texFileLocationHint"),
             spellCheck: false,
             onChange: (event) => setFileDialog((current) => current === null ? current : { ...current, location: event.target.value, error: "" })
           }
-        )), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-hint" }, t2("texFileLocationHint")), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React2.createElement("span", null, fileDialog.kind === "new-file" ? t2("texFileName") : t2("texFolderName")), /* @__PURE__ */ React2.createElement(
+        )), /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-file-dialog-hint" }, t2("texFileLocationHint")), /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React4.createElement("span", null, fileDialog.kind === "new-file" ? t2("texFileName") : t2("texFolderName")), /* @__PURE__ */ React4.createElement(
           "input",
           {
             className: "dsh-texedit-side-input",
@@ -74648,7 +76058,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onChange: (event) => setFileDialog((current) => current === null ? current : { ...current, name: event.target.value, error: "" })
           }
         ))),
-        fileDialog.kind === "rename" && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-path" }, fileDialogEntryRelative), /* @__PURE__ */ React2.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React2.createElement("span", null, fileDialog.entry.kind === "file" ? t2("texFileName") : t2("texFolderName")), /* @__PURE__ */ React2.createElement(
+        fileDialog.kind === "rename" && /* @__PURE__ */ React4.createElement(React4.Fragment, null, /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-file-dialog-path" }, fileDialogEntryRelative), /* @__PURE__ */ React4.createElement("label", { className: "dsh-texedit-file-dialog-field" }, /* @__PURE__ */ React4.createElement("span", null, fileDialog.entry.kind === "file" ? t2("texFileName") : t2("texFolderName")), /* @__PURE__ */ React4.createElement(
           "input",
           {
             className: "dsh-texedit-side-input",
@@ -74658,12 +76068,12 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onChange: (event) => setFileDialog((current) => current === null ? current : { ...current, name: event.target.value, error: "" })
           }
         ))),
-        fileDialog.kind === "delete" && /* @__PURE__ */ React2.createElement(React2.Fragment, null, /* @__PURE__ */ React2.createElement("p", null, t2(fileDialog.entry.kind === "directory" ? "texFileDeleteFolderConfirm" : "texFileDeleteConfirm", {
+        fileDialog.kind === "delete" && /* @__PURE__ */ React4.createElement(React4.Fragment, null, /* @__PURE__ */ React4.createElement("p", null, t2(fileDialog.entry.kind === "directory" ? "texFileDeleteFolderConfirm" : "texFileDeleteConfirm", {
           file: fileDialogEntryRelative,
           folder: fileDialogEntryRelative
-        })), /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-hint" }, t2("texFileDeleteHint"))),
-        fileDialog.error && /* @__PURE__ */ React2.createElement("p", { className: "dsh-texedit-file-dialog-error", role: "alert" }, fileDialog.error),
-        /* @__PURE__ */ React2.createElement("div", { className: "dsh-texedit-file-dialog-actions" }, /* @__PURE__ */ React2.createElement(
+        })), /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-file-dialog-hint" }, t2("texFileDeleteHint"))),
+        fileDialog.error && /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-file-dialog-error", role: "alert" }, fileDialog.error),
+        /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-file-dialog-actions" }, /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "button",
@@ -74673,7 +76083,7 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             onClick: () => setFileDialog(null)
           },
           t2("cancel")
-        ), /* @__PURE__ */ React2.createElement(
+        ), /* @__PURE__ */ React4.createElement(
           "button",
           {
             type: "submit",
@@ -74681,6 +76091,60 @@ function TexWorkbench({ project, syncTarget, onForward, onCompiled, onSaveConfig
             disabled: fileBusy
           },
           fileDialogTitle
+        ))
+      )
+    ),
+    pendingTabClose !== null && /* @__PURE__ */ React4.createElement(
+      "div",
+      {
+        className: "dsh-texedit-file-dialog-backdrop dsh-texedit-tab-close-backdrop",
+        role: "presentation",
+        onMouseDown: (event) => {
+          if (event.target === event.currentTarget && !tabCloseBusy) cancelTabClose();
+        }
+      },
+      /* @__PURE__ */ React4.createElement(
+        "div",
+        {
+          className: "dsh-texedit-file-dialog dsh-texedit-tab-close-dialog",
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": t2("texCloseUnsavedTitle"),
+          onKeyDown: (event) => {
+            if (event.key === "Escape" && !tabCloseBusy) cancelTabClose();
+          }
+        },
+        /* @__PURE__ */ React4.createElement("h2", { className: "dsh-texedit-file-dialog-title" }, t2("texCloseUnsavedTitle")),
+        /* @__PURE__ */ React4.createElement("p", null, t2("texCloseUnsavedMessage", { file: pendingTabClose.relative })),
+        tabCloseError && /* @__PURE__ */ React4.createElement("p", { className: "dsh-texedit-file-dialog-error", role: "alert" }, tabCloseError),
+        /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-file-dialog-actions" }, /* @__PURE__ */ React4.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-btn",
+            disabled: tabCloseBusy,
+            onClick: cancelTabClose
+          },
+          t2("cancel")
+        ), /* @__PURE__ */ React4.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-btn dsh-texedit-btn-danger",
+            disabled: tabCloseBusy,
+            onClick: () => void resolveTabClose("discard")
+          },
+          t2("texCloseUnsavedDiscard")
+        ), /* @__PURE__ */ React4.createElement(
+          "button",
+          {
+            type: "button",
+            className: "dsh-texedit-btn dsh-texedit-btn-primary",
+            disabled: tabCloseBusy,
+            autoFocus: true,
+            onClick: () => void resolveTabClose("save")
+          },
+          t2("texCloseUnsavedSave")
         ))
       )
     )
@@ -74702,8 +76166,130 @@ function makeSourceAnchor(content2, line, endLine) {
   };
 }
 
+// src/annotationFocus.js
+function annotationFocusScroll({
+  annotation,
+  layout,
+  viewportWidth,
+  viewportHeight,
+  scrollWidth,
+  scrollHeight
+}) {
+  if (layout === null || layout === void 0 || annotation === null || annotation === void 0) return null;
+  const total = Array.isArray(layout.offsets) ? layout.offsets.length : 0;
+  if (total === 0) return null;
+  const index = Math.min(total - 1, Math.max(0, Math.round(Number(annotation.page) || 1) - 1));
+  const pageTop = layout.offsets[index] ?? 0;
+  const pageHeight = layout.heights[index] ?? 0;
+  const pageWidth = layout.widths[index] ?? 0;
+  const pageLeft = (layout.contentWidth - pageWidth) / 2;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let hasRect = false;
+  for (const rect of Array.isArray(annotation.rects) ? annotation.rects : []) {
+    const x = Number(rect?.x);
+    const y = Number(rect?.y);
+    const w = Number(rect?.w);
+    const h = Number(rect?.h);
+    if (![x, y, w, h].every(Number.isFinite)) continue;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+    hasRect = true;
+  }
+  const focusX = hasRect ? pageLeft + (minX + maxX) / 200 * pageWidth : pageLeft + pageWidth / 2;
+  const focusY = hasRect ? pageTop + (minY + maxY) / 200 * pageHeight : pageTop + pageHeight / 2;
+  const top2 = Math.max(0, Math.min(
+    Math.max(0, scrollHeight - viewportHeight),
+    focusY - viewportHeight / 2
+  ));
+  const left = Math.max(0, Math.min(
+    Math.max(0, scrollWidth - viewportWidth),
+    focusX - viewportWidth / 2
+  ));
+  return { page: index + 1, top: top2, left };
+}
+
+// src/panelResize.js
+function clamp01(value) {
+  return Math.max(0, Math.min(1, value));
+}
+function resizePanelRect({
+  direction,
+  dx,
+  dy,
+  left,
+  top: top2,
+  width,
+  height,
+  leftMin,
+  rightMax,
+  topMin,
+  bottomMax,
+  minWidth,
+  minHeight
+}) {
+  const startRight = left + width;
+  const startBottom = top2 + height;
+  let nextLeft = left;
+  let nextTop = top2;
+  let nextWidth = width;
+  let nextHeight = height;
+  if (direction.includes("w")) {
+    const available = Math.max(1, startRight - leftMin);
+    const minimum = Math.max(1, Math.min(minWidth, available));
+    nextLeft = Math.max(leftMin, Math.min(startRight - minimum, left + dx));
+    nextWidth = startRight - nextLeft;
+  } else if (direction.includes("e")) {
+    const available = Math.max(1, rightMax - left);
+    const minimum = Math.max(1, Math.min(minWidth, available));
+    nextWidth = Math.max(minimum, Math.min(available, width + dx));
+  }
+  if (direction.includes("n")) {
+    const available = Math.max(1, startBottom - topMin);
+    const minimum = Math.max(1, Math.min(minHeight, available));
+    nextTop = Math.max(topMin, Math.min(startBottom - minimum, top2 + dy));
+    nextHeight = startBottom - nextTop;
+  } else if (direction.includes("s")) {
+    const available = Math.max(1, bottomMax - top2);
+    const minimum = Math.max(1, Math.min(minHeight, available));
+    nextHeight = Math.max(minimum, Math.min(available, height + dy));
+  }
+  return {
+    left: Math.round(nextLeft),
+    top: Math.round(nextTop),
+    width: Math.max(1, Math.round(nextWidth)),
+    height: Math.max(1, Math.round(nextHeight))
+  };
+}
+function panelResizeTravel({
+  left,
+  top: top2,
+  width,
+  height,
+  parentWidth,
+  parentHeight,
+  inset,
+  rightInset,
+  margin
+}) {
+  const maxX = Math.max(0, parentWidth - inset - rightInset - width - margin * 2);
+  const maxY = Math.max(0, parentHeight - height - margin * 2);
+  return {
+    maxX,
+    maxY,
+    ratio: {
+      x: maxX > 0 ? clamp01((left - margin - inset) / maxX) : 0,
+      y: maxY > 0 ? clamp01((top2 - margin) / maxY) : 0
+    }
+  };
+}
+
 // src/ReviewBox.jsx
-var React3 = __toESM(require("react"), 1);
+var React5 = __toESM(require("react"), 1);
 
 // src/reviewDiff.js
 function isWindowsAbsolute(value) {
@@ -74840,31 +76426,31 @@ function formatChangeLocation(item) {
 }
 
 // src/ReviewBox.jsx
-var { useEffect: useEffect3, useMemo: useMemo3, useRef: useRef3, useState: useState2 } = React3;
+var { useEffect: useEffect4, useMemo: useMemo3, useRef: useRef4, useState: useState4 } = React5;
 function DiffLines({ file, diff, expanded, onToggleGap, t: t2 }) {
-  return /* @__PURE__ */ React3.createElement(React3.Fragment, null, diff.rows.map((row, index) => {
+  return /* @__PURE__ */ React5.createElement(React5.Fragment, null, diff.rows.map((row, index) => {
     if (row.k !== "gap") {
-      return /* @__PURE__ */ React3.createElement("div", { className: `dsh-texedit-diff-line ${row.k}`, key: `row-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-no" }, row.l ?? ""), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-no" }, row.r ?? ""), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-mark" }, row.k === "add" ? "+" : row.k === "del" ? "\u2212" : ""), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-text" }, row.t.length > 0 ? row.t : " "));
+      return /* @__PURE__ */ React5.createElement("div", { className: `dsh-texedit-diff-line ${row.k}`, key: `row-${index}` }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-no" }, row.l ?? ""), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-no" }, row.r ?? ""), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-mark" }, row.k === "add" ? "+" : row.k === "del" ? "\u2212" : ""), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-text" }, row.t.length > 0 ? row.t : " "));
     }
     const gapKey = `${file.path}:${row.id}`;
     if (expanded.has(gapKey)) {
-      return row.lines.map((line, lineIndex) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-line ctx", key: `${gapKey}-${lineIndex}` }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-no" }, line.l ?? ""), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-no" }, line.r ?? ""), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-mark" }), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-text" }, line.t.length > 0 ? line.t : " ")));
+      return row.lines.map((line, lineIndex) => /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff-line ctx", key: `${gapKey}-${lineIndex}` }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-no" }, line.l ?? ""), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-no" }, line.r ?? ""), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-mark" }), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-text" }, line.t.length > 0 ? line.t : " ")));
     }
-    return /* @__PURE__ */ React3.createElement("button", { type: "button", className: "dsh-texedit-diff-gap", key: gapKey, onClick: () => onToggleGap(gapKey) }, /* @__PURE__ */ React3.createElement("span", null, t2("reviewUnchanged", { count: row.lines.length })));
+    return /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texedit-diff-gap", key: gapKey, onClick: () => onToggleGap(gapKey) }, /* @__PURE__ */ React5.createElement("span", null, t2("reviewUnchanged", { count: row.lines.length })));
   }));
 }
 function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
-  const [review, setReview] = useState2(null);
-  const [loading, setLoading] = useState2(false);
-  const [error, setError] = useState2("");
-  const [open, setOpen] = useState2(false);
-  const [expanded, setExpanded] = useState2(() => /* @__PURE__ */ new Set());
-  const [editing, setEditing] = useState2(false);
-  const [drafts, setDrafts] = useState2({});
-  const [saving, setSaving] = useState2(false);
-  const [saveError, setSaveError] = useState2("");
-  const dialogRef = useRef3(null);
-  useEffect3(() => {
+  const [review, setReview] = useState4(null);
+  const [loading, setLoading] = useState4(false);
+  const [error, setError] = useState4("");
+  const [open, setOpen] = useState4(false);
+  const [expanded, setExpanded] = useState4(() => /* @__PURE__ */ new Set());
+  const [editing, setEditing] = useState4(false);
+  const [drafts, setDrafts] = useState4({});
+  const [saving, setSaving] = useState4(false);
+  const [saveError, setSaveError] = useState4("");
+  const dialogRef = useRef4(null);
+  useEffect4(() => {
     setReview(null);
     setLoading(false);
     setError("");
@@ -74875,7 +76461,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
     setSaving(false);
     setSaveError("");
   }, [annotation.reviewId, annotation.status, annotation.reviewDecision, projectDir]);
-  useEffect3(() => {
+  useEffect4(() => {
     if (!open || !annotation.reviewId || review !== null) return void 0;
     if (annotation.status !== "review") return void 0;
     let alive = true;
@@ -74892,7 +76478,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       alive = false;
     };
   }, [open, annotation.reviewId, annotation.status, projectDir, review]);
-  useEffect3(() => {
+  useEffect4(() => {
     const dialog = dialogRef.current;
     if (dialog === null) return;
     if (open) {
@@ -74958,7 +76544,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       setSaving(false);
     }
   };
-  return /* @__PURE__ */ React3.createElement(React3.Fragment, null, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-title" }, t2("reviewPending")), /* @__PURE__ */ React3.createElement(
+  return /* @__PURE__ */ React5.createElement(React5.Fragment, null, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review" }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-head" }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-review-title" }, t2("reviewPending")), /* @__PURE__ */ React5.createElement(
     "button",
     {
       type: "button",
@@ -74967,7 +76553,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       onClick: () => setOpen(true)
     },
     t2("reviewShowDiff")
-  )), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-actions" }, /* @__PURE__ */ React3.createElement(
+  )), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-actions" }, /* @__PURE__ */ React5.createElement(
     "button",
     {
       type: "button",
@@ -74976,7 +76562,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       onClick: () => submit("reject")
     },
     t2("reviewReject")
-  ), /* @__PURE__ */ React3.createElement(
+  ), /* @__PURE__ */ React5.createElement(
     "button",
     {
       type: "button",
@@ -74985,7 +76571,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
       onClick: () => submit("accept")
     },
     t2("reviewAccept")
-  ))), /* @__PURE__ */ React3.createElement(
+  ))), /* @__PURE__ */ React5.createElement(
     "dialog",
     {
       ref: dialogRef,
@@ -75005,7 +76591,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
         if (event.target === event.currentTarget && !editing && !saving) setOpen(false);
       }
     },
-    /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-card" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-dialog-title" }, t2("reviewDiffTitle")), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-actions" }, editing ? /* @__PURE__ */ React3.createElement(React3.Fragment, null, /* @__PURE__ */ React3.createElement(
+    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff-dialog-card" }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff-dialog-head" }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-dialog-title" }, t2("reviewDiffTitle")), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff-dialog-actions" }, editing ? /* @__PURE__ */ React5.createElement(React5.Fragment, null, /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75014,7 +76600,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
         onClick: cancelEditing
       },
       t2("reviewCancel")
-    ), /* @__PURE__ */ React3.createElement(
+    ), /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75025,7 +76611,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
         }
       },
       saving ? t2("reviewSavingEdit") : t2("reviewConfirmEdit")
-    )) : /* @__PURE__ */ React3.createElement(React3.Fragment, null, editableFiles.length > 0 && /* @__PURE__ */ React3.createElement(
+    )) : /* @__PURE__ */ React5.createElement(React5.Fragment, null, editableFiles.length > 0 && /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75033,7 +76619,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
         onClick: startEditing
       },
       t2("reviewContinueEditing")
-    ), /* @__PURE__ */ React3.createElement(
+    ), /* @__PURE__ */ React5.createElement(
       "button",
       {
         type: "button",
@@ -75041,7 +76627,7 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
         onClick: () => setOpen(false)
       },
       t2("reviewClose")
-    )))), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-dialog-body" }, editing ? /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-edit" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-edit-hint" }, t2("reviewEditHint")), saveError !== "" && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, saveError), editableFiles.map((file) => /* @__PURE__ */ React3.createElement("label", { className: "dsh-texedit-review-edit-file", key: file.path }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-edit-name", title: file.path }, file.path), /* @__PURE__ */ React3.createElement(
+    )))), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff-dialog-body" }, editing ? /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-edit" }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-edit-hint" }, t2("reviewEditHint")), saveError !== "" && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, saveError), editableFiles.map((file) => /* @__PURE__ */ React5.createElement("label", { className: "dsh-texedit-review-edit-file", key: file.path }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-review-edit-name", "data-texedit-tip": file.path }, file.path), /* @__PURE__ */ React5.createElement(
       "textarea",
       {
         className: "dsh-texedit-review-edit-input",
@@ -75054,7 +76640,137 @@ function ReviewBox({ annotation, projectDir, t: t2, onDecision, busy }) {
           [file.path]: event.target.value
         }))
       }
-    )))) : /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-details" }, summaries.length > 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary" }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-section-title" }, t2("reviewDetailsLabel")), summaries.map((item, index) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-item", key: `summary-${index}` }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-review-summary-loc" }, formatChangeLocation(item)), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-summary-text" }, item.summary)))), error !== "" && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, error), error === "" && loading && review === null && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, t2("reviewLoadingDiff")), files.map(({ file, diff }) => /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-file", key: file.path }, /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff-head" }, /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-fname", title: file.path }, file.path), file.before === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge added" }, t2("reviewFileAdded")), file.after === null && /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-badge deleted" }, t2("reviewFileDeleted")), /* @__PURE__ */ React3.createElement("span", { className: "dsh-texedit-diff-stat" }, diff.added > 0 && /* @__PURE__ */ React3.createElement("span", { className: "add" }, "+", diff.added), diff.removed > 0 && /* @__PURE__ */ React3.createElement("span", { className: "del" }, "\u2212", diff.removed))), /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-diff", role: "region", tabIndex: 0, "aria-label": file.path }, /* @__PURE__ */ React3.createElement(DiffLines, { file, diff, expanded, onToggleGap: toggleGap, t: t2 })))), review !== null && files.length === 0 && /* @__PURE__ */ React3.createElement("div", { className: "dsh-texedit-review-note-line" }, summaries.length > 0 ? t2("reviewSummaryOnly") : t2("reviewNoDiff")))))
+    )))) : /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-details" }, summaries.length > 0 && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-summary" }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-section-title" }, t2("reviewDetailsLabel")), summaries.map((item, index) => /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-summary-item", key: `summary-${index}` }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-review-summary-loc" }, formatChangeLocation(item)), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-summary-text" }, item.summary)))), error !== "" && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-note-line", role: "alert" }, error), error === "" && loading && review === null && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-note-line" }, t2("reviewLoadingDiff")), files.map(({ file, diff }) => /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-file", key: file.path }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff-head" }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-fname", "data-texedit-tip": file.path }, file.path), file.before === null && /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-badge added" }, t2("reviewFileAdded")), file.after === null && /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-badge deleted" }, t2("reviewFileDeleted")), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-diff-stat" }, diff.added > 0 && /* @__PURE__ */ React5.createElement("span", { className: "add" }, "+", diff.added), diff.removed > 0 && /* @__PURE__ */ React5.createElement("span", { className: "del" }, "\u2212", diff.removed))), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-diff", role: "region", tabIndex: 0, "aria-label": file.path }, /* @__PURE__ */ React5.createElement(DiffLines, { file, diff, expanded, onToggleGap: toggleGap, t: t2 })))), review !== null && files.length === 0 && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-review-note-line" }, summaries.length > 0 ? t2("reviewSummaryOnly") : t2("reviewNoDiff")))))
+  ));
+}
+
+// src/AnnotationCardMenu.jsx
+var React6 = __toESM(require("react"), 1);
+var { useEffect: useEffect5, useLayoutEffect: useLayoutEffect3, useRef: useRef5, useState: useState5 } = React6;
+function AnnotationCardMenu({
+  label,
+  deleteLabel,
+  deleteTitle,
+  onDelete
+}) {
+  const [open, setOpen] = useState5(false);
+  const triggerRef = useRef5(null);
+  const menuRef = useRef5(null);
+  useLayoutEffect3(() => {
+    if (!open) return void 0;
+    const menu = menuRef.current;
+    const anchor = triggerRef.current;
+    if (menu === null || menu === void 0 || anchor === null || anchor === void 0) return void 0;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const width = menu.offsetWidth;
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
+      const gap = 6;
+      const belowSpace = window.innerHeight - rect.bottom - gap - 8;
+      const aboveSpace = rect.top - gap - 8;
+      const openBelow = belowSpace >= 56 || belowSpace >= aboveSpace;
+      menu.style.left = `${left}px`;
+      menu.style.top = "0px";
+      const height = menu.offsetHeight;
+      const top2 = openBelow ? rect.bottom + gap : rect.top - height - gap;
+      menu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, top2))}px`;
+    };
+    place();
+    if (typeof menu.showPopover === "function") {
+      try {
+        if (!menu.matches(":popover-open")) menu.showPopover();
+      } catch {
+      }
+      place();
+    }
+    const closeOnPointer = (event) => {
+      if (menu.contains(event.target) || anchor.contains(event.target)) return;
+      setOpen(false);
+    };
+    const close = () => setOpen(false);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("blur", close);
+    document.addEventListener("pointerdown", closeOnPointer, true);
+    const frame = requestAnimationFrame(() => {
+      menu.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("blur", close);
+      document.removeEventListener("pointerdown", closeOnPointer, true);
+      try {
+        if (menu.matches(":popover-open")) menu.hidePopover();
+      } catch {
+      }
+    };
+  }, [open]);
+  useEffect5(() => {
+    if (!open) return void 0;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (event.key === "Tab") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+      event.preventDefault();
+      const items = [...menuRef.current?.querySelectorAll('[role="menuitem"]') ?? []];
+      if (items.length === 0) return;
+      const current = items.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : event.key === "ArrowDown" ? (current + 1 + items.length) % items.length : (current - 1 + items.length) % items.length;
+      items[next]?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [open]);
+  return /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(
+    "button",
+    {
+      ref: triggerRef,
+      type: "button",
+      className: "dsh-texedit-card-menu-trigger",
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      "aria-label": label,
+      "data-texedit-tip": label,
+      onClick: (event) => {
+        event.stopPropagation();
+        setOpen((current) => !current);
+      }
+    },
+    /* @__PURE__ */ React6.createElement("svg", { width: "16", height: "16", viewBox: "0 0 20 20", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React6.createElement("circle", { cx: "4.25", cy: "10", r: "1.45" }), /* @__PURE__ */ React6.createElement("circle", { cx: "10", cy: "10", r: "1.45" }), /* @__PURE__ */ React6.createElement("circle", { cx: "15.75", cy: "10", r: "1.45" }))
+  ), open && /* @__PURE__ */ React6.createElement(
+    "div",
+    {
+      ref: menuRef,
+      className: "dsh-texedit-card-menu",
+      popover: "manual",
+      role: "menu",
+      "aria-label": label
+    },
+    /* @__PURE__ */ React6.createElement(
+      "button",
+      {
+        type: "button",
+        role: "menuitem",
+        className: "dsh-texedit-card-menu-danger",
+        "aria-label": deleteTitle,
+        onClick: () => {
+          setOpen(false);
+          onDelete();
+        }
+      },
+      deleteLabel
+    )
   ));
 }
 
@@ -75093,20 +76809,220 @@ function annotationColorStyle(id) {
   };
 }
 
+// src/scrollVisibility.js
+var MANAGER_KEY = "__dshTexEditScrollVisibility";
+var ACTIVE_ATTRIBUTE = "data-dsh-scroll-active";
+var MANAGED_ATTRIBUTE = "data-dsh-scroll-managed";
+var FADE_PROPERTY = "--dsh-texedit-scroll-thumb-color";
+var HIDE_DELAY = 1e3;
+var FADE_DURATION = 300;
+var HOVER_REACH = 6;
+var PLUGIN_ROOTS = [
+  ".dsh-texview-root",
+  ".dsh-texedit-code",
+  ".dsh-texedit-settings-panel",
+  ".dsh-texedit-theme-menu",
+  ".dsh-texedit-card-menu",
+  ".dsh-texedit-file-context-menu",
+  ".dsh-texedit-file-dialog",
+  ".dsh-texedit-diff-dialog",
+  ".dsh-texview-more-menu",
+  "[data-tex-preview]",
+  "[data-textpreview-body]:has([data-tex-preview])"
+].join(",");
+function snapshotInline(element, property) {
+  return {
+    value: element.style.getPropertyValue(property),
+    priority: element.style.getPropertyPriority(property)
+  };
+}
+function restoreInline(element, property, snapshot) {
+  if (snapshot.value === "") element.style.removeProperty(property);
+  else element.style.setProperty(property, snapshot.value, snapshot.priority);
+}
+function setAlpha(record, alpha) {
+  const amount = Math.max(0, Math.min(1, alpha));
+  const color = amount >= 1 ? record.color : `color-mix(in srgb, ${record.color} ${Math.round(amount * 1e3) / 10}%, transparent)`;
+  record.element.style.setProperty(FADE_PROPERTY, color);
+}
+function isNearScrollbar(element, x, y) {
+  const rect = element.getBoundingClientRect();
+  const barWidth = element.offsetWidth - element.clientWidth;
+  const barHeight = element.offsetHeight - element.clientHeight;
+  if (barWidth > 0) {
+    const left = rect.right - barWidth - HOVER_REACH;
+    if (x >= left && x <= rect.right && y >= rect.top && y <= rect.bottom) return true;
+  }
+  if (barHeight > 0) {
+    const top2 = rect.bottom - barHeight - HOVER_REACH;
+    if (y >= top2 && y <= rect.bottom && x >= rect.left && x <= rect.right) return true;
+  }
+  return false;
+}
+function isInPlugin(element) {
+  return element.matches(PLUGIN_ROOTS) || element.closest(PLUGIN_ROOTS) !== null;
+}
+function installScrollVisibility() {
+  if (typeof document === "undefined") return null;
+  globalThis[MANAGER_KEY]?.destroy();
+  const records = /* @__PURE__ */ new Map();
+  let lastPointer = null;
+  let pointerFrame = 0;
+  function finish(record) {
+    record.frame = 0;
+    restoreInline(record.element, FADE_PROPERTY, record.originalThumb);
+    record.element.removeAttribute(ACTIVE_ATTRIBUTE);
+    record.element.removeAttribute(MANAGED_ATTRIBUTE);
+    records.delete(record.element);
+  }
+  function show(record) {
+    if (record.timer !== void 0) window.clearTimeout(record.timer);
+    if (record.frame !== 0) cancelAnimationFrame(record.frame);
+    record.timer = void 0;
+    record.frame = 0;
+    record.element.setAttribute(MANAGED_ATTRIBUTE, "");
+    record.element.setAttribute(ACTIVE_ATTRIBUTE, "true");
+    setAlpha(record, 1);
+  }
+  function scheduleHide(record) {
+    if (record.hovered) return;
+    if (record.timer !== void 0) window.clearTimeout(record.timer);
+    if (record.frame !== 0) return;
+    record.timer = window.setTimeout(() => startFade(record), HIDE_DELAY);
+  }
+  function startFade(record) {
+    record.timer = void 0;
+    if (record.hovered) return;
+    record.element.removeAttribute(ACTIVE_ATTRIBUTE);
+    let started = 0;
+    const tick = (now) => {
+      if (record.hovered) {
+        record.frame = 0;
+        show(record);
+        return;
+      }
+      if (started === 0) started = now;
+      const progress = Math.max(0, Math.min(1, (now - started) / FADE_DURATION));
+      setAlpha(record, 1 - progress);
+      if (progress < 1) record.frame = requestAnimationFrame(tick);
+      else finish(record);
+    };
+    record.frame = requestAnimationFrame(tick);
+  }
+  function setHovered(record, hovered) {
+    if (record.hovered === hovered) return;
+    record.hovered = hovered;
+    if (hovered) show(record);
+    else scheduleHide(record);
+  }
+  function ensureRecord(target) {
+    let record = records.get(target);
+    if (record !== void 0) return record;
+    const computed = getComputedStyle(target);
+    const configured = computed.getPropertyValue("--dsh-scrollbar-thumb").trim();
+    record = {
+      element: target,
+      color: configured || computed.color || "#888",
+      originalThumb: snapshotInline(target, FADE_PROPERTY),
+      timer: void 0,
+      frame: 0,
+      hovered: false
+    };
+    records.set(target, record);
+    return record;
+  }
+  function findHoverTarget(x, y) {
+    let element = document.elementFromPoint(x, y);
+    while (element instanceof Element) {
+      if (!isInPlugin(element)) return null;
+      if (isNearScrollbar(element, x, y)) return element;
+      element = element.parentElement;
+    }
+    return null;
+  }
+  function updateHover(x, y) {
+    const target = findHoverTarget(x, y);
+    const matched = target === null ? null : ensureRecord(target);
+    for (const record of [...records.values()]) {
+      if (!record.element.isConnected) {
+        finish(record);
+        continue;
+      }
+      setHovered(record, record === matched);
+    }
+  }
+  function clearHover() {
+    lastPointer = null;
+    for (const record of records.values()) setHovered(record, false);
+  }
+  const onScroll = (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!target.matches(PLUGIN_ROOTS) && target.closest(PLUGIN_ROOTS) === null) return;
+    const record = ensureRecord(target);
+    if (lastPointer !== null) {
+      setHovered(record, isNearScrollbar(target, lastPointer.x, lastPointer.y));
+    }
+    show(record);
+    if (!record.hovered) scheduleHide(record);
+  };
+  const onPointerMove = (event) => {
+    lastPointer = { x: event.clientX, y: event.clientY };
+    if (pointerFrame !== 0) return;
+    pointerFrame = window.requestAnimationFrame(() => {
+      pointerFrame = 0;
+      if (lastPointer !== null) updateHover(lastPointer.x, lastPointer.y);
+    });
+  };
+  const onDocumentLeave = () => clearHover();
+  const onBlur = () => clearHover();
+  document.addEventListener("scroll", onScroll, true);
+  document.addEventListener("pointermove", onPointerMove, { passive: true });
+  document.addEventListener("mouseleave", onDocumentLeave);
+  window.addEventListener("blur", onBlur);
+  const manager = {
+    destroy() {
+      if (pointerFrame !== 0) window.cancelAnimationFrame(pointerFrame);
+      pointerFrame = 0;
+      lastPointer = null;
+      document.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onDocumentLeave);
+      window.removeEventListener("blur", onBlur);
+      for (const record of records.values()) {
+        if (record.timer !== void 0) window.clearTimeout(record.timer);
+        if (record.frame !== 0) cancelAnimationFrame(record.frame);
+        restoreInline(record.element, FADE_PROPERTY, record.originalThumb);
+        record.element.removeAttribute(ACTIVE_ATTRIBUTE);
+        record.element.removeAttribute(MANAGED_ATTRIBUTE);
+      }
+      records.clear();
+      document.querySelectorAll(`[${MANAGED_ATTRIBUTE}]`).forEach((element) => {
+        element.removeAttribute(ACTIVE_ATTRIBUTE);
+        element.removeAttribute(MANAGED_ATTRIBUTE);
+      });
+      if (globalThis[MANAGER_KEY] === manager) delete globalThis[MANAGER_KEY];
+    }
+  };
+  globalThis[MANAGER_KEY] = manager;
+  return manager;
+}
+installScrollVisibility();
+
 // src/scrollFade.jsx
-var React4 = __toESM(require("react"), 1);
-var { useEffect: useEffect4, useLayoutEffect: useLayoutEffect2, useRef: useRef4 } = React4;
-function ScrollFade({ className, header, children, ...props }) {
-  const wrapperRef = useRef4(null);
-  const scrollRef = useRef4(null);
-  const scheduleRef = useRef4(null);
-  useEffect4(() => {
+var React7 = __toESM(require("react"), 1);
+var { useEffect: useEffect6, useLayoutEffect: useLayoutEffect4, useRef: useRef6 } = React7;
+function ScrollFade({ className, header, overlay, children, ...props }) {
+  const wrapperRef = useRef6(null);
+  const scrollRef = useRef6(null);
+  const scheduleRef = useRef6(null);
+  useEffect6(() => {
     const wrapper = wrapperRef.current;
     const scroller = scrollRef.current;
     if (wrapper === null || scroller === null) return void 0;
     let frame = 0;
     let resizeObserver = null;
-    const update = () => {
+    const update2 = () => {
       frame = 0;
       const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
       const scrollable = maximum > 2;
@@ -75115,7 +77031,7 @@ function ScrollFade({ className, header, children, ...props }) {
       scroller.tabIndex = scrollable ? 0 : -1;
     };
     const schedule = () => {
-      if (frame === 0) frame = requestAnimationFrame(update);
+      if (frame === 0) frame = requestAnimationFrame(update2);
     };
     const observeChildren = () => {
       if (resizeObserver === null) return;
@@ -75143,10 +77059,10 @@ function ScrollFade({ className, header, children, ...props }) {
       resizeObserver?.disconnect();
     };
   }, []);
-  useLayoutEffect2(() => {
+  useLayoutEffect4(() => {
     scheduleRef.current?.();
   });
-  return /* @__PURE__ */ React4.createElement(
+  return /* @__PURE__ */ React7.createElement(
     "div",
     {
       ref: wrapperRef,
@@ -75154,7 +77070,7 @@ function ScrollFade({ className, header, children, ...props }) {
       "data-fade-top": "false",
       "data-fade-bottom": "false"
     },
-    /* @__PURE__ */ React4.createElement("div", { className: `dsh-texedit-scroll-content${className ? ` ${className}` : ""}`, ...props }, header !== void 0 && /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-scroll-header" }, header), /* @__PURE__ */ React4.createElement("div", { className: "dsh-texedit-scroll-body-wrap" }, /* @__PURE__ */ React4.createElement("div", { ref: scrollRef, className: "dsh-texedit-scroll-body" }, children), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-scroll-shade top", "aria-hidden": "true" }), /* @__PURE__ */ React4.createElement("span", { className: "dsh-texedit-scroll-shade bottom", "aria-hidden": "true" })))
+    /* @__PURE__ */ React7.createElement("div", { className: `dsh-texedit-scroll-content${className ? ` ${className}` : ""}`, ...props }, header !== void 0 && /* @__PURE__ */ React7.createElement("div", { className: "dsh-texedit-scroll-header" }, header), /* @__PURE__ */ React7.createElement("div", { className: "dsh-texedit-scroll-body-wrap" }, /* @__PURE__ */ React7.createElement("div", { ref: scrollRef, className: "dsh-texedit-scroll-body" }, children), overlay, /* @__PURE__ */ React7.createElement("span", { className: "dsh-texedit-scroll-shade top", "aria-hidden": "true" }), /* @__PURE__ */ React7.createElement("span", { className: "dsh-texedit-scroll-shade bottom", "aria-hidden": "true" })))
   );
 }
 
@@ -75411,9 +77327,9 @@ function boxRectsForPage(pageBoxes, size) {
       h: Math.min(100 - y, Math.max(0.5, rawH))
     });
     if (!(rect.w > 0) || !(rect.h > 0)) continue;
-    const key = `${rect.x}:${rect.y}:${rect.w}:${rect.h}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const key2 = `${rect.x}:${rect.y}:${rect.w}:${rect.h}`;
+    if (seen.has(key2)) continue;
+    seen.add(key2);
     rawRects.push(rect);
   }
   return reduceOverlappingBoxes(rawRects.sort((left, right) => left.y - right.y || left.x - right.x));
@@ -75433,8 +77349,8 @@ async function projectAnnotationHighlights(project, annotations, sizes, pdfDocum
     if (range === null) continue;
     const file = projectFilePath(project.projectDir, source.file);
     for (let line = range.start; line <= range.end; line++) {
-      const key = `${file}\0${line}`;
-      if (!lineTasks.has(key)) lineTasks.set(key, { key, file, line });
+      const key2 = `${file}\0${line}`;
+      if (!lineTasks.has(key2)) lineTasks.set(key2, { key: key2, file, line });
     }
   }
   if (lineTasks.size === 0) return patches;
@@ -75611,7 +77527,7 @@ function applyAnnotationHighlights(annotations, patches) {
 }
 
 // src/FastPdf.jsx
-var { useCallback: useCallback2, useEffect: useEffect5, useLayoutEffect: useLayoutEffect3, useMemo: useMemo4, useRef: useRef5, useState: useState3 } = React5;
+var { useCallback: useCallback2, useEffect: useEffect7, useLayoutEffect: useLayoutEffect5, useMemo: useMemo4, useRef: useRef7, useState: useState6 } = React8;
 var PAGE_GAP = 12;
 var PAGE_INSET = 12;
 var HORIZONTAL_INSET = 24;
@@ -75623,8 +77539,8 @@ var PANEL_SIZE_KEY = "dsh-tex-edit:annotation-panel-size:v1";
 var PANEL_MIN_WIDTH = 240;
 var PANEL_MIN_HEIGHT = 180;
 var pdfViewUiCache = /* @__PURE__ */ new Map();
-function rememberPdfViewUi(key, patch) {
-  pdfViewUiCache.set(key, { ...pdfViewUiCache.get(key) ?? {}, ...patch });
+function rememberPdfViewUi(key2, patch) {
+  pdfViewUiCache.set(key2, { ...pdfViewUiCache.get(key2) ?? {}, ...patch });
 }
 var PDF_VIEWER_L10N = {
   getLanguage: () => document.documentElement.lang,
@@ -75832,7 +77748,7 @@ function setPdfRefreshing(scroller, active) {
   main.classList.toggle("dsh-texview-refreshing", active);
 }
 function LoadingState({ label, error, onRetry, retryLabel }) {
-  return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-status", "data-error": error ? "" : void 0, role: error ? "alert" : "status" }, /* @__PURE__ */ React5.createElement("span", null, label), error && onRetry && /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, retryLabel));
+  return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-status", "data-error": error ? "" : void 0, role: error ? "alert" : "status" }, /* @__PURE__ */ React8.createElement("span", null, label), error && onRetry && /* @__PURE__ */ React8.createElement("button", { type: "button", className: "dsh-texview-retry", onClick: onRetry }, retryLabel));
 }
 function FastPdfBody(props) {
   const { content: content2 } = props;
@@ -75842,50 +77758,50 @@ function FastPdfBody(props) {
   const composerPhase = inputState?.phase ?? "plain";
   const composerHasNonTextContent = (inputState?.attachmentIds?.length ?? 0) > 0 || (inputState?.occurrences?.length ?? 0) > 0;
   const fileMeta = typeof props.useResource === "function" ? props.useResource(props.resourceAddress) : void 0;
-  const resolvedPathRef = useRef5({ address: props.resourceAddress, path: "" });
+  const resolvedPathRef = useRef7({ address: props.resourceAddress, path: "" });
   if (resolvedPathRef.current.address !== props.resourceAddress) {
     resolvedPathRef.current = { address: props.resourceAddress, path: "" };
   }
   const resolvedPath = typeof fileMeta?.value?.absolutePath === "string" && fileMeta.value.absolutePath.length > 0 ? fileMeta.value.absolutePath : "";
   if (resolvedPath !== "") resolvedPathRef.current.path = resolvedPath;
   const documentLabel = resolvedPathRef.current.path || resolvedPath || String(props.resourceAddress ?? "PDF");
-  const [attempt, setAttempt] = useState3(0);
-  const [sourceTheme, setSourceTheme] = useState3(loadSourceTheme);
-  useEffect5(() => {
+  const [attempt, setAttempt] = useState6(0);
+  const [sourceTheme, setSourceTheme] = useState6(loadSourceTheme);
+  useEffect7(() => {
     const onChange = (event) => setSourceTheme(themeById(event?.detail));
-    const onStorage = (event) => {
+    const onStorage2 = (event) => {
       if (event.key === null || String(event.key).endsWith(":source-theme")) {
         setSourceTheme(loadSourceTheme());
       }
     };
     window.addEventListener(SOURCE_THEME_EVENT, onChange);
-    window.addEventListener("storage", onStorage);
+    window.addEventListener("storage", onStorage2);
     return () => {
       window.removeEventListener(SOURCE_THEME_EVENT, onChange);
-      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("storage", onStorage2);
     };
   }, []);
-  const [compiledData, setCompiledData] = useState3(null);
-  const [remoteBytes, setRemoteBytes] = useState3(null);
-  const [remoteFailure, setRemoteFailure] = useState3(void 0);
-  const [session, setSession] = useState3({ status: "loading" });
-  const openedRef = useRef5(null);
-  const compiledRef = useRef5(null);
-  const compileSeqRef = useRef5(0);
-  const readPdfBytesRef = useRef5(props.readPdfBytes);
+  const [compiledData, setCompiledData] = useState6(null);
+  const [remoteBytes, setRemoteBytes] = useState6(null);
+  const [remoteFailure, setRemoteFailure] = useState6(void 0);
+  const [session, setSession] = useState6({ status: "loading" });
+  const openedRef = useRef7(null);
+  const compiledRef = useRef7(null);
+  const compileSeqRef = useRef7(0);
+  const readPdfBytesRef = useRef7(props.readPdfBytes);
   readPdfBytesRef.current = props.readPdfBytes;
   const request2 = content2.kind === "renderer" ? content2 : void 0;
   const revision = request2?.revision;
   const directData = content2.kind === "bytes" ? content2.data : void 0;
   const data = directData !== void 0 ? directData : request2 !== void 0 ? remoteBytes ?? void 0 : void 0;
   const activeData = compiledData ?? data;
-  useEffect5(() => {
+  useEffect7(() => {
     if (request2 !== void 0) return void 0;
     compiledRef.current = null;
     setCompiledData(null);
     return void 0;
   }, [directData, request2]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (revision === void 0) return void 0;
     let cancelled = false;
     const controller = new AbortController();
@@ -75926,7 +77842,7 @@ function FastPdfBody(props) {
       controller.abort();
     };
   }, [revision, props.resourceAddress]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (activeData === void 0) {
       const opened2 = openedRef.current;
       openedRef.current = null;
@@ -75970,7 +77886,7 @@ function FastPdfBody(props) {
       if (openedRef.current !== opened) void opened.dispose();
     };
   }, [activeData, attempt]);
-  useEffect5(() => () => {
+  useEffect7(() => () => {
     const opened = openedRef.current;
     openedRef.current = null;
     if (opened !== null) void opened.dispose();
@@ -75986,7 +77902,7 @@ function FastPdfBody(props) {
   }, [request2]);
   if (activeData === void 0) {
     if (request2 !== void 0 && remoteFailure !== void 0) {
-      return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(
+      return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(
         LoadingState,
         {
           label: t2("failed", { message: messageOf(remoteFailure) }),
@@ -75997,18 +77913,18 @@ function FastPdfBody(props) {
       ));
     }
     if (request2 !== void 0) {
-      return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("loading") }));
+      return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(LoadingState, { label: t2("loading") }));
     }
-    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("unsupported") }));
+    return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(LoadingState, { label: t2("unsupported") }));
   }
   if (session.status === "failed") {
     const label = session.error?.name === "PasswordException" ? t2("password") : t2("failed", { message: messageOf(session.error) });
-    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label, error: true, onRetry: () => setAttempt((value) => value + 1), retryLabel: t2("retry") }));
+    return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(LoadingState, { label, error: true, onRetry: () => setAttempt((value) => value + 1), retryLabel: t2("retry") }));
   }
   if (session.status === "loading") {
-    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("loading") }));
+    return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(LoadingState, { label: t2("loading") }));
   }
-  return /* @__PURE__ */ React5.createElement(
+  return /* @__PURE__ */ React8.createElement(
     FastPdfDocumentView,
     {
       document: session.document,
@@ -76044,10 +77960,10 @@ function FastPdfDocumentView({
   sourceTheme,
   t: t2
 }) {
-  const [failure, setFailure] = useState3(void 0);
-  const [attempt, setAttempt] = useState3(0);
-  const [readyView, setReadyView] = useState3(null);
-  useEffect5(() => {
+  const [failure, setFailure] = useState6(void 0);
+  const [attempt, setAttempt] = useState6(0);
+  const [readyView, setReadyView] = useState6(null);
+  useEffect7(() => {
     let alive = true;
     setFailure(void 0);
     withWorkerFailure(Promise.all([
@@ -76072,7 +77988,7 @@ function FastPdfDocumentView({
     };
   }, [pdfDocument, workerFailure, attempt]);
   if (failure !== void 0 && readyView === null) {
-    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(
+    return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(
       LoadingState,
       {
         label: t2("failed", { message: messageOf(failure) }),
@@ -76083,9 +77999,9 @@ function FastPdfDocumentView({
     ));
   }
   if (readyView === null) {
-    return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React5.createElement(LoadingState, { label: t2("preparing", { count: pdfDocument.numPages }) }));
+    return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-root" }, /* @__PURE__ */ React8.createElement(LoadingState, { label: t2("preparing", { count: pdfDocument.numPages }) }));
   }
-  return /* @__PURE__ */ React5.createElement(
+  return /* @__PURE__ */ React8.createElement(
     FastPdfLayout,
     {
       key: storageKey,
@@ -76127,7 +78043,7 @@ function FastPdfLayout({
   t: t2
 }) {
   const total = sizes.length;
-  const initialUiRef = useRef5(null);
+  const initialUiRef = useRef7(null);
   if (initialUiRef.current === null) {
     const cached = pdfViewUiCache.get(storageKey) ?? {};
     initialUiRef.current = {
@@ -76142,45 +78058,46 @@ function FastPdfLayout({
     };
   }
   const initialUi = initialUiRef.current;
-  const [viewportWidth, setViewportWidth] = useState3(0);
-  const [currentPage, setCurrentPage] = useState3(1);
-  const [pageInput, setPageInput] = useState3("1");
-  const [annotationColor, setAnnotationColor] = useState3(loadAnnotationColor);
-  const [outlineOpen, setOutlineOpen] = useState3(initialUi.outlineOpen);
-  const [outlineWidth, setOutlineWidth] = useState3(0);
-  const [zoomPreference, setZoomPreference] = useState3(initialUi.zoomPreference);
-  const [scrollerNode, setScrollerNode] = useState3(null);
-  const [selectionAction, setSelectionAction] = useState3(null);
-  const scrollerRef = useRef5(null);
-  const pdfHostRef = useRef5(null);
-  const pdfSnapshotRef = useRef5(null);
-  const pdfSnapshotTimerRef = useRef5(null);
-  const pdfViewerRef = useRef5(null);
-  const pdfLinkServiceRef = useRef5(null);
-  const outlineRef = useRef5(null);
-  const currentPageRef = useRef5(1);
-  const anchorRef = useRef5(null);
-  const jumpRef = useRef5(null);
-  const pendingScrollRef = useRef5(null);
-  const viewportWidthRef = useRef5(0);
-  const zoomTargetRef = useRef5(null);
-  const readerRootRef = useRef5(null);
-  const directSendShortcutRef = useRef5(null);
-  const [annotations, setAnnotationsState] = useState3(() => loadAnnotations(storageKey, total));
-  const [annotationSyncTick, setAnnotationSyncTick] = useState3(0);
-  const [highlightsVisible, setHighlightsVisible] = useState3(initialUi.highlightsVisible);
-  const [annotationsOpen, setAnnotationsOpen] = useState3(initialUi.annotationsOpen);
-  const [pending, setPending] = useState3(null);
-  const [draftComment, setDraftComment] = useState3("");
-  const [activeAnnotation, setActiveAnnotation] = useState3(null);
-  const [annotationReveal, setAnnotationReveal] = useState3(null);
-  const [toast, setToast] = useState3("");
-  const [storageFailed, setStorageFailed] = useState3(false);
-  const [lastDeleted, setLastDeleted] = useState3(null);
-  const [reviewBusyId, setReviewBusyId] = useState3(null);
-  const [excludedAiIds, setExcludedAiIds] = useState3(() => /* @__PURE__ */ new Set());
-  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState3(initialUi.showResolvedAnnotations);
-  useEffect5(() => {
+  const [viewportWidth, setViewportWidth] = useState6(0);
+  const [currentPage, setCurrentPage] = useState6(1);
+  const [pageInput, setPageInput] = useState6("1");
+  const [annotationColor, setAnnotationColor] = useState6(loadAnnotationColor);
+  const [outlineOpen, setOutlineOpen] = useState6(initialUi.outlineOpen);
+  const [outlineWidth, setOutlineWidth] = useState6(0);
+  const [zoomPreference, setZoomPreference] = useState6(initialUi.zoomPreference);
+  const [scrollerNode, setScrollerNode] = useState6(null);
+  const [selectionAction, setSelectionAction] = useState6(null);
+  const scrollerRef = useRef7(null);
+  const pdfHostRef = useRef7(null);
+  const pdfSnapshotRef = useRef7(null);
+  const pdfSnapshotTimerRef = useRef7(null);
+  const pdfViewerRef = useRef7(null);
+  const pdfLinkServiceRef = useRef7(null);
+  const outlineRef = useRef7(null);
+  const currentPageRef = useRef7(1);
+  const anchorRef = useRef7(null);
+  const jumpRef = useRef7(null);
+  const pendingScrollRef = useRef7(null);
+  const viewportWidthRef = useRef7(0);
+  const zoomTargetRef = useRef7(null);
+  const readerRootRef = useRef7(null);
+  useLiquidGlass(readerRootRef);
+  const directSendShortcutRef = useRef7(null);
+  const [annotations, setAnnotationsState] = useState6(() => loadAnnotations(storageKey, total));
+  const [annotationSyncTick, setAnnotationSyncTick] = useState6(0);
+  const [highlightsVisible, setHighlightsVisible] = useState6(initialUi.highlightsVisible);
+  const [annotationsOpen, setAnnotationsOpen] = useState6(initialUi.annotationsOpen);
+  const [pending, setPending] = useState6(null);
+  const [draftComment, setDraftComment] = useState6("");
+  const [activeAnnotation, setActiveAnnotation] = useState6(null);
+  const [annotationReveal, setAnnotationReveal] = useState6(null);
+  const [toast, setToast] = useState6("");
+  const [storageFailed, setStorageFailed] = useState6(false);
+  const [lastDeleted, setLastDeleted] = useState6(null);
+  const [reviewBusyId, setReviewBusyId] = useState6(null);
+  const [excludedAiIds, setExcludedAiIds] = useState6(() => /* @__PURE__ */ new Set());
+  const [showResolvedAnnotations, setShowResolvedAnnotations] = useState6(initialUi.showResolvedAnnotations);
+  useEffect7(() => {
     const clearAnnotationFocus = (event) => {
       if (event.button !== 0 || !(event.target instanceof Element)) return;
       if (event.target.closest(".dsh-texedit-card")) return;
@@ -76189,18 +78106,18 @@ function FastPdfLayout({
     document.addEventListener("pointerdown", clearAnnotationFocus, true);
     return () => document.removeEventListener("pointerdown", clearAnnotationFocus, true);
   }, []);
-  const annotationsRef = useRef5(annotations);
-  const annotationRevisionRef = useRef5(0);
+  const annotationsRef = useRef7(annotations);
+  const annotationRevisionRef = useRef7(0);
   const setAnnotations = useCallback2((updater) => {
     annotationRevisionRef.current += 1;
     setAnnotationsState(updater);
   }, []);
-  const annotationProjectionRef = useRef5({ document: null, sources: /* @__PURE__ */ new Map(), run: 0, syncTick: -1 });
-  const annotationContextRef = useRef5({ document: null, pending: /* @__PURE__ */ new Set(), done: /* @__PURE__ */ new Set() });
-  const pdfDocumentRef = useRef5(pdfDocument);
+  const annotationProjectionRef = useRef7({ document: null, sources: /* @__PURE__ */ new Map(), run: 0, syncTick: -1 });
+  const annotationContextRef = useRef7({ document: null, pending: /* @__PURE__ */ new Set(), done: /* @__PURE__ */ new Set() });
+  const pdfDocumentRef = useRef7(pdfDocument);
   pdfDocumentRef.current = pdfDocument;
-  const viewerDocumentRef = useRef5(null);
-  const annotationSyncRef = useRef5({
+  const viewerDocumentRef = useRef7(null);
+  const annotationSyncRef = useRef7({
     projectDir: null,
     ready: false,
     lastSerialized: null,
@@ -76236,21 +78153,21 @@ function FastPdfLayout({
       }
     }
   }, []);
-  const toastTimerRef = useRef5(null);
-  const mainRef = useRef5(null);
-  const moreRef = useRef5(null);
-  const [texProject, setTexProject] = useState3(null);
-  const [texProjectError, setTexProjectError] = useState3("");
-  const [texProjectNonce, setTexProjectNonce] = useState3(0);
-  const [texOpen, setTexOpen] = useState3(initialUi.texOpen);
-  const [texOnRight, setTexOnRight] = useState3(initialUi.texOnRight);
-  const [texShare, setTexShare] = useState3(initialUi.texShare);
-  const [sourcePaneActive, setSourcePaneActive] = useState3(false);
-  const [texSyncTarget, setTexSyncTarget] = useState3(null);
-  const [texPulse, setTexPulse] = useState3(null);
-  const lastReadingAnchorRef = useRef5(null);
-  const reloadReadingAnchorRef = useRef5(null);
-  useEffect5(() => {
+  const toastTimerRef = useRef7(null);
+  const mainRef = useRef7(null);
+  const moreRef = useRef7(null);
+  const [texProject, setTexProject] = useState6(null);
+  const [texProjectError, setTexProjectError] = useState6("");
+  const [texProjectNonce, setTexProjectNonce] = useState6(0);
+  const [texOpen, setTexOpen] = useState6(initialUi.texOpen);
+  const [texOnRight, setTexOnRight] = useState6(initialUi.texOnRight);
+  const [texShare, setTexShare] = useState6(initialUi.texShare);
+  const [sourcePaneActive, setSourcePaneActive] = useState6(false);
+  const [texSyncTarget, setTexSyncTarget] = useState6(null);
+  const [texPulse, setTexPulse] = useState6(null);
+  const lastReadingAnchorRef = useRef7(null);
+  const reloadReadingAnchorRef = useRef7(null);
+  useEffect7(() => {
     rememberPdfViewUi(storageKey, {
       outlineOpen,
       annotationsOpen,
@@ -76262,7 +78179,7 @@ function FastPdfLayout({
       texShare
     });
   }, [storageKey, outlineOpen, annotationsOpen, highlightsVisible, showResolvedAnnotations, zoomPreference, texOpen, texOnRight, texShare]);
-  useLayoutEffect3(() => {
+  useLayoutEffect5(() => {
     const outline2 = outlineRef.current;
     if (!outlineOpen || texProject === null || !texOpen || outline2 === null) {
       setOutlineWidth(0);
@@ -76278,10 +78195,10 @@ function FastPdfLayout({
     return () => observer?.disconnect();
   }, [outlineOpen, texProject, texOpen]);
   annotationsRef.current = annotations;
-  const splitDragRef = useRef5(null);
-  const pulseTimerRef = useRef5(null);
+  const splitDragRef = useRef7(null);
+  const pulseTimerRef = useRef7(null);
   const layout = useMemo4(() => makeLayout(sizes, viewportWidth, zoomPreference), [sizes, viewportWidth, zoomPreference]);
-  const layoutRef = useRef5(layout);
+  const layoutRef = useRef7(layout);
   layoutRef.current = layout;
   viewportWidthRef.current = viewportWidth;
   const showToast = useCallback2((message) => {
@@ -76337,11 +78254,11 @@ function FastPdfLayout({
     };
     pdfSnapshotTimerRef.current = setTimeout(check, 0);
   }, [clearPdfSnapshot]);
-  useEffect5(() => () => {
+  useEffect7(() => () => {
     clearTimeout(toastTimerRef.current);
     clearTimeout(pulseTimerRef.current);
   }, []);
-  useEffect5(() => {
+  useEffect7(() => {
     if (selectionAction === null) return void 0;
     const dismiss = (event) => {
       if (event.type === "pointerdown" && event.target instanceof Element && event.target.closest("[data-tex-selection-action]")) return;
@@ -76356,7 +78273,7 @@ function FastPdfLayout({
       window.removeEventListener("resize", dismiss);
     };
   }, [selectionAction]);
-  useEffect5(() => {
+  useEffect7(() => {
     const closeMore = (event) => {
       if (moreRef.current?.open && !moreRef.current.contains(event.target)) moreRef.current.open = false;
     };
@@ -76370,10 +78287,10 @@ function FastPdfLayout({
       document.removeEventListener("keydown", closeMoreOnEscape);
     };
   }, []);
-  useEffect5(() => {
+  useEffect7(() => {
     setStorageFailed(!saveAnnotations(storageKey, annotations));
   }, [annotations, storageKey]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (texProject === null) return void 0;
     const projectDir = texProject.projectDir;
     const sync = annotationSyncRef.current;
@@ -76416,14 +78333,14 @@ function FastPdfLayout({
       cancelled = true;
     };
   }, [texProject?.projectDir, total]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (texProject === null) return;
     const sync = annotationSyncRef.current;
     const projectDir = texProject.projectDir;
     if (!sync.ready || sync.projectDir !== projectDir) return;
     void flushAnnotationSave();
   }, [annotations, texProject?.projectDir, annotationSyncTick, flushAnnotationSave]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (texProject === null) return void 0;
     const projectDir = texProject.projectDir;
     let cancelled = false;
@@ -76462,7 +78379,7 @@ function FastPdfLayout({
     setAnnotationsOpen(true);
     setAnnotationReveal({ id, nonce: Date.now() + Math.random() });
   }, []);
-  useEffect5(() => {
+  useEffect7(() => {
     let alive = true;
     setTexProject(null);
     setTexProjectError("");
@@ -76544,14 +78461,14 @@ function FastPdfLayout({
   }, [updateView]);
   const navigation = useMemo4(() => ({ revealLine: () => {
   }, restoreScroll }), [restoreScroll]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (scrollerNode === null) return;
     scrollportRef(scrollerNode, navigation);
     return () => {
       scrollportRef(null);
     };
   }, [scrollerNode, navigation, scrollportRef]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (scrollerNode === null) return;
     const measure = () => {
       const width = scrollerNode.clientWidth;
@@ -76576,7 +78493,7 @@ function FastPdfLayout({
       scrollerNode.removeEventListener("scroll", onScroll);
     };
   }, [scrollerNode, updateView]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (scrollerNode === null || pdfHostRef.current === null) return void 0;
     const eventBus = new EventBus();
     const linkService = new PDFLinkService({
@@ -76634,7 +78551,7 @@ function FastPdfLayout({
       clearPdfSnapshot();
     };
   }, [scrollerNode, updateView, watchPdfSnapshot, clearPdfSnapshot]);
-  useEffect5(() => {
+  useEffect7(() => {
     const viewer = pdfViewerRef.current;
     if (viewer === null || viewerDocumentRef.current === pdfDocument) return;
     if (lastReadingAnchorRef.current !== null) {
@@ -76647,7 +78564,7 @@ function FastPdfLayout({
     viewer.setDocument(pdfDocument);
     watchPdfSnapshot();
   }, [pdfDocument, scrollerNode, watchPdfSnapshot]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (scrollerNode === null) return;
     const onWheel = (event) => {
       if (!event.ctrlKey) return;
@@ -76658,9 +78575,9 @@ function FastPdfLayout({
       const delta = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, event.deltaY * unit));
       if (delta === 0) return;
       const base2 = zoomTargetRef.current ?? currentLayout.zoom;
-      const scale = 1 - delta / WHEEL_ZOOM_MAX_DELTA * WHEEL_ZOOM_STEP;
+      const scale2 = 1 - delta / WHEEL_ZOOM_MAX_DELTA * WHEEL_ZOOM_STEP;
       const next = Math.min(3, Math.max(0.25, Math.round(
-        base2 * scale * 1e3
+        base2 * scale2 * 1e3
       ) / 1e3));
       if (Math.abs(next - base2) < 5e-4) return;
       zoomTargetRef.current = next;
@@ -76678,7 +78595,7 @@ function FastPdfLayout({
       scrollerNode.removeEventListener("wheel", onWheel);
     };
   }, [scrollerNode]);
-  useLayoutEffect3(() => {
+  useLayoutEffect5(() => {
     if (layout === null) return;
     const viewer = pdfViewerRef.current;
     if (viewer !== null && Math.abs(viewer.currentScale - layout.zoom) > 1e-4) {
@@ -76700,7 +78617,7 @@ function FastPdfLayout({
     updateView();
   }, [layout, total, updateView]);
   const displayedLabel = labels?.[currentPage - 1] ?? String(currentPage);
-  useEffect5(() => {
+  useEffect7(() => {
     setPageInput(displayedLabel);
   }, [displayedLabel]);
   const goToPage = useCallback2((page) => {
@@ -76716,6 +78633,26 @@ function FastPdfLayout({
     setCurrentPage(index + 1);
     updateView();
   }, [total, updateView]);
+  const focusAnnotation = useCallback2((annotation) => {
+    const scroller = scrollerRef.current;
+    const currentLayout = layoutRef.current;
+    if (scroller === null || currentLayout === null || annotation === null || annotation === void 0) return;
+    const target = annotationFocusScroll({
+      annotation,
+      layout: currentLayout,
+      viewportWidth: scroller.clientWidth,
+      viewportHeight: scroller.clientHeight,
+      scrollWidth: scroller.scrollWidth,
+      scrollHeight: scroller.scrollHeight
+    });
+    if (target === null) return;
+    scroller.scrollTop = target.top;
+    scroller.scrollLeft = target.left;
+    jumpRef.current = { page: target.page, scrollTop: target.top };
+    currentPageRef.current = target.page;
+    setCurrentPage(target.page);
+    updateView();
+  }, [updateView]);
   const submitPage = (event) => {
     event.preventDefault();
     const raw = pageInput.trim();
@@ -77066,7 +79003,7 @@ ${prompt2}` : prompt2);
     showToast(t2("sendToAiDirectSent"));
   };
   directSendShortcutRef.current = sendReviewToAiDirect;
-  useEffect5(() => {
+  useEffect7(() => {
     if (!annotationsOpen) return void 0;
     const handleDirectSendShortcut = (event) => {
       if (event.defaultPrevented || event.isComposing) return;
@@ -77148,7 +79085,7 @@ ${prompt2}` : prompt2);
       showToast(t2("texPdfRefreshFailed", { message: String(error?.message ?? error) }));
     }
   };
-  useEffect5(() => {
+  useEffect7(() => {
     if (pdfDocument === null || pdfDocument === void 0 || annotations.length === 0) return;
     const state = annotationContextRef.current;
     if (state.document !== pdfDocument) {
@@ -77178,7 +79115,7 @@ ${prompt2}` : prompt2);
       }
     });
   }, [annotations, pdfDocument]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (!annotationSyncRef.current.ready) return;
     if (texProject === null || pdfDocument === null || pdfDocument === void 0 || sizes.length === 0) return;
     const sources = /* @__PURE__ */ new Map();
@@ -77189,11 +79126,11 @@ ${prompt2}` : prompt2);
       sources.set(annotation.id, `${source.file}|${source.line}|${endLine}|${source.anchorState ?? ""}`);
     }
     const state = annotationProjectionRef.current;
-    let trigger = state.document !== pdfDocument || state.syncTick !== annotationSyncTick;
-    if (!trigger) {
+    let trigger2 = state.document !== pdfDocument || state.syncTick !== annotationSyncTick;
+    if (!trigger2) {
       for (const [id, value] of sources) {
         if (state.sources.has(id) && state.sources.get(id) !== value) {
-          trigger = true;
+          trigger2 = true;
           break;
         }
       }
@@ -77201,7 +79138,7 @@ ${prompt2}` : prompt2);
     state.document = pdfDocument;
     state.sources = sources;
     state.syncTick = annotationSyncTick;
-    if (!trigger) return;
+    if (!trigger2) return;
     const run = ++state.run;
     void projectAnnotationHighlights(texProject, annotations, sizes, pdfDocument).then((patches) => {
       if (run !== state.run || patches.size === 0) return;
@@ -77233,7 +79170,7 @@ ${prompt2}` : prompt2);
   const visibleNumberedAnnotations = showResolvedAnnotations ? numberedAnnotations : numberedAnnotations.filter((annotation) => annotation.status !== "resolved");
   const visibleAnnotationCount = visibleNumberedAnnotations.length;
   const workbenchActive = texProject !== null && texOpen;
-  useEffect5(() => {
+  useEffect7(() => {
     if (workbenchActive && annotationsOpen) return;
     setSourcePaneActive(false);
   }, [workbenchActive, annotationsOpen]);
@@ -77241,7 +79178,7 @@ ${prompt2}` : prompt2);
     const target = event.target;
     setSourcePaneActive(target instanceof Element && target.closest(".dsh-texedit-code") !== null);
   };
-  const texPane = workbenchActive ? /* @__PURE__ */ React5.createElement(
+  const texPane = workbenchActive ? /* @__PURE__ */ React8.createElement(
     TexWorkbench,
     {
       key: texProject.rootTex,
@@ -77259,7 +79196,7 @@ ${prompt2}` : prompt2);
       }
     }
   ) : null;
-  const texSplitter = workbenchActive ? /* @__PURE__ */ React5.createElement(
+  const texSplitter = workbenchActive ? /* @__PURE__ */ React8.createElement(
     "div",
     {
       className: "dsh-texedit-splitter",
@@ -77271,7 +79208,7 @@ ${prompt2}` : prompt2);
       "aria-valuemax": 70,
       "aria-valuenow": Math.round(texShare * 100),
       tabIndex: 0,
-      title: t2("texResizeHint"),
+      "data-texedit-tip": t2("texResizeHint"),
       onPointerDown: (event) => {
         if (event.button !== 0 || mainRef.current === null) return;
         event.preventDefault();
@@ -77313,9 +79250,9 @@ ${prompt2}` : prompt2);
         setTexShare((value) => Math.max(0.22, Math.min(0.7, value + (texOnRight ? -direction : direction) * 0.03)));
       }
     },
-    /* @__PURE__ */ React5.createElement("span", { "aria-hidden": "true" })
+    /* @__PURE__ */ React8.createElement("span", { "aria-hidden": "true" })
   ) : null;
-  return /* @__PURE__ */ React5.createElement(
+  return /* @__PURE__ */ React8.createElement(
     "div",
     {
       ref: readerRootRef,
@@ -77328,20 +79265,20 @@ ${prompt2}` : prompt2);
       onMouseUp: handleTextMouseUp,
       onPointerDownCapture: trackSourcePanePointer
     },
-    selectionAction !== null && /* @__PURE__ */ React5.createElement(
+    selectionAction !== null && /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-selection-action",
         "data-tex-selection-action": true,
         style: { left: `${selectionAction.x}px`, top: `${selectionAction.y}px`, ...accentStyle(sourceTheme) },
-        title: t2("selectionAnnotateHint"),
+        "data-texedit-tip": t2("selectionAnnotateHint"),
         onClick: addAnnotationFromSelection
       },
-      /* @__PURE__ */ React5.createElement("span", { "aria-hidden": "true" }, "\uFF0B"),
-      /* @__PURE__ */ React5.createElement("span", null, t2("selectionAnnotate"))
+      /* @__PURE__ */ React8.createElement("span", { "aria-hidden": "true" }, "\uFF0B"),
+      /* @__PURE__ */ React8.createElement("span", null, t2("selectionAnnotate"))
     ),
-    pending !== null && pending.composer && /* @__PURE__ */ React5.createElement(
+    pending !== null && pending.composer && /* @__PURE__ */ React8.createElement(
       "div",
       {
         className: "dsh-texedit-inline-composer",
@@ -77365,42 +79302,42 @@ ${prompt2}` : prompt2);
           }
         }
       },
-      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-inline-head" }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-inline-title" }, t2("selectionAnnotate")), /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-inline-head" }, /* @__PURE__ */ React8.createElement("span", { className: "dsh-texedit-inline-title" }, t2("selectionAnnotate")), /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-inline-close",
           "aria-label": t2("cancel"),
-          title: t2("cancel"),
+          "data-texedit-tip": t2("cancel"),
           onClick: cancelPending
         },
         "\xD7"
       )),
-      /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-inline-field" }, /* @__PURE__ */ React8.createElement(
         "textarea",
         {
           autoFocus: true,
           className: "dsh-texedit-inline-input",
-          rows: 3,
+          rows: 2,
           "aria-label": t2("newCommentLabel"),
-          placeholder: t2("commentPlaceholder"),
+          "aria-description": t2("commentPlaceholder"),
           value: draftComment,
           onChange: (event) => setDraftComment(event.target.value)
         }
-      ),
-      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-inline-actions" }, /* @__PURE__ */ React5.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: cancelPending }, t2("cancel")), /* @__PURE__ */ React5.createElement(
+      ), draftComment.length === 0 && /* @__PURE__ */ React8.createElement("span", { className: "dsh-texedit-inline-placeholder", "aria-hidden": "true" }, t2("commentPlaceholder"))),
+      /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-inline-actions" }, /* @__PURE__ */ React8.createElement("button", { type: "button", className: "dsh-texedit-btn", onClick: cancelPending }, t2("cancel")), /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-btn dsh-texedit-btn-primary",
           disabled: draftComment.trim().length === 0 || pending.sourceState === "locating",
-          title: pending.sourceState === "locating" ? t2("texLocating") : t2("saveHint"),
+          "data-texedit-tip": pending.sourceState === "locating" ? t2("texLocating") : t2("saveHint"),
           onClick: savePending
         },
         t2("confirm")
       ))
     ),
-    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-toolbar", role: "toolbar", "aria-label": t2("toolbar") }, /* @__PURE__ */ React5.createElement(
+    /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-toolbar", role: "toolbar", "aria-label": t2("toolbar") }, /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
@@ -77409,7 +79346,7 @@ ${prompt2}` : prompt2);
         "aria-label": outlineOpen ? t2("closeOutline") : t2("openOutline"),
         onClick: toggleOutline
       },
-      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React8.createElement(
         "path",
         {
           d: "M2.6 3.5h.02M2.6 8h.02M2.6 12.5h.02M5.4 3.5h7.1M5.4 8h7.1M5.4 12.5h5.1",
@@ -77418,17 +79355,17 @@ ${prompt2}` : prompt2);
           strokeLinecap: "round"
         }
       )),
-      /* @__PURE__ */ React5.createElement("span", null, t2("outline"))
-    ), texProject !== null && /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("span", null, t2("outline"))
+    ), texProject !== null && /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-tool",
         "aria-pressed": texOpen,
-        title: t2("texToggleHint"),
+        "data-texedit-tip": t2("texToggleHint"),
         onClick: () => setTexOpen((value) => !value)
       },
-      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React8.createElement(
         "path",
         {
           d: "M5.6 4.4 2.3 8l3.3 3.6M10.4 4.4 13.7 8l-3.3 3.6M9.2 2.7 6.8 13.3",
@@ -77438,19 +79375,19 @@ ${prompt2}` : prompt2);
           strokeLinejoin: "round"
         }
       )),
-      /* @__PURE__ */ React5.createElement("span", null, t2("texSourceShort"))
-    ), workbenchActive && /* @__PURE__ */ React5.createElement("details", { ref: moreRef, className: "dsh-texview-more" }, /* @__PURE__ */ React5.createElement("summary", { "aria-label": t2("moreTools"), title: t2("moreToolsHint") }, /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement("circle", { cx: "3", cy: "8", r: "1.2" }), /* @__PURE__ */ React5.createElement("circle", { cx: "8", cy: "8", r: "1.2" }), /* @__PURE__ */ React5.createElement("circle", { cx: "13", cy: "8", r: "1.2" }))), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-more-menu", role: "menu" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("span", null, t2("texSourceShort"))
+    ), workbenchActive && /* @__PURE__ */ React8.createElement("details", { ref: moreRef, className: "dsh-texview-more" }, /* @__PURE__ */ React8.createElement("summary", { "aria-label": t2("moreTools"), "data-texedit-tip": t2("moreToolsHint") }, /* @__PURE__ */ React8.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true" }, /* @__PURE__ */ React8.createElement("circle", { cx: "3", cy: "8", r: "1.2" }), /* @__PURE__ */ React8.createElement("circle", { cx: "8", cy: "8", r: "1.2" }), /* @__PURE__ */ React8.createElement("circle", { cx: "13", cy: "8", r: "1.2" }))), /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-more-menu", role: "menu" }, /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
         role: "menuitem",
-        title: t2("texSwapHint"),
+        "data-texedit-tip": t2("texSwapHint"),
         onClick: () => {
           setTexOnRight((value) => !value);
           if (moreRef.current) moreRef.current.open = false;
         }
       },
-      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React8.createElement(
         "path",
         {
           d: "M2.3 5h10.2M10.3 2.8 12.5 5l-2.2 2.2M13.7 11H3.5M5.7 8.8 3.5 11l2.2 2.2",
@@ -77460,8 +79397,8 @@ ${prompt2}` : prompt2);
           strokeLinejoin: "round"
         }
       )),
-      /* @__PURE__ */ React5.createElement("span", null, t2("texSwap"))
-    ), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-more-divider", role: "separator" }), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-color-picker", role: "group", "aria-label": t2("annotationColorLabel") }, /* @__PURE__ */ React5.createElement("span", { className: "dsh-texview-color-label" }, t2("annotationColorLabel")), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-color-swatches" }, ANNOTATION_COLORS.map((color) => /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("span", null, t2("texSwap"))
+    ), /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-more-divider", role: "separator" }), /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-color-picker", role: "group", "aria-label": t2("annotationColorLabel") }, /* @__PURE__ */ React8.createElement("span", { className: "dsh-texview-color-label" }, t2("annotationColorLabel")), /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-color-swatches" }, ANNOTATION_COLORS.map((color) => /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
@@ -77469,14 +79406,14 @@ ${prompt2}` : prompt2);
         className: "dsh-texview-color-swatch",
         style: { background: color.color, color: color.ink },
         "aria-label": t2(color.labelKey),
-        title: t2(color.labelKey),
+        "data-texedit-tip": t2(color.labelKey),
         "aria-pressed": annotationColor === color.id,
         onClick: () => {
           setAnnotationColor(color.id);
           saveAnnotationColor(color.id);
         }
       },
-      annotationColor === color.id && /* @__PURE__ */ React5.createElement("svg", { width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
+      annotationColor === color.id && /* @__PURE__ */ React8.createElement("svg", { width: "12", height: "12", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React8.createElement(
         "path",
         {
           d: "m3.5 8.5 3 3 6-7",
@@ -77486,7 +79423,7 @@ ${prompt2}` : prompt2);
           strokeLinejoin: "round"
         }
       ))
-    )))))), /* @__PURE__ */ React5.createElement(
+    )))))), /* @__PURE__ */ React8.createElement(
       "span",
       {
         className: "dsh-texview-tool-group-separator",
@@ -77494,17 +79431,17 @@ ${prompt2}` : prompt2);
         "aria-orientation": "vertical",
         "aria-label": t2("toolbarGroupSeparator")
       }
-    ), /* @__PURE__ */ React5.createElement(
+    ), /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
         className: "dsh-texedit-tool",
         "aria-pressed": annotationsOpen,
-        title: t2("annotationsHint"),
+        "data-texedit-tip": t2("annotationsHint"),
         "aria-label": t2("annotationsWithCount", { count: visibleAnnotationCount }),
         onClick: toggleAnnotations
       },
-      /* @__PURE__ */ React5.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("svg", { className: "dsh-texedit-tool-icon", width: "15", height: "15", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true" }, /* @__PURE__ */ React8.createElement(
         "path",
         {
           d: "M2.5 3.2h11v7.2H7.1L4.3 12.9v-2.5H2.5z",
@@ -77512,25 +79449,25 @@ ${prompt2}` : prompt2);
           strokeWidth: "1.35",
           strokeLinejoin: "round"
         }
-      ), /* @__PURE__ */ React5.createElement("path", { d: "M4.8 5.7h6.4M4.8 7.9h4.2", stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round" })),
-      /* @__PURE__ */ React5.createElement("span", null, t2("annotations")),
-      /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-count", "aria-hidden": "true" }, visibleAnnotationCount)
-    ), /* @__PURE__ */ React5.createElement("span", { className: "dsh-texview-tools-spacer" }), /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-page-tools" }, /* @__PURE__ */ React5.createElement(
+      ), /* @__PURE__ */ React8.createElement("path", { d: "M4.8 5.7h6.4M4.8 7.9h4.2", stroke: "currentColor", strokeWidth: "1.25", strokeLinecap: "round" })),
+      /* @__PURE__ */ React8.createElement("span", null, t2("annotations")),
+      /* @__PURE__ */ React8.createElement("span", { className: "dsh-texedit-count", "aria-hidden": "true" }, visibleAnnotationCount)
+    ), /* @__PURE__ */ React8.createElement("span", { className: "dsh-texview-tools-spacer" }), /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-page-tools" }, /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
         "aria-label": t2("previousPage"),
-        title: t2("previousPage"),
+        "data-texedit-tip": t2("previousPage"),
         disabled: currentPage <= 1,
         onClick: () => goToPage(currentPage - 1)
       },
       "\u2039"
-    ), /* @__PURE__ */ React5.createElement("form", { className: "dsh-texview-page-form", onSubmit: submitPage }, /* @__PURE__ */ React5.createElement(
+    ), /* @__PURE__ */ React8.createElement("form", { className: "dsh-texview-page-form", onSubmit: submitPage }, /* @__PURE__ */ React8.createElement(
       "input",
       {
         className: "dsh-texview-page-input",
         "aria-label": t2("pageNumber"),
-        title: t2("goToPageHint"),
+        "data-texedit-tip": t2("goToPageHint"),
         inputMode: "text",
         autoComplete: "off",
         spellCheck: false,
@@ -77539,26 +79476,26 @@ ${prompt2}` : prompt2);
         onFocus: (event) => event.currentTarget.select(),
         onBlur: () => setPageInput(displayedLabel)
       }
-    ), /* @__PURE__ */ React5.createElement("span", { title: t2("pageTotal", { count: total }) }, "/ ", total)), /* @__PURE__ */ React5.createElement(
+    ), /* @__PURE__ */ React8.createElement("span", { "data-texedit-tip": t2("pageTotal", { count: total }) }, "/ ", total)), /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
         "aria-label": t2("nextPage"),
-        title: t2("nextPage"),
+        "data-texedit-tip": t2("nextPage"),
         disabled: currentPage >= total,
         onClick: () => goToPage(currentPage + 1)
       },
       "\u203A"
     ))),
-    texProject === null && texProjectError && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React5.createElement("span", null, texProjectError), /* @__PURE__ */ React5.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
-    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React5.createElement("div", { ref: outlineRef, className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React5.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !workbenchActive && /* @__PURE__ */ React5.createElement(
+    texProject === null && texProjectError && /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-notice", role: "status" }, /* @__PURE__ */ React8.createElement("span", null, texProjectError), /* @__PURE__ */ React8.createElement("button", { type: "button", onClick: () => setTexProjectNonce((value) => value + 1) }, t2("texRetryDetect"))),
+    /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-main", ref: mainRef }, outlineOpen && /* @__PURE__ */ React8.createElement("div", { ref: outlineRef, className: "dsh-texview-outline", role: "navigation", "aria-label": t2("outline") }, /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-outline-heading" }, t2("outline")), outline.length === 0 ? /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-outline-empty" }, t2("noOutline")) : /* @__PURE__ */ React8.createElement(OutlineBranch, { items: outline, depth: 0, document: pdfDocument, onNavigate: goToPage })), annotationsOpen && !workbenchActive && /* @__PURE__ */ React8.createElement(
       AnnotationPanel,
       {
         annotations,
         activeAnnotation,
         onActive: setActiveAnnotation,
         revealTarget: annotationReveal,
-        onGoToPage: goToPage,
+        onFocusAnnotation: focusAnnotation,
         onUpdate: updateAnnotationComment,
         onStatus: updateAnnotationStatus,
         onReviewDecision: decideReview,
@@ -77583,14 +79520,14 @@ ${prompt2}` : prompt2);
         sourceTheme,
         t: t2
       }
-    ), workbenchActive && texPane, texSplitter, /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-scroller-shell", style: { order: texOnRight ? 1 : 3 } }, /* @__PURE__ */ React5.createElement("div", { ref: bindScroller, className: "dsh-texview-scroller", "data-document-zoom-scrollport": true, tabIndex: -1 }, /* @__PURE__ */ React5.createElement(
+    ), workbenchActive && texPane, texSplitter, /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-scroller-shell", style: { order: texOnRight ? 1 : 3 } }, /* @__PURE__ */ React8.createElement("div", { ref: bindScroller, className: "dsh-texview-scroller", "data-document-zoom-scrollport": true, tabIndex: -1 }, /* @__PURE__ */ React8.createElement(
       "div",
       {
         ref: pdfHostRef,
         className: "dsh-texview-pdf-host",
         style: layout === null ? void 0 : { width: layout.contentWidth, minHeight: layout.totalHeight }
       }
-    ), layout !== null && /* @__PURE__ */ React5.createElement(
+    ), layout !== null && /* @__PURE__ */ React8.createElement(
       PdfAnnotationOverlay,
       {
         layout,
@@ -77602,7 +79539,7 @@ ${prompt2}` : prompt2);
         onOpenAnnotation: revealAnnotation,
         t: t2
       }
-    )), /* @__PURE__ */ React5.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" })), annotationsOpen && workbenchActive && /* @__PURE__ */ React5.createElement(
+    )), /* @__PURE__ */ React8.createElement("div", { ref: pdfSnapshotRef, className: "dsh-texview-snapshot", "aria-hidden": "true" })), annotationsOpen && workbenchActive && /* @__PURE__ */ React8.createElement(
       AnnotationPanel,
       {
         overlay: true,
@@ -77612,7 +79549,7 @@ ${prompt2}` : prompt2);
         activeAnnotation,
         onActive: setActiveAnnotation,
         revealTarget: annotationReveal,
-        onGoToPage: goToPage,
+        onFocusAnnotation: focusAnnotation,
         onUpdate: updateAnnotationComment,
         onStatus: updateAnnotationStatus,
         onReviewDecision: decideReview,
@@ -77644,6 +79581,15 @@ function pagePositionLabel(page, labels, t2) {
   const label = labels?.[page - 1] ?? String(page);
   return label === String(page) ? t2("physicalPage", { page }) : t2("printedPage", { label, page });
 }
+function annotationLocationLabel(annotation, labels, t2) {
+  const page = pagePositionLabel(annotation.page, labels, t2);
+  const source = annotation.source;
+  if (!source || typeof source.file !== "string" || source.file.length === 0) return page;
+  const line = Number(source.line);
+  if (!Number.isFinite(line)) return `${page} \xB7 ${source.file}`;
+  const endLine = Number(source.endLine);
+  return `${page} \xB7 ${source.file}:${line}${Number.isFinite(endLine) && endLine > line ? `\u2013${endLine}` : ""}`;
+}
 function AnnotationPanel({
   overlay,
   overlayInsetLeft = 0,
@@ -77652,7 +79598,7 @@ function AnnotationPanel({
   activeAnnotation,
   onActive,
   revealTarget,
-  onGoToPage,
+  onFocusAnnotation,
   onUpdate,
   onStatus,
   onReviewDecision,
@@ -77678,32 +79624,55 @@ function AnnotationPanel({
   sourceActive = false,
   t: t2
 }) {
-  const cardRefs = useRef5(/* @__PURE__ */ new Map());
-  const panelRef = useRef5(null);
-  const panelHeaderRef = useRef5(null);
-  const panelDragRef = useRef5(null);
-  const panelBoundsReadyRef = useRef5(false);
-  const [panelPosition, setPanelPosition] = useState3(loadPanelPosition);
-  const [panelSize, setPanelSize] = useState3(loadPanelSize);
-  const [panelBounds, setPanelBounds] = useState3({ x: 0, y: 0 });
-  const [panelInset, setPanelInset] = useState3(0);
-  const [revealFlash, setRevealFlash] = useState3(null);
-  useLayoutEffect3(() => {
+  const cardRefs = useRef7(/* @__PURE__ */ new Map());
+  const panelRef = useRef7(null);
+  const panelHeaderRef = useRef7(null);
+  const panelScrollRef = useRef7(null);
+  const panelDragRef = useRef7(null);
+  const panelResizeRef = useRef7(null);
+  const panelBoundsReadyRef = useRef7(false);
+  const [panelPosition, setPanelPosition] = useState6(loadPanelPosition);
+  const [panelSize, setPanelSize] = useState6(loadPanelSize);
+  const [panelBounds, setPanelBounds] = useState6({ x: 0, y: 0 });
+  const [panelInset, setPanelInset] = useState6(0);
+  const [revealFlash, setRevealFlash] = useState6(null);
+  const scrollCardToView = useCallback2((id) => {
+    const card = cardRefs.current.get(id);
+    if (card !== void 0) {
+      card.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, []);
+  useLayoutEffect5(() => {
     const panel = panelRef.current;
     const header = panelHeaderRef.current;
-    if (panel === null || header === null) return void 0;
-    const update = () => {
+    const scroll = panelScrollRef.current;
+    if (panel === null || header === null || scroll === null) return void 0;
+    const update2 = () => {
       panel.style.setProperty("--dsh-texedit-panel-head-height", `${header.getBoundingClientRect().height}px`);
+      const panelRect = panel.getBoundingClientRect();
+      const innerRight = panelRect.left + panel.clientLeft + panel.clientWidth;
+      const rightFrame = innerRight - scroll.getBoundingClientRect().right;
+      panel.style.setProperty("--dsh-texedit-panel-scrollbar-actual", `${Math.max(0, scroll.offsetWidth - scroll.clientWidth + rightFrame)}px`);
     };
-    update();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    update2();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update2);
     observer?.observe(header);
+    observer?.observe(scroll);
     return () => observer?.disconnect();
   }, []);
   const selectableAnnotations = annotations.filter((annotation) => annotation.status !== "resolved" && !annotation.reviewId);
   const selectedAnnotations = selectableAnnotations.filter((annotation) => !excludedAiIds.has(annotation.id));
   const resolvedCount = annotations.filter((annotation) => annotation.status === "resolved").length;
   const visibleAnnotationEntries = annotations.map((annotation, index) => ({ annotation, index })).filter(({ annotation }) => showResolved || annotation.status !== "resolved");
+  useEffect7(() => {
+    const scroll = panelScrollRef.current;
+    if (scroll !== null && panelRef.current !== null) {
+      const panelRect = panelRef.current.getBoundingClientRect();
+      const innerRight = panelRect.left + panelRef.current.clientLeft + panelRef.current.clientWidth;
+      const rightFrame = innerRight - scroll.getBoundingClientRect().right;
+      panelRef.current.style.setProperty("--dsh-texedit-panel-scrollbar-actual", `${Math.max(0, scroll.offsetWidth - scroll.clientWidth + rightFrame)}px`);
+    }
+  }, [visibleAnnotationEntries.length]);
   const fillTitle = selectedAnnotations.length > 0 ? t2("sendToAiHint") : selectableAnnotations.length > 0 ? t2("aiPromptNoSelection") : annotations.some((annotation) => annotation.reviewId) ? t2("aiPromptReviewPending") : t2("aiPromptNoPending");
   const directSendTitle = selectedAnnotations.length === 0 ? fillTitle : canSendToAiDirect ? t2("sendToAiDirectHint") : t2(composerOccupied ? "sendToAiDirectBlocked" : "sendToAiDirectBusy");
   const clampOverlayInset = (parent, panel) => Math.max(0, Math.min(
@@ -77717,22 +79686,22 @@ function AnnotationPanel({
     // Stop the bottom-right resize handle at the workspace edge so the
     // top-left corner never has to move to keep the panel in bounds.
     ...panelSize ? {
-      maxWidth: `${panelSize.width + panelBounds.x * (1 - panelPosition.x)}px`,
-      maxHeight: `${panelSize.height + panelBounds.y * (1 - panelPosition.y)}px`
+      maxWidth: `${panelSize.width + panelBounds.x}px`,
+      maxHeight: `${panelSize.height + panelBounds.y}px`
     } : {}
   } : void 0;
-  useEffect5(() => {
+  useEffect7(() => {
     if (revealTarget === null) return void 0;
     const card = cardRefs.current.get(revealTarget.id);
     if (card === void 0) return void 0;
     const frame = requestAnimationFrame(() => {
-      card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      scrollCardToView(revealTarget.id);
       const input = card.querySelector("textarea");
       if (input instanceof HTMLTextAreaElement) input.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [revealTarget]);
-  useEffect5(() => {
+  }, [revealTarget, scrollCardToView]);
+  useEffect7(() => {
     if (revealTarget === null) return void 0;
     setRevealFlash(revealTarget.id);
     const timer = window.setTimeout(() => {
@@ -77745,7 +79714,7 @@ function AnnotationPanel({
       document.removeEventListener("pointerdown", clear, true);
     };
   }, [revealTarget]);
-  useLayoutEffect3(() => {
+  useLayoutEffect5(() => {
     if (!overlay) return void 0;
     const panel = panelRef.current;
     const parent = panel?.parentElement;
@@ -77794,14 +79763,14 @@ function AnnotationPanel({
       window.removeEventListener("resize", updateBounds);
     };
   }, [overlay, overlayInsetLeft, overlayInsetRight]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (!overlay || panelSize === null) return;
     try {
       window.localStorage.setItem(PANEL_SIZE_KEY, JSON.stringify(panelSize));
     } catch {
     }
   }, [overlay, panelSize]);
-  useEffect5(() => {
+  useEffect7(() => {
     if (!overlay) return;
     try {
       window.localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(panelPosition));
@@ -77864,8 +79833,100 @@ function AnnotationPanel({
     } catch {
     }
   };
+  const beginPanelResize = (event, direction) => {
+    if (!overlay || event.button !== 0) return;
+    const panel = panelRef.current;
+    const parent = panel?.parentElement;
+    if (!panel || !parent) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const panelRect = panel.getBoundingClientRect();
+    const parentRect = parent.getBoundingClientRect();
+    const inset = clampOverlayInset(parent, panel);
+    const rightInset = Math.max(0, overlayInsetRight);
+    panelResizeRef.current = {
+      pointerId: event.pointerId,
+      direction,
+      parent,
+      inset,
+      rightInset,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: panelRect.left - parentRect.left - parent.clientLeft,
+      top: panelRect.top - parentRect.top - parent.clientTop,
+      width: panelRect.width,
+      height: panelRect.height,
+      leftMin: PANEL_MARGIN + inset,
+      rightMax: parent.clientWidth - PANEL_MARGIN - rightInset,
+      topMin: PANEL_MARGIN,
+      bottomMax: parent.clientHeight - PANEL_MARGIN,
+      moved: false,
+      size: panelSize ?? { width: Math.round(panelRect.width), height: Math.round(panelRect.height) },
+      ratio: panelPosition
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+    }
+  };
+  const movePanelResize = (event) => {
+    const resize = panelResizeRef.current;
+    if (resize === null || resize.pointerId !== event.pointerId) return;
+    const { left, top: top2, width, height } = resizePanelRect({
+      direction: resize.direction,
+      dx: event.clientX - resize.startX,
+      dy: event.clientY - resize.startY,
+      left: resize.left,
+      top: resize.top,
+      width: resize.width,
+      height: resize.height,
+      leftMin: resize.leftMin,
+      rightMax: resize.rightMax,
+      topMin: resize.topMin,
+      bottomMax: resize.bottomMax,
+      minWidth: PANEL_MIN_WIDTH,
+      minHeight: PANEL_MIN_HEIGHT
+    });
+    const { maxX, maxY, ratio } = panelResizeTravel({
+      left,
+      top: top2,
+      width,
+      height,
+      parentWidth: resize.parent.clientWidth,
+      parentHeight: resize.parent.clientHeight,
+      inset: resize.inset,
+      rightInset: resize.rightInset,
+      margin: PANEL_MARGIN
+    });
+    resize.moved = true;
+    resize.size = { width, height };
+    resize.ratio = ratio;
+    setPanelSize((previous) => previous !== null && previous.width === width && previous.height === height ? previous : { width, height });
+    setPanelBounds((previous) => previous.x === maxX && previous.y === maxY ? previous : { x: maxX, y: maxY });
+    setPanelPosition((previous) => previous.x === ratio.x && previous.y === ratio.y ? previous : ratio);
+  };
+  const endPanelResize = (event) => {
+    const resize = panelResizeRef.current;
+    if (resize === null || resize.pointerId !== event.pointerId) return;
+    panelResizeRef.current = null;
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+    }
+    if (!resize.moved) return;
+    try {
+      window.localStorage.setItem(PANEL_SIZE_KEY, JSON.stringify(resize.size));
+      window.localStorage.setItem(PANEL_POSITION_KEY, JSON.stringify(resize.ratio));
+    } catch {
+    }
+  };
   const sourceThemeId = sourceTheme?.id ?? "default";
-  return /* @__PURE__ */ React5.createElement(
+  const activateAnnotationCard = (annotation) => {
+    onActive(annotation.id);
+    onFocusAnnotation?.(annotation);
+    scrollCardToView(annotation.id);
+  };
+  return /* @__PURE__ */ React8.createElement(
     "aside",
     {
       ref: panelRef,
@@ -77875,64 +79936,62 @@ function AnnotationPanel({
       "data-source-active": overlay && sourceActive ? "true" : void 0,
       "aria-label": t2("annotations")
     },
-    /* @__PURE__ */ React5.createElement("div", { ref: panelHeaderRef, className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React5.createElement(
+    /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-panel-clip" }, /* @__PURE__ */ React8.createElement("div", { ref: panelHeaderRef, className: "dsh-texedit-panel-sticky" }, /* @__PURE__ */ React8.createElement(
       "div",
       {
         className: "dsh-texedit-panel-head",
-        title: overlay ? t2("panelDragHint") : void 0,
         onPointerDown: beginPanelDrag,
         onPointerMove: movePanelDrag,
         onPointerUp: endPanelDrag,
         onPointerCancel: endPanelDrag
       },
-      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-actions" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-panel-actions" }, /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn",
           disabled: selectedAnnotations.length === 0,
-          title: fillTitle,
+          "data-texedit-tip": fillTitle,
           "aria-label": t2("sendToAiAria"),
           onClick: onSendToAi
         },
         t2("sendToAi")
-      ), /* @__PURE__ */ React5.createElement(
+      ), /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
-          className: "dsh-texedit-btn dsh-texedit-btn-primary dsh-texedit-ai-btn",
+          className: "dsh-texedit-btn dsh-texedit-ai-btn dsh-texedit-ai-btn-secondary",
           disabled: selectedAnnotations.length === 0 || !canSendToAiDirect,
-          title: directSendTitle,
+          "data-texedit-tip": directSendTitle,
           "aria-label": t2("sendToAiDirectAria"),
           "aria-keyshortcuts": "Control+Shift+Enter",
           onClick: onSendToAiDirect
         },
         t2("sendToAiDirect")
-      ), canUndoDelete && /* @__PURE__ */ React5.createElement(
+      ), canUndoDelete && /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-btn",
-          title: t2("undoDeleteHint"),
+          "data-texedit-tip": t2("undoDeleteHint"),
           onClick: onUndoDelete
         },
         t2("undoDelete")
       )),
-      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-tools" }, /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-panel-tools" }, /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-resolved-toggle",
           "aria-pressed": highlightsVisible,
           "aria-label": highlightsVisible ? t2("hideHighlights") : t2("showHighlights"),
-          title: t2("highlightsHint"),
+          "data-texedit-tip": t2("highlightsHint"),
           onClick: onToggleHighlights
         },
-        /* @__PURE__ */ React5.createElement(
+        /* @__PURE__ */ React8.createElement(
           "svg",
           {
-            width: "14",
-            height: "14",
+            className: "dsh-texedit-tool-icon",
             viewBox: "0 0 16 16",
             fill: "none",
             stroke: "currentColor",
@@ -77941,25 +80000,24 @@ function AnnotationPanel({
             strokeLinejoin: "round",
             "aria-hidden": "true"
           },
-          /* @__PURE__ */ React5.createElement("path", { d: "M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" }),
-          /* @__PURE__ */ React5.createElement("circle", { cx: "8", cy: "8", r: "1.7" }),
-          !highlightsVisible && /* @__PURE__ */ React5.createElement("path", { d: "M2.5 2.5 13.5 13.5" })
+          /* @__PURE__ */ React8.createElement("path", { d: "M1.8 8s2.4-4.1 6.2-4.1S14.2 8 14.2 8s-2.4 4.1-6.2 4.1S1.8 8 1.8 8Z" }),
+          /* @__PURE__ */ React8.createElement("circle", { cx: "8", cy: "8", r: "1.7" }),
+          !highlightsVisible && /* @__PURE__ */ React8.createElement("path", { d: "M2.5 2.5 13.5 13.5" })
         )
-      ), resolvedCount > 0 && /* @__PURE__ */ React5.createElement(
+      ), resolvedCount > 0 && /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-resolved-toggle",
           "aria-pressed": showResolved,
           "aria-label": showResolved ? t2("hideResolved") : t2("showResolved"),
-          title: showResolved ? t2("hideResolved") : t2("showResolved"),
+          "data-texedit-tip": showResolved ? t2("hideResolved") : t2("showResolved"),
           onClick: onToggleResolved
         },
-        /* @__PURE__ */ React5.createElement(
+        /* @__PURE__ */ React8.createElement(
           "svg",
           {
-            width: "14",
-            height: "14",
+            className: "dsh-texedit-tool-icon",
             viewBox: "0 0 16 16",
             fill: "none",
             stroke: "currentColor",
@@ -77968,13 +80026,12 @@ function AnnotationPanel({
             strokeLinejoin: "round",
             "aria-hidden": "true"
           },
-          /* @__PURE__ */ React5.createElement("circle", { cx: "8", cy: "8", r: "5.6" }),
-          /* @__PURE__ */ React5.createElement("path", { d: "m5.3 8.2 1.8 1.8 3.5-4" }),
-          !showResolved && /* @__PURE__ */ React5.createElement("path", { d: "M2.7 2.7 13.3 13.3" })
+          /* @__PURE__ */ React8.createElement("circle", { cx: "8", cy: "8", r: "5.6" }),
+          /* @__PURE__ */ React8.createElement("path", { d: "m5.3 8.2 1.8 1.8 3.5-4" }),
+          !showResolved && /* @__PURE__ */ React8.createElement("path", { d: "M2.7 2.7 13.3 13.3" })
         )
       ))
-    )),
-    /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-panel-scroll" }, storageFailed && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")), toast.length > 0 && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-toast", role: "status" }, toast), visibleAnnotationEntries.length === 0 && /* @__PURE__ */ React5.createElement("p", { className: "dsh-texedit-empty" }, annotations.length === 0 ? t2("emptyAnnotations") : t2("emptyPendingAnnotations")), visibleAnnotationEntries.map(({ annotation, index }) => /* @__PURE__ */ React5.createElement(
+    )), /* @__PURE__ */ React8.createElement("div", { ref: panelScrollRef, className: "dsh-texedit-panel-scroll" }, storageFailed && /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-warning", role: "alert" }, t2("storageFailed")), toast.length > 0 && /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-toast", role: "status" }, toast), visibleAnnotationEntries.length === 0 && /* @__PURE__ */ React8.createElement("p", { className: "dsh-texedit-empty" }, annotations.length === 0 ? t2("emptyAnnotations") : t2("emptyPendingAnnotations")), visibleAnnotationEntries.map(({ annotation, index }) => /* @__PURE__ */ React8.createElement(
       "div",
       {
         className: "dsh-texedit-card",
@@ -77989,115 +80046,89 @@ function AnnotationPanel({
         "data-kind": annotation.kind,
         "aria-current": activeAnnotation === annotation.id ? "true" : void 0,
         onClick: (event) => {
-          if (event.target instanceof Element && event.target.closest('button, a, label, summary, [contenteditable="true"]')) return;
-          onActive(annotation.id);
-          onGoToPage(annotation.page);
+          if (event.target instanceof Element && event.target.closest('button, a, label, summary, input, textarea, select, [contenteditable="true"]')) return;
+          activateAnnotationCard(annotation);
         }
       },
-      /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-card-head" }, annotation.status !== "resolved" && !annotation.reviewId && /* @__PURE__ */ React5.createElement(
+      /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-card-head" }, annotation.status !== "resolved" && !annotation.reviewId && /* @__PURE__ */ React8.createElement(
         "input",
         {
           type: "checkbox",
           className: "dsh-texedit-ai-select",
           checked: !excludedAiIds.has(annotation.id),
           "aria-label": t2("aiSelectAnnotation", { number: index + 1 }),
-          title: t2("aiSelectAnnotation", { number: index + 1 }),
+          "data-texedit-tip": t2("aiSelectAnnotation", { number: index + 1 }),
           onChange: () => onToggleAiSelection(annotation.id)
         }
-      ), /* @__PURE__ */ React5.createElement(
+      ), /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-card-title",
-          title: t2("goToAnnotationHint"),
-          onClick: () => {
-            onActive(annotation.id);
-            onGoToPage(annotation.page);
-          }
+          "aria-label": `${String(index + 1).padStart(2, "0")} \xB7 ${t2("annotationCardKind")} \xB7 ${annotationLocationLabel(annotation, labels, t2)}`,
+          onClick: () => activateAnnotationCard(annotation)
         },
-        /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-badge" }, index + 1),
-        /* @__PURE__ */ React5.createElement("span", { className: "dsh-texedit-where" }, pagePositionLabel(annotation.page, labels, t2)),
-        annotation.source && /* @__PURE__ */ React5.createElement(
+        /* @__PURE__ */ React8.createElement(
           "span",
           {
-            className: "dsh-texedit-source-ref",
-            title: `${annotation.source.file}:${annotation.source.line}${annotation.source.endLine > annotation.source.line ? `\u2013${annotation.source.endLine}` : ""}`
+            className: "dsh-texedit-card-number",
+            "data-texedit-tip": annotationLocationLabel(annotation, labels, t2)
           },
-          annotation.source.file,
-          ":",
-          annotation.source.line,
-          annotation.source.endLine > annotation.source.line ? `\u2013${annotation.source.endLine}` : ""
+          String(index + 1).padStart(2, "0")
         )
-      ), annotation.status === "working" || annotation.status === "review" ? /* @__PURE__ */ React5.createElement(
+      ), /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-card-head-right" }, annotation.status === "working" || annotation.status === "review" ? /* @__PURE__ */ React8.createElement(
         "span",
         {
-          className: "dsh-texedit-ai-status",
+          className: "dsh-texedit-card-status",
           "data-status": annotation.status,
-          title: t2("annotationAiStateHint")
+          "data-texedit-tip": t2("annotationAiStateHint")
         },
         annotation.status === "working" ? t2("annotationStatusWorking") : t2("annotationStatusReview")
-      ) : /* @__PURE__ */ React5.createElement(
-        "div",
-        {
-          className: "dsh-texedit-status-switch",
-          role: "group",
-          "aria-label": t2("annotationStatusAria", { number: index + 1 })
-        },
-        /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            className: "dsh-texedit-status-choice",
-            "aria-pressed": (annotation.status ?? "open") === "open",
-            onClick: () => {
-              if (annotation.status !== "open") onStatus(annotation.id, "open");
-            }
-          },
-          t2("annotationStatusOpen")
-        ),
-        /* @__PURE__ */ React5.createElement(
-          "button",
-          {
-            type: "button",
-            className: "dsh-texedit-status-choice",
-            "aria-pressed": annotation.status === "resolved",
-            onClick: () => {
-              if (annotation.status !== "resolved") onStatus(annotation.id, "resolved");
-            }
-          },
-          t2("annotationStatusResolved")
-        )
-      ), !annotation.reviewId && /* @__PURE__ */ React5.createElement(
+      ) : /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
-          className: "dsh-texedit-btn dsh-texedit-btn-small dsh-texedit-delete-btn",
-          "aria-label": t2("deleteAnnotationNumbered", { number: index + 1 }),
-          title: t2("deleteAnnotation"),
-          onClick: () => onDelete(annotation.id)
+          className: "dsh-texedit-card-status",
+          "data-status": annotation.status ?? "open",
+          "data-texedit-tip": annotation.status === "resolved" ? t2("annotationReopen") : t2("annotationResolve"),
+          "aria-label": t2("annotationStatusToggleAria", {
+            number: index + 1,
+            status: annotation.status === "resolved" ? t2("annotationStatusResolved") : t2("annotationStatusOpen")
+          }),
+          onClick: () => onStatus(annotation.id, annotation.status === "resolved" ? "open" : "resolved")
         },
-        t2("delete")
-      )),
-      (annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === "stale") && /* @__PURE__ */ React5.createElement(
+        annotation.status === "resolved" ? t2("annotationStatusResolved") : t2("annotationStatusOpen")
+      ), !annotation.reviewId && /* @__PURE__ */ React8.createElement(
+        AnnotationCardMenu,
+        {
+          label: t2("annotationMoreActions", { number: index + 1 }),
+          deleteLabel: t2("delete"),
+          deleteTitle: t2("deleteAnnotationNumbered", { number: index + 1 }),
+          onDelete: () => onDelete(annotation.id)
+        }
+      ))),
+      (annotation.source || annotation.quote.length > 0 || annotation.source?.anchorState === "stale") && /* @__PURE__ */ React8.createElement(
         ScrollFade,
         {
           className: "dsh-texedit-source-content",
           role: "group",
           "aria-label": t2("sourceContentLabel"),
-          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel"))
+          header: /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-agent-label" }, t2("sourceContentLabel"))
         },
-        annotation.quote.length > 0 && /* @__PURE__ */ React5.createElement("blockquote", { className: "dsh-texedit-quote" }, annotation.quote),
-        annotation.source?.anchorState === "stale" && /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-anchor-warning" }, t2("texAnchorStale"))
+        annotation.quote.length > 0 && /* @__PURE__ */ React8.createElement("blockquote", { className: "dsh-texedit-quote" }, annotation.quote),
+        annotation.source?.anchorState === "stale" && /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-anchor-warning" }, t2("texAnchorStale"))
       ),
-      (!annotation.reviewId || annotation.comment.length > 0) && /* @__PURE__ */ React5.createElement(
+      (!annotation.reviewId || annotation.comment.length > 0) && /* @__PURE__ */ React8.createElement(
         ScrollFade,
         {
           className: `dsh-texedit-annotation-comment${annotation.reviewId ? "" : " dsh-texedit-annotation-comment-input"}`,
           role: "group",
           "aria-label": t2("annotationCommentLabel"),
-          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel"))
+          "data-empty": !annotation.reviewId && annotation.comment.length === 0 ? "true" : void 0,
+          overlay: !annotation.reviewId && annotation.comment.length === 0 ? /* @__PURE__ */ React8.createElement("span", { className: "dsh-texedit-comment-hint", "aria-hidden": "true" }, t2("commentMultilineHint")) : void 0,
+          header: /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-agent-label" }, t2("annotationCommentLabel"))
         },
-        annotation.reviewId ? /* @__PURE__ */ React5.createElement("div", null, annotation.comment) : /* @__PURE__ */ React5.createElement(
+        annotation.reviewId ? /* @__PURE__ */ React8.createElement("div", null, annotation.comment) : /* @__PURE__ */ React8.createElement(
           "textarea",
           {
             className: "dsh-texedit-comment",
@@ -78109,27 +80140,27 @@ function AnnotationPanel({
           }
         )
       ),
-      annotation.agentReply && /* @__PURE__ */ React5.createElement(
+      annotation.agentReply && /* @__PURE__ */ React8.createElement(
         ScrollFade,
         {
           className: "dsh-texedit-agent-reply",
           role: "group",
           "aria-label": t2("agentReplyLabel"),
-          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("agentReplyLabel"))
+          header: /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-agent-label" }, t2("agentReplyLabel"))
         },
-        /* @__PURE__ */ React5.createElement("div", null, annotation.agentReply)
+        /* @__PURE__ */ React8.createElement("div", null, annotation.agentReply)
       ),
-      annotation.reviewNote && /* @__PURE__ */ React5.createElement(
+      annotation.reviewNote && /* @__PURE__ */ React8.createElement(
         ScrollFade,
         {
           className: "dsh-texedit-agent-reply dsh-texedit-review-note",
           role: "group",
           "aria-label": t2("reviewNoteLabel"),
-          header: /* @__PURE__ */ React5.createElement("div", { className: "dsh-texedit-agent-label" }, t2("reviewNoteLabel"))
+          header: /* @__PURE__ */ React8.createElement("div", { className: "dsh-texedit-agent-label" }, t2("reviewNoteLabel"))
         },
-        /* @__PURE__ */ React5.createElement("div", null, annotation.reviewNote)
+        /* @__PURE__ */ React8.createElement("div", null, annotation.reviewNote)
       ),
-      annotation.reviewId && annotation.status === "review" && /* @__PURE__ */ React5.createElement(
+      annotation.reviewId && annotation.status === "review" && /* @__PURE__ */ React8.createElement(
         ReviewBox,
         {
           annotation,
@@ -78139,7 +80170,35 @@ function AnnotationPanel({
           onDecision: onReviewDecision
         }
       )
-    )))
+    )))),
+    overlay && ["n", "ne", "e", "s", "sw", "w", "nw"].map((direction) => /* @__PURE__ */ React8.createElement(
+      "div",
+      {
+        key: direction,
+        className: "dsh-texedit-panel-resize",
+        "data-dir": direction,
+        "aria-hidden": "true",
+        onPointerDown: (event) => beginPanelResize(event, direction),
+        onPointerMove: movePanelResize,
+        onPointerUp: endPanelResize,
+        onPointerCancel: endPanelResize,
+        onLostPointerCapture: endPanelResize
+      }
+    )),
+    overlay && ["bottom", "right", "inner"].map((part) => /* @__PURE__ */ React8.createElement(
+      "div",
+      {
+        key: `se-${part}`,
+        className: `dsh-texedit-panel-resize dsh-texedit-panel-resize-se-${part}`,
+        "data-dir": "se",
+        "aria-hidden": "true",
+        onPointerDown: (event) => beginPanelResize(event, "se"),
+        onPointerMove: movePanelResize,
+        onPointerUp: endPanelResize,
+        onPointerCancel: endPanelResize,
+        onLostPointerCapture: endPanelResize
+      }
+    ))
   );
 }
 function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
@@ -78156,7 +80215,7 @@ function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
         }
       })();
     };
-    return /* @__PURE__ */ React5.createElement(React5.Fragment, { key: `${depth}-${index}-${item.title}` }, /* @__PURE__ */ React5.createElement(
+    return /* @__PURE__ */ React8.createElement(React8.Fragment, { key: `${depth}-${index}-${item.title}` }, /* @__PURE__ */ React8.createElement(
       "button",
       {
         type: "button",
@@ -78169,7 +80228,7 @@ function OutlineBranch({ items, depth, document: pdfDocument, onNavigate }) {
         }
       },
       item.title
-    ), Array.isArray(item.items) && item.items.length > 0 && /* @__PURE__ */ React5.createElement(OutlineBranch, { items: item.items, depth: depth + 1, document: pdfDocument, onNavigate }));
+    ), Array.isArray(item.items) && item.items.length > 0 && /* @__PURE__ */ React8.createElement(OutlineBranch, { items: item.items, depth: depth + 1, document: pdfDocument, onNavigate }));
   });
 }
 function PdfAnnotationOverlay({
@@ -78186,7 +80245,7 @@ function PdfAnnotationOverlay({
   if (showMarks) for (const annotation of annotations) visiblePages.add(annotation.page);
   if (pending !== null) visiblePages.add(pending.page);
   if (sourcePulse !== null) visiblePages.add(sourcePulse.page);
-  return /* @__PURE__ */ React5.createElement("div", { className: "dsh-texview-overlay", style: { width: layout.contentWidth, height: layout.totalHeight } }, [...visiblePages].sort((left, right) => left - right).map((page) => {
+  return /* @__PURE__ */ React8.createElement("div", { className: "dsh-texview-overlay", style: { width: layout.contentWidth, height: layout.totalHeight } }, [...visiblePages].sort((left, right) => left - right).map((page) => {
     const index = page - 1;
     if (index < 0 || index >= layout.offsets.length) return null;
     const width = layout.widths[index];
@@ -78195,7 +80254,7 @@ function PdfAnnotationOverlay({
     const pagePending = pending !== null && pending.page === page ? pending : null;
     const pagePulse = sourcePulse !== null && sourcePulse.page === page ? sourcePulse : null;
     if (marks2.length === 0 && pagePending === null && pagePulse === null) return null;
-    return /* @__PURE__ */ React5.createElement(
+    return /* @__PURE__ */ React8.createElement(
       "div",
       {
         key: page,
@@ -78207,7 +80266,7 @@ function PdfAnnotationOverlay({
           height
         }
       },
-      marks2.map((mark) => mark.rects.map((rect, rectIndex) => /* @__PURE__ */ React5.createElement(React5.Fragment, { key: `${mark.id}-${rectIndex}` }, /* @__PURE__ */ React5.createElement(
+      marks2.map((mark) => mark.rects.map((rect, rectIndex) => /* @__PURE__ */ React8.createElement(React8.Fragment, { key: `${mark.id}-${rectIndex}` }, /* @__PURE__ */ React8.createElement(
         "div",
         {
           className: `dsh-texedit-mark ${mark.kind === "text" ? "dsh-texedit-mark-text" : "dsh-texedit-mark-region"}`,
@@ -78215,13 +80274,13 @@ function PdfAnnotationOverlay({
           "data-active": activeAnnotation === mark.id ? "true" : void 0,
           style: { left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }
         }
-      ), rectIndex === 0 && /* @__PURE__ */ React5.createElement(
+      ), rectIndex === 0 && /* @__PURE__ */ React8.createElement(
         "button",
         {
           type: "button",
           className: "dsh-texedit-pin",
           "aria-label": t2("openAnnotationPin", { number: mark.number }),
-          title: t2("openAnnotationPin", { number: mark.number }),
+          "data-texedit-tip": t2("openAnnotationPin", { number: mark.number }),
           "data-active": activeAnnotation === mark.id ? "true" : void 0,
           "data-status": mark.status ?? "open",
           style: { left: `${rect.x}%`, top: `${rect.y}%` },
@@ -78233,7 +80292,7 @@ function PdfAnnotationOverlay({
         },
         mark.number
       )))),
-      pagePending !== null && pagePending.rects.map((rect, index2) => /* @__PURE__ */ React5.createElement(
+      pagePending !== null && pagePending.rects.map((rect, index2) => /* @__PURE__ */ React8.createElement(
         "div",
         {
           key: `pending-${index2}`,
@@ -78242,7 +80301,7 @@ function PdfAnnotationOverlay({
           style: { left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%` }
         }
       )),
-      pagePulse !== null && /* @__PURE__ */ React5.createElement(
+      pagePulse !== null && /* @__PURE__ */ React8.createElement(
         "div",
         {
           className: "dsh-texedit-source-pulse",
@@ -78301,7 +80360,6 @@ var zh = {
   regionSelectHint: "\u5728\u9875\u9762\u4E0A\u6309\u4F4F\u9F20\u6807\u62D6\u51FA\u4E00\u4E2A\u533A\u57DF\uFF0C\u518D\u586B\u5199\u4FEE\u6539\u610F\u89C1",
   annotations: "\u6279\u6CE8",
   annotationsTitle: "\u6279\u6CE8\uFF08{count}\uFF09",
-  panelDragHint: "\u6309\u4F4F\u6807\u9898\u680F\u62D6\u52A8\u6279\u6CE8\u9762\u677F\uFF1B\u62D6\u53F3\u4E0B\u89D2\u8C03\u6574\u5927\u5C0F",
   showResolved: "\u663E\u793A\u5DF2\u89E3\u51B3",
   hideResolved: "\u9690\u85CF\u5DF2\u89E3\u51B3",
   annotationsHint: "\u663E\u793A\u6216\u6536\u8D77\u6279\u6CE8\u5217\u8868",
@@ -78341,10 +80399,14 @@ var zh = {
   storageFailed: "\u6D4F\u89C8\u5668\u672C\u5730\u5B58\u50A8\u4E0D\u53EF\u7528\uFF1B\u672C\u6B21\u6279\u6CE8\u5728\u5173\u95ED\u9884\u89C8\u524D\u6709\u6548",
   emptyAnnotations: "\u8FD8\u6CA1\u6709\u6279\u6CE8",
   emptyPendingAnnotations: "\u6CA1\u6709\u5F85\u5904\u7406\u7684\u6279\u6CE8",
-  goToAnnotationHint: "\u70B9\u51FB\u5B9A\u4F4D\u5230\u6279\u6CE8\u6240\u5728\u9875",
   openAnnotationPin: "\u6253\u5F00\u7B2C {number} \u6761\u6279\u6CE8",
+  annotationCardKind: "\u6279\u6CE8",
+  annotationMoreActions: "\u7B2C {number} \u6761\u6279\u6CE8\u7684\u66F4\u591A\u64CD\u4F5C",
   annotationStatusAria: "\u7B2C {number} \u6761\u6279\u6CE8\u7684\u72B6\u6001",
   annotationAiStateHint: "\u7531 AI \u5DE5\u4F5C\u6D41\u81EA\u52A8\u66F4\u65B0\uFF0C\u65E0\u9700\u624B\u52A8\u9009\u62E9\u3002",
+  annotationStatusToggleAria: "\u7B2C {number} \u6761\u6279\u6CE8\u5F53\u524D\u4E3A\u201C{status}\u201D\uFF0C\u70B9\u51FB\u5207\u6362\u72B6\u6001",
+  annotationResolve: "\u6807\u8BB0\u4E3A\u5DF2\u89E3\u51B3",
+  annotationReopen: "\u6807\u8BB0\u4E3A\u5F85\u5904\u7406",
   annotationStatusOpen: "\u5F85\u5904\u7406",
   annotationStatusWorking: "AI \u5904\u7406\u4E2D",
   annotationStatusReview: "AI \u5DF2\u4FEE\u6539\uFF0C\u5F85\u786E\u8BA4",
@@ -78379,6 +80441,7 @@ var zh = {
   reviewFileDeleted: "\u5220\u9664\u6587\u4EF6",
   reviewNoteLabel: "\u7EE7\u7EED\u8C03\u6574\u8981\u6C42",
   annotationCommentLabel: "\u6279\u6CE8\u8981\u6C42",
+  commentMultilineHint: "\u652F\u6301\u591A\u884C\u8F93\u5165",
   reviewAccepted: "\u5DF2\u63A5\u53D7 AI \u4FEE\u6539",
   reviewRejected: "\u5DF2\u62D2\u7EDD AI \u4FEE\u6539\u5E76\u6062\u590D\u4FEE\u6539\u524D\u7248\u672C",
   reviewAdjustFilled: "\u7EE7\u7EED\u8C03\u6574\u6307\u4EE4\u5DF2\u586B\u5165\u5BF9\u8BDD\u6846\uFF0C\u8BF7\u786E\u8BA4\u540E\u53D1\u9001",
@@ -78403,6 +80466,11 @@ var zh = {
   texFileTreeHint: "\u663E\u793A\u6216\u9690\u85CF\u9879\u76EE\u6587\u4EF6\u6811\uFF1B\u5355\u51FB\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u56FA\u5B9A\u5230\u6807\u7B7E\u680F",
   texCloseTab: "\u5173\u95ED {file} \u6807\u7B7E",
   texCloseTabHint: "\u5173\u95ED\u6807\u7B7E\uFF0C\u4E0D\u4F1A\u5220\u9664\u6E90\u7801\u6587\u4EF6",
+  texCloseUnsavedTitle: "\u5173\u95ED\u672A\u4FDD\u5B58\u7684\u6587\u4EF6",
+  texCloseUnsavedMessage: "\u201C{file}\u201D\u6709\u672A\u4FDD\u5B58\u7684\u4FEE\u6539\uFF0C\u5173\u95ED\u6807\u7B7E\u524D\u8981\u4FDD\u5B58\u5417\uFF1F",
+  texCloseUnsavedSave: "\u4FDD\u5B58\u5E76\u5173\u95ED",
+  texCloseUnsavedDiscard: "\u4E0D\u4FDD\u5B58\u5E76\u5173\u95ED",
+  texCloseUnsavedSaveFailed: "\u4FDD\u5B58\u5931\u8D25\uFF0C\u6807\u7B7E\u672A\u5173\u95ED\u3002",
   texFileOpenHint: "\u5355\u51FB\u4E34\u65F6\u9884\u89C8\uFF0C\u53CC\u51FB\u56FA\u5B9A\u5230\u6807\u7B7E\u680F",
   texNewFile: "\u65B0\u5EFA\u6587\u4EF6",
   texNewFolder: "\u65B0\u5EFA\u6587\u4EF6\u5939",
@@ -78435,10 +80503,14 @@ var zh = {
   texSearchScope: "\u641C\u7D22\u8303\u56F4",
   texSearchScopeFile: "\u5F53\u524D\u6587\u4EF6",
   texSearchScopeProject: "\u6574\u4E2A\u9879\u76EE",
+  texSearchFind: "\u67E5\u627E",
+  texSearchReplaceWith: "\u66FF\u6362\u4E3A",
+  texSearchResults: "\u5339\u914D\u9884\u89C8",
+  texSearchResultsCount: "{count} \u5904",
   texSearchPlaceholder: "\u5728\u5F53\u524D\u6587\u4EF6\u4E2D\u67E5\u627E",
   texSearchProjectPlaceholder: "\u5728\u6574\u4E2A\u9879\u76EE\u4E2D\u67E5\u627E",
   texSearching: "\u641C\u7D22\u4E2D\u2026",
-  texReplacePlaceholder: "\u66FF\u6362\u4E3A",
+  texReplacePlaceholder: "\u8F93\u5165\u66FF\u6362\u5185\u5BB9",
   texSearchCase: "\u533A\u5206\u5927\u5C0F\u5199",
   texSearchPrev: "\u4E0A\u4E00\u4E2A\u5339\u914D",
   texSearchNext: "\u4E0B\u4E00\u4E2A\u5339\u914D",
@@ -78515,6 +80587,11 @@ var zh = {
   texStyleText: "\u6587\u672C",
   texWrapLabel: "\u81EA\u52A8\u6362\u884C",
   texWrapAria: "\u6E90\u7801\u81EA\u52A8\u6362\u884C",
+  texGlassLabel: "\u6DB2\u6001\u73BB\u7483",
+  texGlassPaused: "\u7CFB\u7EDF\u5DF2\u5F00\u542F\u51CF\u5C11\u900F\u660E\u5EA6",
+  texSwitchOn: "\u5DF2\u5F00\u542F",
+  texSwitchOff: "\u5DF2\u5173\u95ED",
+  texGlassHint: "\u67D4\u5316\u6D6E\u5C42\u548C\u83DC\u5355\u80CC\u540E\u7684\u5185\u5BB9\uFF0C\u8FB9\u7F18\u5E26\u6709\u73BB\u7483\u6298\u5C04\u4E0E\u9AD8\u5149\u3002\u5173\u95ED\u540E\u6062\u590D\u539F\u6709\u78E8\u7802\u6548\u679C\u3002",
   texWrapHint: "\u5F00\u542F\u540E\u957F\u884C\u5728\u7A97\u53E3\u5185\u81EA\u52A8\u6362\u884C\uFF1B\u5173\u95ED\u540E\u4FDD\u6301\u5355\u884C\u5E76\u53EF\u6A2A\u5411\u6EDA\u52A8\u3002",
   themeAuto: "\u81EA\u52A8",
   themeLight: "\u6D45\u8272",
@@ -78627,7 +80704,6 @@ var en = {
   regionSelectHint: "Drag a box on the page, then write what should change",
   annotations: "Comments",
   annotationsTitle: "Comments ({count})",
-  panelDragHint: "Drag the title bar to move the annotation panel; drag the bottom-right corner to resize it",
   showResolved: "Show resolved",
   hideResolved: "Hide resolved",
   annotationsHint: "Show or hide the comment list",
@@ -78667,10 +80743,14 @@ var en = {
   storageFailed: "Local storage is unavailable; these comments last until this preview closes",
   emptyAnnotations: "No comments yet",
   emptyPendingAnnotations: "No open annotations",
-  goToAnnotationHint: "Go to the page containing this comment",
   openAnnotationPin: "Open comment {number}",
+  annotationCardKind: "Comment",
+  annotationMoreActions: "More actions for comment {number}",
   annotationStatusAria: "Status of comment {number}",
   annotationAiStateHint: "Updated automatically by the AI workflow; no manual selection is needed.",
+  annotationStatusToggleAria: "Comment {number} is {status}; click to change its status",
+  annotationResolve: "Mark as resolved",
+  annotationReopen: "Mark as open",
   annotationStatusOpen: "Open",
   annotationStatusWorking: "AI working",
   annotationStatusReview: "AI edited \u2014 needs confirmation",
@@ -78705,6 +80785,7 @@ var en = {
   reviewFileDeleted: "Deleted file",
   reviewNoteLabel: "Adjustment requested",
   annotationCommentLabel: "Comment",
+  commentMultilineHint: "Supports multiple lines",
   reviewAccepted: "Accepted the AI changes",
   reviewRejected: "Rejected the AI changes and restored the previous version",
   reviewAdjustFilled: "Adjustment instructions were put in the composer for you to send",
@@ -78729,6 +80810,11 @@ var en = {
   texFileTreeHint: "Show or hide the project file tree; click to preview, double-click to keep the tab open",
   texCloseTab: "Close {file} tab",
   texCloseTabHint: "Close the tab without deleting the source file",
+  texCloseUnsavedTitle: "Close unsaved file",
+  texCloseUnsavedMessage: "\u201C{file}\u201D has unsaved changes. Save before closing this tab?",
+  texCloseUnsavedSave: "Save and close",
+  texCloseUnsavedDiscard: "Close without saving",
+  texCloseUnsavedSaveFailed: "Save failed. The tab was not closed.",
   texFileOpenHint: "Click to preview temporarily; double-click to keep the tab open",
   texNewFile: "New file",
   texNewFolder: "New folder",
@@ -78761,10 +80847,14 @@ var en = {
   texSearchScope: "Search scope",
   texSearchScopeFile: "Current file",
   texSearchScopeProject: "Whole project",
+  texSearchFind: "Find",
+  texSearchReplaceWith: "Replace with",
+  texSearchResults: "Match previews",
+  texSearchResultsCount: "{count} matches",
   texSearchPlaceholder: "Find in the current file",
   texSearchProjectPlaceholder: "Find across the project",
   texSearching: "Searching\u2026",
-  texReplacePlaceholder: "Replace with",
+  texReplacePlaceholder: "Enter replacement text",
   texSearchCase: "Match case",
   texSearchPrev: "Previous match",
   texSearchNext: "Next match",
@@ -78841,6 +80931,11 @@ var en = {
   texStyleText: "Text",
   texWrapLabel: "Wrap lines",
   texWrapAria: "Wrap source lines",
+  texGlassLabel: "Liquid Glass",
+  texGlassPaused: "Reduce Transparency is on",
+  texSwitchOn: "On",
+  texSwitchOff: "Off",
+  texGlassHint: "Blur the background behind panels and menus, with refraction and highlights at the edges. Turn off for the original frosted finish.",
   texWrapHint: "Wrap long lines in the pane, or turn off to keep single lines with horizontal scrolling.",
   themeAuto: "Auto",
   themeLight: "Light",
@@ -78988,6 +81083,144 @@ async function readSessionFileBytes(readBytes, sessionId, location2, signal2, op
   return { ok: true, value: { ...last2, offset: 0, data, eof: true } };
 }
 
+// src/tooltip.js
+var TOOLTIP_CSS = `
+.dsh-texedit-tooltip {
+  position: fixed;
+  inset: auto;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(290px, calc(100vw - 16px));
+  margin: 0;
+  padding: 5px 9px;
+  overflow: visible;
+  border: 0;
+  border-radius: 7px;
+  color: var(--tex-tip-bg, var(--dsw-alias-bg-layer-1));
+  background: color-mix(in srgb, var(--tex-tip-ink, var(--dsw-alias-label-primary)) 92%, transparent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 24%);
+  font: var(--dsw-font-xs-13, 400 13px/1.4 var(--dsw-font, system-ui, sans-serif));
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%) translateY(4px);
+}
+.dsh-texedit-tooltip[data-below] { transform: translateX(-50%) translateY(-4px); }
+.dsh-texedit-tooltip.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -100%);
+  transition: opacity .12s ease, transform .16s cubic-bezier(.2,.8,.25,1);
+}
+.dsh-texedit-tooltip.is-visible[data-below] { transform: translateX(-50%); }
+@media (max-height: 420px) {
+  .dsh-texedit-tooltip { padding: 4px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-texedit-tooltip.is-visible { transition: none; }
+}
+`;
+var trigger = "[data-texedit-tip]";
+var clamp = (value, low, high) => Math.min(Math.max(value, low), high);
+var closest = (node) => node instanceof Element ? node.closest(trigger) : null;
+function installTooltips() {
+  const tip = document.createElement("div");
+  tip.id = "dsh-texedit-tooltip";
+  tip.className = "dsh-texedit-tooltip";
+  tip.setAttribute("role", "tooltip");
+  const text = document.createElement("span");
+  tip.append(text);
+  const topLayer = typeof tip.showPopover === "function";
+  if (topLayer) tip.setAttribute("popover", "manual");
+  tip.hidden = true;
+  document.body.append(tip);
+  const events = new AbortController();
+  const observer = new MutationObserver(() => {
+    if (!anchor?.isConnected || anchor.getAttribute("data-texedit-tip") !== text.textContent) hide();
+  });
+  let anchor = null;
+  let described = null;
+  let timer = 0;
+  let frame = 0;
+  function hide() {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    anchor = null;
+    if (described) {
+      const ids = (described.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id) => id && id !== tip.id);
+      if (ids.length) described.setAttribute("aria-describedby", ids.join(" "));
+      else described.removeAttribute("aria-describedby");
+      described = null;
+    }
+    if (topLayer && tip.matches(":popover-open")) tip.hidePopover();
+    tip.hidden = true;
+    tip.classList.remove("is-visible");
+  }
+  function show(el, focused) {
+    const value = el.getAttribute("data-texedit-tip");
+    const rect = el.getBoundingClientRect();
+    if (!el.isConnected || !value?.trim() || !rect.width || !rect.height) return;
+    const style = getComputedStyle(el);
+    tip.style.setProperty("--tex-tip-ink", style.getPropertyValue("--dsw-alias-label-primary"));
+    tip.style.setProperty("--tex-tip-bg", style.getPropertyValue("--dsw-alias-bg-layer-1"));
+    text.textContent = value;
+    tip.hidden = false;
+    if (topLayer) tip.showPopover();
+    const half = tip.offsetWidth / 2;
+    const middle = rect.left + rect.width / 2;
+    const left = clamp(middle, 8 + half, innerWidth - 8 - half);
+    const below = rect.top - 8 - tip.offsetHeight < 8 && innerHeight - rect.bottom > rect.top;
+    tip.toggleAttribute("data-below", below);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${below ? rect.bottom + 8 : rect.top - 8}px`;
+    if (focused && focused === document.activeElement && value !== focused.getAttribute("aria-label")) {
+      const ids = (focused.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+      focused.setAttribute("aria-describedby", [.../* @__PURE__ */ new Set([...ids, tip.id])].join(" "));
+      described = focused;
+    }
+    for (let node = el; node; node = node.parentElement) {
+      observer.observe(node, node === el ? { attributes: true, attributeFilter: ["data-texedit-tip"] } : { childList: true });
+      if (node === document.body) break;
+    }
+    tip.getBoundingClientRect();
+    frame = requestAnimationFrame(() => tip.classList.add("is-visible"));
+  }
+  function schedule(el, focused = null) {
+    hide();
+    if (!el) return;
+    anchor = el;
+    if (focused) show(el, focused);
+    else timer = setTimeout(() => show(el, null), 400);
+  }
+  const listen = (el, name2, handler) => el.addEventListener(name2, handler, { capture: true, signal: events.signal });
+  listen(document, "pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const el = closest(event.target);
+    if (el && el !== closest(event.relatedTarget) && el !== anchor) schedule(el);
+  });
+  listen(document, "pointerout", (event) => {
+    if (event.pointerType !== "touch" && anchor && closest(event.target) === anchor && closest(event.relatedTarget) !== anchor) hide();
+  });
+  listen(document, "focusin", (event) => {
+    if (event.target instanceof Element && event.target.matches(":focus-visible")) schedule(closest(event.target), event.target);
+  });
+  listen(document, "focusout", hide);
+  listen(document, "pointerdown", hide);
+  listen(document, "scroll", hide);
+  listen(window, "resize", hide);
+  listen(window, "blur", hide);
+  listen(document, "keydown", (event) => {
+    if (event.key === "Escape") hide();
+  });
+  return () => {
+    events.abort();
+    hide();
+    tip.remove();
+  };
+}
+
 // src/client.jsx
 var LOCALE_NAMESPACE = "texEditReview";
 var client_default = {
@@ -79012,10 +81245,12 @@ var client_default = {
       style.setAttribute("data-dsh-tex-edit", "");
       style.textContent = `${SCROLLBAR_CSS}
 ${CSS_TEXT}
-${ANNOTATION_CSS}`;
+${ANNOTATION_CSS}
+${TOOLTIP_CSS}`;
       document.head.append(style);
       return () => style.remove();
     }, "dsh-tex-edit: styles");
+    ctx.effect(installTooltips, "dsh-tex-edit: tooltips");
     ctx.effect(() => ctx.documentPreviews.register({
       id: RENDERER_ID,
       extensions: ["pdf"],
